@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ba007603-16c6-4cc8-85d9-41cd4dae8337",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.candidate.json",
+  "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.html",
+  "specification": {
+    "sha256": "813b07ba3b1a8649496ff39ef13c753614c888ca0063d8ec4d760c4fe56bc7bc",
+    "bytes": 4725
+  },
+  "artifact": {
+    "sha256": "6e2e5727dd21c5386cc2176d323ff8d66ed71ad6671ad819342c2132620d5cfa",
+    "bytes": 942629
+  }
+}

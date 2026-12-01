@@ -1,0 +1,178 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "已发布内容再编辑（审核模式开启）",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/published-edit-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    },
+    "parentHref": "article-flow-overview.html"
+  },
+  "lanes": [
+    {
+      "id": "edit",
+      "label": "编辑操作"
+    },
+    {
+      "id": "gate",
+      "label": "校验与审核",
+      "variant": "exception"
+    },
+    {
+      "id": "front",
+      "label": "前台显示"
+    }
+  ],
+  "mainPath": [
+    "old",
+    "edit",
+    "word",
+    "keep",
+    "audit",
+    "new"
+  ],
+  "nodes": [
+    {
+      "id": "old",
+      "lane": "front",
+      "col": 0,
+      "type": "backend",
+      "label": "已发布旧版",
+      "sublabel": "前台可见"
+    },
+    {
+      "id": "edit",
+      "lane": "edit",
+      "col": 1,
+      "type": "frontend",
+      "label": "编辑并提交审核",
+      "sublabel": "无「存为草稿」",
+      "explanation": "提交时提示：审核期间前台显示原内容；如被驳回，本次修改不保留。"
+    },
+    {
+      "id": "word",
+      "lane": "gate",
+      "col": 2,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "阻断词拦截 / 提示词填说明"
+    },
+    {
+      "id": "keep",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "保存旧版",
+      "sublabel": "字段、推送、免审资格",
+      "explanation": "服务端保存旧版全部字段、推送记录及免审恢复资格；现有系统已保存的直接复用，审核结束后清理。"
+    },
+    {
+      "id": "audit",
+      "lane": "gate",
+      "col": 4,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "前台旧版，新版不推外网"
+    },
+    {
+      "id": "back",
+      "lane": "front",
+      "col": 3,
+      "type": "backend",
+      "label": "恢复旧版",
+      "sublabel": "改动不保留，标「审核未通过」",
+      "explanation": "本次改动不保留。标签在再次编辑提交或下线后清除。"
+    },
+    {
+      "id": "new",
+      "lane": "front",
+      "col": 5,
+      "type": "backend",
+      "label": "已发布新版",
+      "sublabel": "替换旧版"
+    }
+  ],
+  "edges": [
+    {
+      "from": "old",
+      "to": "edit",
+      "id": "old-edit",
+      "label": "编辑",
+      "variant": "emphasis"
+    },
+    {
+      "from": "edit",
+      "to": "word",
+      "id": "edit-word",
+      "label": "提交审核",
+      "variant": "emphasis"
+    },
+    {
+      "from": "word",
+      "to": "edit",
+      "id": "word-edit",
+      "label": "阻断词拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "word",
+      "to": "keep",
+      "id": "word-keep",
+      "label": "通过 / 填说明",
+      "variant": "emphasis"
+    },
+    {
+      "from": "keep",
+      "to": "audit",
+      "id": "keep-audit",
+      "variant": "emphasis"
+    },
+    {
+      "from": "audit",
+      "to": "new",
+      "id": "audit-new",
+      "label": "通过",
+      "variant": "emphasis"
+    },
+    {
+      "from": "audit",
+      "to": "back",
+      "id": "audit-back",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "发布时间",
+      "items": [
+        "不能清空；改成未来时间时拦截，提示「请先下线」",
+        "历史数据原时间在未来且未改动的，不拦截"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "急需撤下",
+      "items": [
+        "审核中从列表隐藏，不能直接下线：先驳回，再下线"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ce754014-5b84-4f52-b007-c64186f8937a",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.candidate.json",
+  "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.html",
+  "specification": {
+    "sha256": "47e092ce213ad87bb9e364ad039130d9d7c4465fa9b4ac5f1cddf69b7756c404",
+    "bytes": 5924
+  },
+  "artifact": {
+    "sha256": "1fc60ad230cea7f96c32c77a9338e74dc8a4669c0d6b80d6a1435fdd4ef5d6bb",
+    "bytes": 953292
+  }
+}

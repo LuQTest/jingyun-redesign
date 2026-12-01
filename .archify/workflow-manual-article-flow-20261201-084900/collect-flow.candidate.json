@@ -1,0 +1,273 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "采集抓取与结果状态",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/collect-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "messagebus": {
+          "label": "退回、拦截与定时"
+        }
+      }
+    },
+    "parentHref": "article-flow-overview.html"
+  },
+  "lanes": [
+    {
+      "id": "dup",
+      "label": "失败与重复"
+    },
+    {
+      "id": "main",
+      "label": "抓取与入库"
+    },
+    {
+      "id": "exc",
+      "label": "忽略与过期",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "task",
+    "fetch",
+    "recog",
+    "dedupe",
+    "pending",
+    "ingested"
+  ],
+  "nodes": [
+    {
+      "id": "task",
+      "lane": "main",
+      "col": 0,
+      "type": "frontend",
+      "label": "采集任务",
+      "sublabel": "手动 / 定时",
+      "explanation": "定时仅支持列表页，新建后立即执行一次；上一次未结束则跳过本次，错过的不补。单任务最多 200 篇。"
+    },
+    {
+      "id": "fetch",
+      "lane": "main",
+      "col": 1,
+      "type": "frontend",
+      "label": "逐篇抓取",
+      "sublabel": "定时只抓新网址"
+    },
+    {
+      "id": "recog",
+      "lane": "main",
+      "col": 2,
+      "type": "security",
+      "label": "识别标题正文",
+      "sublabel": "有设置按版式匹配",
+      "explanation": "设置过识别的域名按版式顺序匹配，都不匹配即失败，不改用自动识别。仅跳转链接不要求正文。"
+    },
+    {
+      "id": "dedupe",
+      "lane": "main",
+      "col": 3,
+      "type": "security",
+      "label": "站点内查重",
+      "sublabel": "按跳转后网址"
+    },
+    {
+      "id": "dupn",
+      "lane": "dup",
+      "col": 4,
+      "type": "database",
+      "label": "重复",
+      "sublabel": "写明所在栏目",
+      "explanation": "全选不选中，可手动勾选入库，存为新文章，不覆盖原文章。"
+    },
+    {
+      "id": "pending",
+      "lane": "main",
+      "col": 4,
+      "type": "database",
+      "label": "待入库",
+      "sublabel": "可预览、换栏目",
+      "explanation": "入库前图片和附件只暂存。"
+    },
+    {
+      "id": "ingested",
+      "lane": "main",
+      "col": 5,
+      "type": "database",
+      "label": "已入库",
+      "sublabel": "按任务去向处理",
+      "explanation": "人工入库为草稿；自动存为草稿、自动发布通过各自校验后入库。下方显示草稿、审核中、未发布、已发布或自动发布。"
+    },
+    {
+      "id": "failed",
+      "lane": "dup",
+      "col": 1,
+      "type": "messagebus",
+      "label": "采集失败",
+      "sublabel": "写明原因",
+      "explanation": "定时任务下次自动再试，累计 3 次不再试。"
+    },
+    {
+      "id": "expired",
+      "lane": "exc",
+      "col": 1,
+      "type": "messagebus",
+      "label": "已过期",
+      "sublabel": "内容已清理"
+    },
+    {
+      "id": "ignored",
+      "lane": "exc",
+      "col": 4,
+      "type": "messagebus",
+      "label": "已忽略",
+      "sublabel": "可恢复"
+    }
+  ],
+  "edges": [
+    {
+      "from": "task",
+      "to": "fetch",
+      "id": "task-fetch",
+      "variant": "emphasis"
+    },
+    {
+      "from": "fetch",
+      "to": "recog",
+      "id": "fetch-recog",
+      "variant": "emphasis"
+    },
+    {
+      "from": "recog",
+      "to": "dedupe",
+      "id": "recog-dedupe",
+      "label": "识别到",
+      "variant": "emphasis"
+    },
+    {
+      "from": "dedupe",
+      "to": "pending",
+      "id": "dedupe-pending",
+      "label": "不重复",
+      "variant": "emphasis"
+    },
+    {
+      "from": "dedupe",
+      "to": "dupn",
+      "id": "dedupe-dupn",
+      "label": "已存在",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "pending",
+      "to": "ingested",
+      "id": "pending-ingested",
+      "label": "入库",
+      "variant": "emphasis"
+    },
+    {
+      "from": "dupn",
+      "to": "ingested",
+      "id": "dupn-ingested",
+      "label": "手动入库",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "fetch",
+      "to": "failed",
+      "id": "fetch-failed",
+      "label": "打不开",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "recog",
+      "to": "failed",
+      "id": "recog-failed",
+      "label": "识别不到",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "failed",
+      "to": "fetch",
+      "id": "failed-fetch",
+      "label": "重试",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "from": "pending",
+      "to": "ignored",
+      "id": "pending-ignored",
+      "label": "忽略",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "ignored",
+      "to": "pending",
+      "id": "ignored-pending",
+      "label": "恢复",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "from": "pending",
+      "to": "expired",
+      "id": "pending-expired",
+      "label": "满 7 天",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "ignored",
+      "to": "expired",
+      "id": "ignored-expired",
+      "label": "满 7 天",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "expired",
+      "to": "fetch",
+      "id": "expired-fetch",
+      "label": "重试",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "仅跳转链接",
+      "items": [
+        "只存标题、来源、发布时间和跳转链接，不下载图片附件",
+        "取不到标题时用列表页链接文字，再没有才算失败"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "重试与停用",
+      "items": [
+        "人工重试、重试下载只落到待入库或重复，不触发自动去向",
+        "整任务连续失败满 7 次且超过 3 天，定时自动停用",
+        "可停止采集：已抓到的保留；首次采集中途停止的，下一次仍按首次处理"
+      ]
+    }
+  ]
+}

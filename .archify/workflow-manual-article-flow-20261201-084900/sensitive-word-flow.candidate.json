@@ -1,0 +1,277 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "敏感词各入口处理",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "messagebus": {
+          "label": "退回、拦截与定时"
+        }
+      }
+    },
+    "parentHref": "article-flow-overview.html"
+  },
+  "lanes": [
+    {
+      "id": "form",
+      "label": "表单发布、提交审核、重新发布"
+    },
+    {
+      "id": "batch",
+      "label": "列表行内、批量发布"
+    },
+    {
+      "id": "fix",
+      "label": "内容纠错"
+    },
+    {
+      "id": "auto",
+      "label": "采集自动发布"
+    },
+    {
+      "id": "save",
+      "label": "存为草稿、未发布内容保存"
+    }
+  ],
+  "mainPath": [
+    "form",
+    "stop",
+    "lblock"
+  ],
+  "nodes": [
+    {
+      "id": "form",
+      "lane": "form",
+      "col": 0,
+      "type": "frontend",
+      "label": "表单检测",
+      "sublabel": "先处理全部阻断词"
+    },
+    {
+      "id": "note",
+      "lane": "form",
+      "col": 2,
+      "type": "security",
+      "label": "填写保留说明",
+      "sublabel": "每张提示卡片必填"
+    },
+    {
+      "id": "go",
+      "lane": "form",
+      "col": 3,
+      "type": "frontend",
+      "label": "继续发布或送审",
+      "sublabel": "日志：提示放行"
+    },
+    {
+      "id": "stop",
+      "lane": "form",
+      "col": 1,
+      "type": "messagebus",
+      "label": "整体阻断",
+      "sublabel": "改到无阻断词"
+    },
+    {
+      "id": "lblock",
+      "lane": "batch",
+      "col": 4,
+      "type": "database",
+      "label": "日志：已阻断",
+      "sublabel": "只记阻断词"
+    },
+    {
+      "id": "b",
+      "lane": "batch",
+      "col": 0,
+      "type": "frontend",
+      "label": "逐条检测",
+      "sublabel": "行内或批量"
+    },
+    {
+      "id": "bskip",
+      "lane": "batch",
+      "col": 2,
+      "type": "messagebus",
+      "label": "跳过该条",
+      "sublabel": "提示去编辑页处理"
+    },
+    {
+      "id": "x",
+      "lane": "fix",
+      "col": 0,
+      "type": "frontend",
+      "label": "替换后逐条检测",
+      "sublabel": "审核中的不能替换"
+    },
+    {
+      "id": "xskip",
+      "lane": "fix",
+      "col": 2,
+      "type": "messagebus",
+      "label": "跳过该条",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "a",
+      "lane": "auto",
+      "col": 0,
+      "type": "frontend",
+      "label": "送审或上线前检测",
+      "sublabel": "仅跳转只查标题"
+    },
+    {
+      "id": "ahold",
+      "lane": "auto",
+      "col": 2,
+      "type": "messagebus",
+      "label": "留在待入库",
+      "sublabel": "任一档都拦"
+    },
+    {
+      "id": "alog",
+      "lane": "auto",
+      "col": 4,
+      "type": "database",
+      "label": "日志：采集拦截",
+      "sublabel": "操作人「系统」，记全部词"
+    },
+    {
+      "id": "s",
+      "lane": "save",
+      "col": 0,
+      "type": "frontend",
+      "label": "保存",
+      "sublabel": "不送审"
+    },
+    {
+      "id": "ssave",
+      "lane": "save",
+      "col": 2,
+      "type": "database",
+      "label": "正常保存",
+      "sublabel": "命中不阻断、不写日志"
+    }
+  ],
+  "edges": [
+    {
+      "from": "form",
+      "to": "stop",
+      "id": "form-stop",
+      "label": "阻断词",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "form",
+      "to": "note",
+      "id": "form-note",
+      "label": "仅提示词",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "top",
+      "route": "up-channel"
+    },
+    {
+      "from": "note",
+      "to": "go",
+      "id": "note-go",
+      "label": "填完提交",
+      "variant": "emphasis"
+    },
+    {
+      "from": "stop",
+      "to": "lblock",
+      "id": "stop-lblock",
+      "label": "写日志",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "b",
+      "to": "bskip",
+      "id": "b-bskip",
+      "label": "任一档命中",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "bskip",
+      "to": "lblock",
+      "id": "bskip-lblock",
+      "label": "有阻断词",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "x",
+      "to": "xskip",
+      "id": "x-xskip",
+      "label": "任一档命中",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "xskip",
+      "to": "lblock",
+      "id": "xskip-lblock",
+      "label": "有阻断词",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "a",
+      "to": "ahold",
+      "id": "a-ahold",
+      "label": "任一档命中",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "ahold",
+      "to": "alog",
+      "id": "ahold-alog",
+      "label": "写日志",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "s",
+      "to": "ssave",
+      "id": "s-ssave",
+      "label": "保存",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "只画命中后的处理",
+      "items": [
+        "没有命中的按各入口正常继续",
+        "批量与纠错仅命中提示词时同样跳过，但不写日志；自查不写日志"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "检测字段",
+      "items": [
+        "标题、副标题、关键字、概要、详细内容，扩展字段中的单行、多行、富文本",
+        "附件不检测；存草稿仅提示命中数量"
+      ]
+    }
+  ]
+}

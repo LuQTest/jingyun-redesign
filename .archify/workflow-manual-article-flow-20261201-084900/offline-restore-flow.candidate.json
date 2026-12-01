@@ -1,0 +1,217 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "下线与重新发布（审核模式开启）",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    },
+    "parentHref": "article-flow-overview.html"
+  },
+  "lanes": [
+    {
+      "id": "edit",
+      "label": "编辑操作"
+    },
+    {
+      "id": "gate",
+      "label": "校验与审核",
+      "variant": "exception"
+    },
+    {
+      "id": "front",
+      "label": "前台显示"
+    }
+  ],
+  "mainPath": [
+    "pub",
+    "off",
+    "word",
+    "elig",
+    "live"
+  ],
+  "nodes": [
+    {
+      "id": "pub",
+      "lane": "front",
+      "col": 0,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "前台可见"
+    },
+    {
+      "id": "off",
+      "lane": "front",
+      "col": 1,
+      "type": "database",
+      "label": "未发布",
+      "sublabel": "前台不可见，保留原时间"
+    },
+    {
+      "id": "edit",
+      "lane": "edit",
+      "col": 1,
+      "type": "frontend",
+      "label": "编辑 / 内容纠错",
+      "sublabel": "失去免审资格",
+      "explanation": "编辑未发布内容可点保存，仍为未发布，不送审；命中敏感词不阻断。内容纠错替换后逐条检测，命中的跳过。"
+    },
+    {
+      "id": "word",
+      "lane": "gate",
+      "col": 2,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "阻断词拦截 / 提示词填说明"
+    },
+    {
+      "id": "elig",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "满足免审条件？",
+      "sublabel": "人工审核过且之后未编辑"
+    },
+    {
+      "id": "audit",
+      "lane": "gate",
+      "col": 4,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "通过前前台不可见"
+    },
+    {
+      "id": "draft",
+      "lane": "edit",
+      "col": 4,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "保留改动，标「审核未通过」"
+    },
+    {
+      "id": "live",
+      "lane": "front",
+      "col": 5,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "前台可见"
+    }
+  ],
+  "edges": [
+    {
+      "from": "pub",
+      "to": "off",
+      "id": "pub-off",
+      "label": "下线（免审）",
+      "variant": "emphasis"
+    },
+    {
+      "from": "off",
+      "to": "word",
+      "id": "off-word",
+      "label": "重新发布",
+      "variant": "emphasis"
+    },
+    {
+      "from": "off",
+      "to": "edit",
+      "id": "off-edit",
+      "label": "编辑",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "edit",
+      "to": "word",
+      "id": "edit-word",
+      "label": "提交审核",
+      "variant": "default"
+    },
+    {
+      "from": "word",
+      "to": "off",
+      "id": "word-off",
+      "label": "阻断词拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "word",
+      "to": "elig",
+      "id": "word-elig",
+      "label": "通过 / 填说明",
+      "variant": "emphasis"
+    },
+    {
+      "from": "elig",
+      "to": "live",
+      "id": "elig-live",
+      "label": "满足，免审",
+      "variant": "emphasis"
+    },
+    {
+      "from": "elig",
+      "to": "audit",
+      "id": "elig-audit",
+      "label": "不满足",
+      "variant": "default"
+    },
+    {
+      "from": "audit",
+      "to": "live",
+      "id": "audit-live",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "audit",
+      "to": "draft",
+      "id": "audit-draft",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "draft",
+      "to": "word",
+      "id": "draft-word",
+      "label": "修改重提",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "重新发布须审核的",
+      "items": [
+        "采集免审上线的、审核模式关闭时发布的、历史未发布的",
+        "下线后编辑过或被内容纠错替换过的"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "不变的规则",
+      "items": [
+        "免审重新发布也过敏感词；图中按原发布时间已过处理，改为未来时间见定时上线"
+      ]
+    }
+  ]
+}

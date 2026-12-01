@@ -1,0 +1,809 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "自动发布全流程",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/auto-publish-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "messagebus": {
+          "label": "退回、拦截与定时"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    },
+    "parentHref": "article-three-paths.html"
+  },
+  "lanes": [
+    {
+      "id": "k0",
+      "label": "权限、采集与查重"
+    },
+    {
+      "id": "x0",
+      "label": "未通过",
+      "variant": "exception"
+    },
+    {
+      "id": "k1",
+      "label": "历史与内容"
+    },
+    {
+      "id": "x1",
+      "label": "拦截",
+      "variant": "exception"
+    },
+    {
+      "id": "k2",
+      "label": "字段与数量"
+    },
+    {
+      "id": "x2",
+      "label": "拦截",
+      "variant": "exception"
+    },
+    {
+      "id": "k3",
+      "label": "识别设置与敏感词"
+    },
+    {
+      "id": "x3",
+      "label": "拦截",
+      "variant": "exception"
+    },
+    {
+      "id": "k4",
+      "label": "审核与上线"
+    },
+    {
+      "id": "x4",
+      "label": "审核处理",
+      "variant": "exception"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "task",
+      "lane": "k0",
+      "col": 0,
+      "type": "frontend",
+      "label": "自动发布任务",
+      "sublabel": "手动或定时"
+    },
+    {
+      "id": "perm",
+      "lane": "k0",
+      "col": 1,
+      "type": "security",
+      "label": "缺任一权限？",
+      "sublabel": "入库、新增、栏目授权"
+    },
+    {
+      "id": "x_perm",
+      "lane": "x0",
+      "col": 1,
+      "type": "messagebus",
+      "label": "不能执行",
+      "sublabel": "定时自动停用"
+    },
+    {
+      "id": "ap",
+      "lane": "k0",
+      "col": 2,
+      "type": "security",
+      "label": "缺自动发布设置？"
+    },
+    {
+      "id": "x_ap",
+      "lane": "x0",
+      "col": 2,
+      "type": "messagebus",
+      "label": "不能执行",
+      "sublabel": "定时的留待入库"
+    },
+    {
+      "id": "fetch",
+      "lane": "k0",
+      "col": 3,
+      "type": "security",
+      "label": "抓取识别失败？",
+      "sublabel": "打不开或识别不到",
+      "drilldowns": [
+        {
+          "href": "collect-flow.html",
+          "label": "采集抓取与结果状态"
+        }
+      ]
+    },
+    {
+      "id": "x_fetch",
+      "lane": "x0",
+      "col": 3,
+      "type": "messagebus",
+      "label": "采集失败",
+      "sublabel": "可重试"
+    },
+    {
+      "id": "first",
+      "lane": "k0",
+      "col": 4,
+      "type": "security",
+      "label": "首次采集？",
+      "sublabel": "含改配置后首次",
+      "explanation": "列表页任务首次采集，或新增网址、改网址类型、调大采集页数、保存识别设置后的第一次。这一次抓到的和抓失败的，之后重新采集或自动再试成功仍按本条拦。"
+    },
+    {
+      "id": "x_first",
+      "lane": "x0",
+      "col": 4,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "dup",
+      "lane": "k0",
+      "col": 5,
+      "type": "security",
+      "label": "本站已有这篇？",
+      "sublabel": "含草稿、审核中"
+    },
+    {
+      "id": "x_dup",
+      "lane": "x0",
+      "col": 5,
+      "type": "messagebus",
+      "label": "重复",
+      "sublabel": "写明所在栏目"
+    },
+    {
+      "id": "dele",
+      "lane": "k1",
+      "col": 1,
+      "type": "security",
+      "label": "曾入库后删除？"
+    },
+    {
+      "id": "x_dele",
+      "lane": "x1",
+      "col": 1,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "ign",
+      "lane": "k1",
+      "col": 2,
+      "type": "security",
+      "label": "曾忽略？"
+    },
+    {
+      "id": "x_ign",
+      "lane": "x1",
+      "col": 2,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "img",
+      "lane": "k1",
+      "col": 3,
+      "type": "security",
+      "label": "图片附件失败？",
+      "sublabel": "仅跳转不适用",
+      "explanation": "仅跳转链接不适用。"
+    },
+    {
+      "id": "x_img",
+      "lane": "x1",
+      "col": 3,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "txt",
+      "lane": "k1",
+      "col": 4,
+      "type": "security",
+      "label": "正文过短？",
+      "sublabel": "不足 100 字且无图",
+      "explanation": "正文少于 100 字且没有图片。仅跳转链接不适用。"
+    },
+    {
+      "id": "x_txt",
+      "lane": "x1",
+      "col": 4,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "title",
+      "lane": "k1",
+      "col": 5,
+      "type": "security",
+      "label": "标题超长？"
+    },
+    {
+      "id": "x_title",
+      "lane": "x1",
+      "col": 5,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "col",
+      "lane": "k2",
+      "col": 1,
+      "type": "security",
+      "label": "栏目已删除？"
+    },
+    {
+      "id": "x_col",
+      "lane": "x2",
+      "col": 1,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "auth",
+      "lane": "k2",
+      "col": 2,
+      "type": "security",
+      "label": "无栏目授权？"
+    },
+    {
+      "id": "x_auth",
+      "lane": "x2",
+      "col": 2,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "ext",
+      "lane": "k2",
+      "col": 3,
+      "type": "security",
+      "label": "扩展字段不通过？"
+    },
+    {
+      "id": "x_ext",
+      "lane": "x2",
+      "col": 3,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "old",
+      "lane": "k2",
+      "col": 4,
+      "type": "security",
+      "label": "原文早于 30 天？",
+      "sublabel": "无时间不拦"
+    },
+    {
+      "id": "x_old",
+      "lane": "x2",
+      "col": 4,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "day",
+      "lane": "k2",
+      "col": 5,
+      "type": "security",
+      "label": "当天满 50 篇？",
+      "explanation": "同一任务当天各次采集合计。"
+    },
+    {
+      "id": "x_day",
+      "lane": "x2",
+      "col": 5,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "multi",
+      "lane": "k3",
+      "col": 1,
+      "type": "security",
+      "label": "多版式不一致？",
+      "sublabel": "识别设置异常",
+      "explanation": "两个以上版式匹配且取到的内容不同，取排在前面的版式。"
+    },
+    {
+      "id": "x_multi",
+      "lane": "x3",
+      "col": 1,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "time",
+      "lane": "k3",
+      "col": 2,
+      "type": "security",
+      "label": "时间来源异常？",
+      "sublabel": "识别设置异常",
+      "explanation": "设置了发布时间或内容来源但取不到，或发布时间不是有效日期。"
+    },
+    {
+      "id": "x_time",
+      "lane": "x3",
+      "col": 2,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "word",
+      "lane": "k3",
+      "col": 3,
+      "type": "security",
+      "label": "命中敏感词？",
+      "sublabel": "任一档都拦",
+      "explanation": "送审或直接上线前检测，仅跳转链接只检测标题。"
+    },
+    {
+      "id": "x_word",
+      "lane": "x3",
+      "col": 3,
+      "type": "messagebus",
+      "label": "待入库",
+      "sublabel": "日志：采集拦截"
+    },
+    {
+      "id": "race",
+      "lane": "k3",
+      "col": 4,
+      "type": "security",
+      "label": "别的任务先入库？",
+      "sublabel": "加锁再查重",
+      "explanation": "入库时按站点和规范化网址加锁再查重一次，两个任务同时执行也只入库一篇。"
+    },
+    {
+      "id": "x_race",
+      "lane": "x3",
+      "col": 4,
+      "type": "messagebus",
+      "label": "重复",
+      "sublabel": "写明所在栏目"
+    },
+    {
+      "id": "mode",
+      "lane": "k4",
+      "col": 1,
+      "type": "security",
+      "label": "站点开审核？"
+    },
+    {
+      "id": "skip",
+      "lane": "x4",
+      "col": 1,
+      "type": "security",
+      "label": "选了跳过审核？",
+      "sublabel": "默认不选"
+    },
+    {
+      "id": "audit",
+      "lane": "x4",
+      "col": 2,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "人工通过或驳回"
+    },
+    {
+      "id": "live",
+      "lane": "k4",
+      "col": 3,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "原文时间或上线时间",
+      "explanation": "有效原文时间直接使用；识别不到、相对、非法或晚于当前的按留空，写入实际上线时间，不会产生定时。每篇写管理日志。",
+      "drilldowns": [
+        {
+          "href": "published-edit-flow.html",
+          "label": "已发布再编辑"
+        },
+        {
+          "href": "offline-restore-flow.html",
+          "label": "下线与重新发布"
+        }
+      ]
+    },
+    {
+      "id": "rej",
+      "lane": "x4",
+      "col": 4,
+      "type": "database",
+      "label": "退回草稿",
+      "sublabel": "标「审核未通过」",
+      "drilldowns": [
+        {
+          "href": "manual-path-flow.html",
+          "label": "之后同人工入库的草稿"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "task",
+      "to": "perm",
+      "id": "task-perm",
+      "variant": "emphasis"
+    },
+    {
+      "from": "perm",
+      "to": "x_perm",
+      "id": "perm-x_perm",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "perm",
+      "to": "ap",
+      "id": "perm-ap",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ap",
+      "to": "x_ap",
+      "id": "ap-x_ap",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "ap",
+      "to": "fetch",
+      "id": "ap-fetch",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "fetch",
+      "to": "x_fetch",
+      "id": "fetch-x_fetch",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "fetch",
+      "to": "first",
+      "id": "fetch-first",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "first",
+      "to": "x_first",
+      "id": "first-x_first",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "first",
+      "to": "dup",
+      "id": "first-dup",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "dup",
+      "to": "x_dup",
+      "id": "dup-x_dup",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "dup",
+      "to": "dele",
+      "id": "dup-dele",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "dele",
+      "to": "x_dele",
+      "id": "dele-x_dele",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "dele",
+      "to": "ign",
+      "id": "dele-ign",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ign",
+      "to": "x_ign",
+      "id": "ign-x_ign",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "ign",
+      "to": "img",
+      "id": "ign-img",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "img",
+      "to": "x_img",
+      "id": "img-x_img",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "img",
+      "to": "txt",
+      "id": "img-txt",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "txt",
+      "to": "x_txt",
+      "id": "txt-x_txt",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "txt",
+      "to": "title",
+      "id": "txt-title",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "title",
+      "to": "x_title",
+      "id": "title-x_title",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "title",
+      "to": "col",
+      "id": "title-col",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "col",
+      "to": "x_col",
+      "id": "col-x_col",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "col",
+      "to": "auth",
+      "id": "col-auth",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "auth",
+      "to": "x_auth",
+      "id": "auth-x_auth",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "auth",
+      "to": "ext",
+      "id": "auth-ext",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ext",
+      "to": "x_ext",
+      "id": "ext-x_ext",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "ext",
+      "to": "old",
+      "id": "ext-old",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "old",
+      "to": "x_old",
+      "id": "old-x_old",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "old",
+      "to": "day",
+      "id": "old-day",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "day",
+      "to": "x_day",
+      "id": "day-x_day",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "day",
+      "to": "multi",
+      "id": "day-multi",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "multi",
+      "to": "x_multi",
+      "id": "multi-x_multi",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "multi",
+      "to": "time",
+      "id": "multi-time",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "time",
+      "to": "x_time",
+      "id": "time-x_time",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "time",
+      "to": "word",
+      "id": "time-word",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "word",
+      "to": "x_word",
+      "id": "word-x_word",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "word",
+      "to": "race",
+      "id": "word-race",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "race",
+      "to": "x_race",
+      "id": "race-x_race",
+      "label": "是",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "race",
+      "to": "mode",
+      "id": "race-mode",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mode",
+      "to": "live",
+      "id": "mode-live",
+      "label": "否",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mode",
+      "to": "skip",
+      "id": "mode-skip",
+      "label": "是",
+      "variant": "default"
+    },
+    {
+      "from": "skip",
+      "to": "audit",
+      "id": "skip-audit",
+      "label": "没选",
+      "variant": "default"
+    },
+    {
+      "from": "skip",
+      "to": "live",
+      "id": "skip-live",
+      "label": "选了",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "audit",
+      "to": "live",
+      "id": "audit-live",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "audit",
+      "to": "rej",
+      "id": "audit-rej",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "敏感词与审核",
+      "items": [
+        "敏感词不能跳过，也不能填说明放行",
+        "跳过审核只对该次自动发布有效；免审上线后下线再发布，审核模式下须审核"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "说明",
+      "items": [
+        "拦截后手动入库为普通草稿；判断顺序按 PRD 条目，不代表程序先后",
+        "命中多项时全部判断完，一次列出全部原因"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "采集文章全流程总览",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/article-flow-overview.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "auto",
+      "label": "自动存为草稿、下线"
+    },
+    {
+      "id": "man",
+      "label": "人工入库与发布主线"
+    },
+    {
+      "id": "pub",
+      "label": "自动发布、审核"
+    }
+  ],
+  "mainPath": [
+    "collect",
+    "choice",
+    "pending",
+    "draft",
+    "word",
+    "live"
+  ],
+  "nodes": [
+    {
+      "id": "collect",
+      "lane": "man",
+      "col": 0,
+      "type": "frontend",
+      "label": "采集任务",
+      "sublabel": "手动或定时抓取",
+      "explanation": "从抓取、识别、查重到形成采集结果，详见采集抓取流程。",
+      "drilldowns": [
+        {
+          "href": "collect-flow.html",
+          "label": "采集抓取与结果状态"
+        }
+      ]
+    },
+    {
+      "id": "choice",
+      "lane": "man",
+      "col": 1,
+      "type": "frontend",
+      "label": "采集后去向",
+      "sublabel": "每个任务三选一"
+    },
+    {
+      "id": "dcheck",
+      "lane": "auto",
+      "col": 2,
+      "type": "security",
+      "label": "存草稿拦截",
+      "sublabel": "5 类，敏感词不拦",
+      "drilldowns": [
+        {
+          "href": "auto-draft-flow.html",
+          "label": "自动存为草稿"
+        }
+      ]
+    },
+    {
+      "id": "pending",
+      "lane": "man",
+      "col": 2,
+      "type": "database",
+      "label": "待入库 / 重复",
+      "sublabel": "拦截的写明原因",
+      "drilldowns": [
+        {
+          "href": "manual-path-flow.html",
+          "label": "人工入库全流程"
+        },
+        {
+          "href": "manual-article-flow.html",
+          "label": "手动入库（审核开启）"
+        },
+        {
+          "href": "manual-no-audit-flow.html",
+          "label": "手动入库（审核关闭）"
+        }
+      ]
+    },
+    {
+      "id": "pcheck",
+      "lane": "pub",
+      "col": 2,
+      "type": "security",
+      "label": "自动发布拦截",
+      "sublabel": "9 类，含敏感词",
+      "drilldowns": [
+        {
+          "href": "auto-publish-flow.html",
+          "label": "自动发布"
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "lane": "man",
+      "col": 3,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "前台不可见"
+    },
+    {
+      "id": "word",
+      "lane": "man",
+      "col": 4,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "发布前必过",
+      "drilldowns": [
+        {
+          "href": "sensitive-word-flow.html",
+          "label": "敏感词各入口处理"
+        }
+      ]
+    },
+    {
+      "id": "audit",
+      "lane": "pub",
+      "col": 4,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "沿用现有审核"
+    },
+    {
+      "id": "offline",
+      "lane": "auto",
+      "col": 5,
+      "type": "database",
+      "label": "未发布",
+      "sublabel": "已下线",
+      "drilldowns": [
+        {
+          "href": "offline-restore-flow.html",
+          "label": "下线与重新发布"
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "lane": "man",
+      "col": 5,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "立即或到点上线",
+      "drilldowns": [
+        {
+          "href": "published-edit-flow.html",
+          "label": "已发布内容再编辑"
+        },
+        {
+          "href": "scheduled-flow.html",
+          "label": "发布方式与定时上线"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "collect",
+      "to": "choice",
+      "id": "collect-choice",
+      "variant": "emphasis"
+    },
+    {
+      "from": "choice",
+      "to": "dcheck",
+      "id": "choice-dcheck",
+      "label": "自动存草稿",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "choice",
+      "to": "pending",
+      "id": "choice-pending",
+      "label": "人工入库",
+      "variant": "emphasis"
+    },
+    {
+      "from": "choice",
+      "to": "pcheck",
+      "id": "choice-pcheck",
+      "label": "自动发布",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "dcheck",
+      "to": "pending",
+      "id": "dcheck-pending",
+      "label": "拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "dcheck",
+      "to": "draft",
+      "id": "dcheck-draft",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "pcheck",
+      "to": "pending",
+      "id": "pcheck-pending",
+      "label": "拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "pending",
+      "to": "draft",
+      "id": "pending-draft",
+      "label": "手动入库",
+      "variant": "emphasis"
+    },
+    {
+      "from": "draft",
+      "to": "word",
+      "id": "draft-word",
+      "label": "发布",
+      "variant": "emphasis"
+    },
+    {
+      "from": "word",
+      "to": "live",
+      "id": "word-live",
+      "label": "审核关 / 免审",
+      "variant": "emphasis"
+    },
+    {
+      "from": "word",
+      "to": "audit",
+      "id": "word-audit",
+      "label": "需审核",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "pcheck",
+      "to": "audit",
+      "id": "pcheck-audit",
+      "label": "需审核",
+      "variant": "default"
+    },
+    {
+      "from": "pcheck",
+      "to": "live",
+      "id": "pcheck-live",
+      "label": "审核关 / 跳过审核",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "audit",
+      "to": "live",
+      "id": "audit-live",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "audit",
+      "to": "draft",
+      "id": "audit-draft",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "live",
+      "to": "offline",
+      "id": "live-offline",
+      "label": "下线",
+      "variant": "default"
+    },
+    {
+      "from": "offline",
+      "to": "word",
+      "id": "offline-word",
+      "label": "重新发布",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么看",
+      "items": [
+        "点有子图的节点可进入对应场景；本图只画主干，不含编辑已发布内容与定时等待"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "三条去向的共同点",
+      "items": [
+        "被拦截的留在待入库或标为重复，后续人工入库一律为普通草稿",
+        "自动发布的敏感词不能跳过；跳过审核只对该次自动发布有效"
+      ]
+    }
+  ]
+}

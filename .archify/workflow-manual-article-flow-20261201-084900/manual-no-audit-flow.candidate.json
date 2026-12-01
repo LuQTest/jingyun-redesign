@@ -1,0 +1,207 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "手动入库文章全流程（审核模式关闭）",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/manual-no-audit-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "messagebus": {
+          "label": "退回、拦截与定时"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    },
+    "parentHref": "article-flow-overview.html"
+  },
+  "lanes": [
+    {
+      "id": "edit",
+      "label": "编辑操作"
+    },
+    {
+      "id": "gate",
+      "label": "校验与发布时间",
+      "variant": "exception"
+    },
+    {
+      "id": "live",
+      "label": "上线与下线"
+    }
+  ],
+  "mainPath": [
+    "pending",
+    "draft",
+    "word",
+    "time",
+    "pub"
+  ],
+  "nodes": [
+    {
+      "id": "pending",
+      "lane": "edit",
+      "col": 0,
+      "type": "frontend",
+      "label": "采集待入库",
+      "sublabel": "预览、改标题栏目"
+    },
+    {
+      "id": "draft",
+      "lane": "edit",
+      "col": 1,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "前台不可见，敏感词不拦"
+    },
+    {
+      "id": "word",
+      "lane": "gate",
+      "col": 2,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "阻断词拦截 / 提示词填说明"
+    },
+    {
+      "id": "time",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "看发布方式",
+      "sublabel": "立即 / 定时",
+      "explanation": "立即发布：时间选填且不能晚于当前，留空取实际上线时间。定时发布：时间必填且须晚于当前，存为草稿时可不填。"
+    },
+    {
+      "id": "sch",
+      "lane": "live",
+      "col": 3,
+      "type": "messagebus",
+      "label": "定时待上线",
+      "sublabel": "标「定时」，前台不可见",
+      "drilldowns": [
+        {
+          "href": "scheduled-flow.html",
+          "label": "发布方式与定时上线"
+        }
+      ]
+    },
+    {
+      "id": "pub",
+      "lane": "live",
+      "col": 4,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "前台可见",
+      "explanation": "留空写入实际上线时间，过去或当前则显示所填时间。"
+    },
+    {
+      "id": "off",
+      "lane": "live",
+      "col": 5,
+      "type": "database",
+      "label": "未发布",
+      "sublabel": "已下线，保留原发布时间"
+    }
+  ],
+  "edges": [
+    {
+      "from": "pending",
+      "to": "draft",
+      "id": "pending-draft",
+      "label": "手动入库",
+      "variant": "emphasis"
+    },
+    {
+      "from": "draft",
+      "to": "word",
+      "id": "draft-word",
+      "label": "发布",
+      "variant": "emphasis"
+    },
+    {
+      "from": "word",
+      "to": "draft",
+      "id": "word-draft",
+      "label": "阻断词拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "word",
+      "to": "time",
+      "id": "word-time",
+      "label": "通过 / 填说明",
+      "variant": "emphasis"
+    },
+    {
+      "from": "time",
+      "to": "pub",
+      "id": "time-pub",
+      "label": "立即发布",
+      "variant": "emphasis"
+    },
+    {
+      "from": "time",
+      "to": "sch",
+      "id": "time-sch",
+      "label": "定时发布",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "from": "sch",
+      "to": "pub",
+      "id": "sch-pub",
+      "label": "到点",
+      "variant": "emphasis"
+    },
+    {
+      "from": "pub",
+      "to": "off",
+      "id": "pub-off",
+      "label": "下线",
+      "variant": "default"
+    },
+    {
+      "from": "off",
+      "to": "word",
+      "id": "off-word",
+      "label": "重新发布",
+      "variant": "dashed",
+      "role": "return",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "route": "bottom-channel"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "与审核开启的差别",
+      "items": [
+        "没有送审与驳回，按钮为「发布」或「定时发布」；敏感词检测不变",
+        "编辑已发布内容再发布：过敏感词后直接替换前台内容"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "之后再开审核",
+      "items": [
+        "审核模式关闭时发布的内容，下线后在审核模式下重新发布须审核"
+      ]
+    }
+  ]
+}

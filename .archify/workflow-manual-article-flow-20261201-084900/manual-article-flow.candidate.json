@@ -1,0 +1,350 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "手动入库文章全流程（开启审核模式）",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/manual-article-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与入口"
+        },
+        "database": {
+          "label": "文章状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "messagebus": {
+          "label": "退回与定时触发"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "editor",
+      "label": "编辑操作"
+    },
+    {
+      "id": "gate",
+      "label": "校验与审核",
+      "variant": "exception"
+    },
+    {
+      "id": "live",
+      "label": "等待与上线"
+    },
+    {
+      "id": "after",
+      "label": "下线与恢复"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p_draft",
+      "label": "1. 采集与草稿",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "p_audit",
+      "label": "2. 敏感词与审核",
+      "fromCol": 2,
+      "toCol": 3,
+      "variant": "security"
+    },
+    {
+      "id": "p_live",
+      "label": "3. 上线与再编辑",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "collect",
+    "draft",
+    "word_check",
+    "review",
+    "published"
+  ],
+  "nodes": [
+    {
+      "id": "collect",
+      "lane": "editor",
+      "col": 0,
+      "type": "frontend",
+      "label": "采集待入库",
+      "sublabel": "预览、改标题栏目",
+      "explanation": "编辑在数据采集结果页预览抓取文章，可修改标题与目标栏目，勾选后手动入库。"
+    },
+    {
+      "id": "draft",
+      "lane": "editor",
+      "col": 1,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "不送审、不阻断敏感词",
+      "tag": "前台不可见",
+      "explanation": "人工入库一律存为普通草稿，只校验标题与栏目，不校验扩展字段，也不阻断敏感词。"
+    },
+    {
+      "id": "rejected",
+      "lane": "editor",
+      "col": 3,
+      "type": "messagebus",
+      "label": "驳回退回",
+      "sublabel": "保留改动，标「审核未通过」",
+      "explanation": "草稿或未发布内容被驳回后退回为草稿并保留本次改动，标注「审核未通过」，再次提交后清除该标签。"
+    },
+    {
+      "id": "word_check",
+      "lane": "gate",
+      "col": 2,
+      "type": "security",
+      "label": "敏感词校验",
+      "sublabel": "阻断词拦截 / 提示词填说明",
+      "tag": "强制校验",
+      "explanation": "提交审核前执行两档敏感词检测：命中阻断词整体拦截；仅命中提示词须填保留说明后才可继续。"
+    },
+    {
+      "id": "review",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "列表隐藏，抽屉查原文与命中词",
+      "explanation": "沿用现有内容审核，审核抽屉展示完整字段与只读敏感词命中区，支持通过或驳回。"
+    },
+    {
+      "id": "scheduled",
+      "lane": "live",
+      "col": 3,
+      "type": "messagebus",
+      "label": "定时待上线",
+      "sublabel": "未发布，标「定时上线」",
+      "tag": "可取消定时",
+      "explanation": "选定时发布的，审核通过时未到点则进入定时等待（状态为未发布，前台与搜索不可见），到点自动上线。"
+    },
+    {
+      "id": "published",
+      "lane": "live",
+      "col": 4,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "前台可见，留空取上线时间",
+      "explanation": "立即发布，或审核通过时定时已到点的，立即上线；若已发布后再编辑送审，审核期间前台仍显示旧版。"
+    },
+    {
+      "id": "offline",
+      "lane": "after",
+      "col": 3,
+      "type": "database",
+      "label": "未发布",
+      "sublabel": "已下线或定时失效",
+      "explanation": "下线免审，保留原发布时间。取消定时、编辑或内容纠错后原定时失效，变为普通未发布。重新发布免审须同时满足：经人工审核通过、之后未编辑。"
+    },
+    {
+      "id": "elig",
+      "lane": "after",
+      "col": 2,
+      "type": "security",
+      "label": "满足免审？",
+      "sublabel": "人工审核过且未编辑",
+      "explanation": "采集免审上线的、审核模式关闭时发布的、历史未发布的，以及下线后编辑过或被纠错替换的，都须审核。免审仍执行敏感词检测。"
+    },
+    {
+      "id": "reedit",
+      "lane": "live",
+      "col": 5,
+      "type": "frontend",
+      "label": "编辑已发布",
+      "sublabel": "前台仍显示旧版",
+      "explanation": "提交时服务端保存旧版，审核通过前新版不推外网。发布时间不能清空或改成未来时间。"
+    },
+    {
+      "id": "recheck",
+      "lane": "gate",
+      "col": 5,
+      "type": "security",
+      "label": "敏感词、审核",
+      "sublabel": "规则同首次发布",
+      "explanation": "命中阻断词时停留在编辑页修改。"
+    },
+    {
+      "id": "restored",
+      "lane": "editor",
+      "col": 5,
+      "type": "backend",
+      "label": "恢复旧版",
+      "sublabel": "仍已发布，改动不保留",
+      "explanation": "驳回后恢复旧版，仍为已发布，标「审核未通过」。"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "collect",
+      "to": "draft",
+      "label": "手动入库",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e2",
+      "from": "draft",
+      "to": "word_check",
+      "label": "提交审核",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e3",
+      "from": "word_check",
+      "to": "draft",
+      "label": "阻断词拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "e4",
+      "from": "word_check",
+      "to": "review",
+      "label": "通过 / 填说明",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e5",
+      "from": "review",
+      "to": "rejected",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "e6",
+      "from": "rejected",
+      "to": "draft",
+      "label": "修改重提",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "e7",
+      "from": "review",
+      "to": "published",
+      "label": "通过（立即或已到点）",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e8",
+      "from": "review",
+      "to": "scheduled",
+      "label": "通过（定时未到点）",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "e9",
+      "from": "scheduled",
+      "to": "published",
+      "label": "到点上线",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e10",
+      "from": "published",
+      "to": "offline",
+      "label": "下线（免审）",
+      "variant": "default"
+    },
+    {
+      "id": "e11",
+      "from": "offline",
+      "to": "elig",
+      "label": "重新发布",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "e12",
+      "from": "elig",
+      "to": "published",
+      "label": "满足，免审（过敏感词）",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "e13",
+      "from": "elig",
+      "to": "word_check",
+      "label": "不满足，送审",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "e14",
+      "from": "scheduled",
+      "to": "offline",
+      "label": "取消 / 编辑 / 纠错",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "e15",
+      "from": "published",
+      "to": "reedit",
+      "label": "编辑",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "e16",
+      "from": "reedit",
+      "to": "recheck",
+      "label": "提交审核",
+      "variant": "default",
+      "role": "branch"
+    },
+    {
+      "id": "e17",
+      "from": "recheck",
+      "to": "restored",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "e18",
+      "from": "recheck",
+      "to": "published",
+      "label": "通过，换新版",
+      "variant": "default",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "敏感词与审核要点",
+      "items": [
+        "存为草稿不阻断敏感词；提交审核与恢复上线均必过敏感词",
+        "阻断词必须修改消除；提示词填写保留说明后在审核抽屉只读展示"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "发布方式与下线恢复",
+      "items": [
+        "立即发布：审核通过即上线，留空取审核通过时间；定时发布：到点上线，通过时已到点则立即上线",
+        "下线免审；仅「经人工审核通过且之后未编辑」的未发布内容支持免审恢复",
+        "取消定时后免审重新发布，发布时间仍在未来的继续定时等待"
+      ]
+    }
+  ]
+}

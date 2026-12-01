@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1c5a2cac-3f84-4d61-847f-02269f367ece",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/article-three-paths.candidate.json",
+  "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/article-three-paths.html",
+  "specification": {
+    "sha256": "20d5eea4028b0bceab81d30fd341aeca2f04c22d1bc4d8e85cb783aa082612e0",
+    "bytes": 12060
+  },
+  "artifact": {
+    "sha256": "a057901c826f63144c118a2ec67d4e091416662b225c43b7262d493ec90fb0c6",
+    "bytes": 983522
+  }
+}

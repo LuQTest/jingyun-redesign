@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a3d38816-a9d9-47de-83db-11d9580199c1",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-no-audit-flow.candidate.json",
+  "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-no-audit-flow.html",
+  "specification": {
+    "sha256": "54d3e56a0fa715339adfafb8e42d8064364bb6da1cd724f802a4fde03611aab9",
+    "bytes": 4511
+  },
+  "artifact": {
+    "sha256": "436ad373e12efe69ed198e8d4febdb33769ecaa47f98bbfc44a959ea84483af1",
+    "bytes": 941145
+  }
+}

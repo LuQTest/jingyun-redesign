@@ -1,0 +1,231 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "发布方式与定时上线",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "messagebus": {
+          "label": "退回、拦截与定时"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    },
+    "parentHref": "article-flow-overview.html"
+  },
+  "lanes": [
+    {
+      "id": "edit",
+      "label": "编辑操作"
+    },
+    {
+      "id": "gate",
+      "label": "校验与审核",
+      "variant": "exception"
+    },
+    {
+      "id": "live",
+      "label": "等待与上线"
+    }
+  ],
+  "mainPath": [
+    "submit",
+    "word",
+    "mode",
+    "audit",
+    "live"
+  ],
+  "nodes": [
+    {
+      "id": "submit",
+      "lane": "edit",
+      "col": 0,
+      "type": "frontend",
+      "label": "选择定时发布",
+      "sublabel": "时间必填，须晚于当前",
+      "explanation": "未填提示「请填写定时时间」，不晚于当前提示「定时时间须晚于当前」，均不能提交。存为草稿时可不填。发布方式不单独保存，草稿的定时时间过了再打开，显示为立即发布并保留原时间。"
+    },
+    {
+      "id": "word",
+      "lane": "gate",
+      "col": 1,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "阻断词拦截 / 提示词填说明"
+    },
+    {
+      "id": "mode",
+      "lane": "gate",
+      "col": 2,
+      "type": "security",
+      "label": "需要审核？",
+      "sublabel": "审核开且不免审"
+    },
+    {
+      "id": "audit",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "通过前前台不可见"
+    },
+    {
+      "id": "draft",
+      "lane": "edit",
+      "col": 3,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "保留改动，标「审核未通过」"
+    },
+    {
+      "id": "off",
+      "lane": "live",
+      "col": 1,
+      "type": "database",
+      "label": "普通未发布",
+      "sublabel": "原定时失效"
+    },
+    {
+      "id": "wait",
+      "lane": "live",
+      "col": 3,
+      "type": "messagebus",
+      "label": "定时待上线",
+      "sublabel": "标「定时」，前台不可见",
+      "explanation": "前台网址、列表和搜索均不可见。到点由定时任务改为已发布并更新推送记录，停机恢复后补上线，避免重复上线。"
+    },
+    {
+      "id": "live",
+      "lane": "live",
+      "col": 4,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "前台可见"
+    }
+  ],
+  "edges": [
+    {
+      "from": "submit",
+      "to": "word",
+      "id": "submit-word",
+      "label": "发布",
+      "variant": "emphasis"
+    },
+    {
+      "from": "word",
+      "to": "submit",
+      "id": "word-submit",
+      "label": "阻断词拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "word",
+      "to": "mode",
+      "id": "word-mode",
+      "label": "通过 / 填说明",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mode",
+      "to": "audit",
+      "id": "mode-audit",
+      "label": "需要",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mode",
+      "to": "wait",
+      "id": "mode-wait",
+      "label": "不需要",
+      "variant": "default"
+    },
+    {
+      "from": "audit",
+      "to": "wait",
+      "id": "audit-wait",
+      "label": "未到点",
+      "variant": "default"
+    },
+    {
+      "from": "audit",
+      "to": "live",
+      "id": "audit-live",
+      "label": "通过时已到点",
+      "variant": "emphasis"
+    },
+    {
+      "from": "audit",
+      "to": "draft",
+      "id": "audit-draft",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "draft",
+      "to": "word",
+      "id": "draft-word",
+      "label": "修改重提",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "from": "wait",
+      "to": "live",
+      "id": "wait-live",
+      "label": "到点",
+      "variant": "emphasis"
+    },
+    {
+      "from": "wait",
+      "to": "off",
+      "id": "wait-off",
+      "label": "取消 / 编辑 / 纠错",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "off",
+      "to": "word",
+      "id": "off-word",
+      "label": "重新发布",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "两种发布方式",
+      "items": [
+        "立即发布：时间选填且不能晚于当前，留空取实际上线时间",
+        "定时发布：到点上线。审核开启时，两种都要审核通过后才上线",
+        "发布方式按时间是否晚于当前显示；已发布的不显示，只能改时间"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "适用范围",
+      "items": [
+        "文章、下载、弹窗公告一致；公告上线后还须在起止时间内才弹出",
+        "采集原文时间晚于当前按留空，不会产生定时"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,575 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "采集文章三条路总图",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-manual-article-flow-20261201-084900/article-three-paths.html",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "采集与操作入口"
+        },
+        "database": {
+          "label": "文章或采集状态"
+        },
+        "security": {
+          "label": "校验与审核关口"
+        },
+        "messagebus": {
+          "label": "退回、拦截与定时"
+        },
+        "backend": {
+          "label": "前台已发布"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "m",
+      "label": "人工入库（默认）"
+    },
+    {
+      "id": "mx",
+      "label": "人工入库：审核",
+      "variant": "exception"
+    },
+    {
+      "id": "s",
+      "label": "自动存为草稿"
+    },
+    {
+      "id": "sx",
+      "label": "自动存为草稿：拦截、审核",
+      "variant": "exception"
+    },
+    {
+      "id": "p",
+      "label": "自动发布"
+    },
+    {
+      "id": "px",
+      "label": "自动发布：拦截、审核",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "c",
+    "sk",
+    "sd",
+    "sw",
+    "sm",
+    "sl"
+  ],
+  "nodes": [
+    {
+      "id": "c",
+      "lane": "s",
+      "col": 0,
+      "type": "frontend",
+      "label": "采集去向",
+      "sublabel": "每个任务三选一",
+      "drilldowns": [
+        {
+          "href": "collect-flow.html",
+          "label": "采集抓取与结果状态"
+        }
+      ]
+    },
+    {
+      "id": "mp",
+      "lane": "m",
+      "col": 1,
+      "type": "database",
+      "label": "待入库",
+      "sublabel": "预览、改标题栏目",
+      "drilldowns": [
+        {
+          "href": "manual-path-flow.html",
+          "label": "人工入库细图"
+        },
+        {
+          "href": "manual-article-flow.html",
+          "label": "手动入库（审核开启）"
+        },
+        {
+          "href": "manual-no-audit-flow.html",
+          "label": "手动入库（审核关闭）"
+        }
+      ]
+    },
+    {
+      "id": "md",
+      "lane": "m",
+      "col": 2,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "不送审，前台不可见",
+      "explanation": "存为草稿命中敏感词不阻断，也不校验扩展字段。"
+    },
+    {
+      "id": "mw",
+      "lane": "m",
+      "col": 3,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "阻断词拦，提示词填说明",
+      "drilldowns": [
+        {
+          "href": "sensitive-word-flow.html",
+          "label": "敏感词各入口处理"
+        }
+      ]
+    },
+    {
+      "id": "mm",
+      "lane": "m",
+      "col": 4,
+      "type": "security",
+      "label": "站点开审核？",
+      "sublabel": "按站点审核模式"
+    },
+    {
+      "id": "ma",
+      "lane": "mx",
+      "col": 4,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "人工通过或驳回"
+    },
+    {
+      "id": "ml",
+      "lane": "m",
+      "col": 5,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "立即或到点上线",
+      "drilldowns": [
+        {
+          "href": "published-edit-flow.html",
+          "label": "已发布再编辑"
+        },
+        {
+          "href": "offline-restore-flow.html",
+          "label": "下线与重新发布"
+        },
+        {
+          "href": "scheduled-flow.html",
+          "label": "发布方式与定时上线"
+        }
+      ]
+    },
+    {
+      "id": "sk",
+      "lane": "s",
+      "col": 1,
+      "type": "security",
+      "label": "拦截校验",
+      "sublabel": "逐项判断，见细图",
+      "drilldowns": [
+        {
+          "href": "auto-draft-flow.html",
+          "label": "自动存为草稿"
+        }
+      ]
+    },
+    {
+      "id": "sp",
+      "lane": "sx",
+      "col": 1,
+      "type": "messagebus",
+      "label": "待入库 / 重复",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "sd",
+      "lane": "s",
+      "col": 2,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "不送审，前台不可见",
+      "explanation": "存为草稿命中敏感词不阻断，也不校验扩展字段。"
+    },
+    {
+      "id": "sw",
+      "lane": "s",
+      "col": 3,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "阻断词拦，提示词填说明",
+      "drilldowns": [
+        {
+          "href": "sensitive-word-flow.html",
+          "label": "敏感词各入口处理"
+        }
+      ]
+    },
+    {
+      "id": "sm",
+      "lane": "s",
+      "col": 4,
+      "type": "security",
+      "label": "站点开审核？",
+      "sublabel": "按站点审核模式"
+    },
+    {
+      "id": "sa",
+      "lane": "sx",
+      "col": 4,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "人工通过或驳回"
+    },
+    {
+      "id": "sl",
+      "lane": "s",
+      "col": 5,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "立即或到点上线",
+      "drilldowns": [
+        {
+          "href": "published-edit-flow.html",
+          "label": "已发布再编辑"
+        },
+        {
+          "href": "offline-restore-flow.html",
+          "label": "下线与重新发布"
+        },
+        {
+          "href": "scheduled-flow.html",
+          "label": "发布方式与定时上线"
+        }
+      ]
+    },
+    {
+      "id": "pk",
+      "lane": "p",
+      "col": 1,
+      "type": "security",
+      "label": "拦截校验",
+      "sublabel": "逐项判断，见细图",
+      "drilldowns": [
+        {
+          "href": "auto-publish-flow.html",
+          "label": "自动发布"
+        }
+      ]
+    },
+    {
+      "id": "pw",
+      "lane": "p",
+      "col": 3,
+      "type": "security",
+      "label": "敏感词检测",
+      "sublabel": "任一档命中都拦",
+      "drilldowns": [
+        {
+          "href": "sensitive-word-flow.html",
+          "label": "敏感词各入口处理"
+        }
+      ]
+    },
+    {
+      "id": "pm",
+      "lane": "p",
+      "col": 4,
+      "type": "security",
+      "label": "需要审核？",
+      "sublabel": "开审核且未选跳过"
+    },
+    {
+      "id": "pl",
+      "lane": "p",
+      "col": 5,
+      "type": "backend",
+      "label": "已发布",
+      "sublabel": "直接上线",
+      "drilldowns": [
+        {
+          "href": "published-edit-flow.html",
+          "label": "已发布再编辑"
+        },
+        {
+          "href": "offline-restore-flow.html",
+          "label": "下线与重新发布"
+        },
+        {
+          "href": "scheduled-flow.html",
+          "label": "发布方式与定时上线"
+        }
+      ]
+    },
+    {
+      "id": "pp",
+      "lane": "px",
+      "col": 2,
+      "type": "messagebus",
+      "label": "待入库 / 重复",
+      "sublabel": "写明原因"
+    },
+    {
+      "id": "pd",
+      "lane": "px",
+      "col": 3,
+      "type": "database",
+      "label": "草稿",
+      "sublabel": "之后同人工入库"
+    },
+    {
+      "id": "pa",
+      "lane": "px",
+      "col": 4,
+      "type": "security",
+      "label": "内容审核",
+      "sublabel": "人工通过或驳回"
+    }
+  ],
+  "edges": [
+    {
+      "from": "c",
+      "to": "mp",
+      "id": "c-mp",
+      "label": "人工入库",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "from": "c",
+      "to": "sk",
+      "id": "c-sk",
+      "label": "自动存草稿",
+      "variant": "emphasis"
+    },
+    {
+      "from": "c",
+      "to": "pk",
+      "id": "c-pk",
+      "label": "自动发布",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "from": "mp",
+      "to": "md",
+      "id": "mp-md",
+      "label": "手动入库",
+      "variant": "default"
+    },
+    {
+      "from": "md",
+      "to": "mw",
+      "id": "md-mw",
+      "label": "发布",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mw",
+      "to": "md",
+      "id": "mw-md",
+      "label": "阻断",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "mw",
+      "to": "mm",
+      "id": "mw-mm",
+      "label": "通过",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mm",
+      "to": "ml",
+      "id": "mm-ml",
+      "label": "未开",
+      "variant": "emphasis"
+    },
+    {
+      "from": "mm",
+      "to": "ma",
+      "id": "mm-ma",
+      "label": "开",
+      "variant": "default"
+    },
+    {
+      "from": "ma",
+      "to": "ml",
+      "id": "ma-ml",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "ma",
+      "to": "md",
+      "id": "ma-md",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "sk",
+      "to": "sd",
+      "id": "sk-sd",
+      "label": "通过",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sk",
+      "to": "sp",
+      "id": "sk-sp",
+      "label": "拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "sp",
+      "to": "sd",
+      "id": "sp-sd",
+      "label": "手动入库",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "from": "sd",
+      "to": "sw",
+      "id": "sd-sw",
+      "label": "发布",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sw",
+      "to": "sd",
+      "id": "sw-sd",
+      "label": "阻断",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "sw",
+      "to": "sm",
+      "id": "sw-sm",
+      "label": "通过",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sm",
+      "to": "sl",
+      "id": "sm-sl",
+      "label": "未开",
+      "variant": "emphasis"
+    },
+    {
+      "from": "sm",
+      "to": "sa",
+      "id": "sm-sa",
+      "label": "开",
+      "variant": "default"
+    },
+    {
+      "from": "sa",
+      "to": "sl",
+      "id": "sa-sl",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "sa",
+      "to": "sd",
+      "id": "sa-sd",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "pk",
+      "to": "pw",
+      "id": "pk-pw",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "pk",
+      "to": "pp",
+      "id": "pk-pp",
+      "label": "拦截",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "pw",
+      "to": "pp",
+      "id": "pw-pp",
+      "label": "命中",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "pw",
+      "to": "pm",
+      "id": "pw-pm",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "pm",
+      "to": "pl",
+      "id": "pm-pl",
+      "label": "不需要",
+      "variant": "default"
+    },
+    {
+      "from": "pm",
+      "to": "pa",
+      "id": "pm-pa",
+      "label": "需要",
+      "variant": "default"
+    },
+    {
+      "from": "pa",
+      "to": "pl",
+      "id": "pa-pl",
+      "label": "通过",
+      "variant": "default"
+    },
+    {
+      "from": "pa",
+      "to": "pd",
+      "id": "pa-pd",
+      "label": "驳回",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "from": "pp",
+      "to": "pd",
+      "id": "pp-pd",
+      "label": "手动入库",
+      "variant": "dashed",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "敏感词差别",
+      "items": [
+        "人工入库、自动存草稿：入库时不拦，发布或提交审核时才检测",
+        "自动发布：送审或上线前检测，两档都拦，不能填说明放行，也不能跳过"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "审核差别",
+      "items": [
+        "前两条只看站点审核模式；自动发布还可选跳过审核，只对该次自动发布有效",
+        "驳回变为草稿并标「审核未通过」；自动发布的有效原文时间直接作为发布时间"
+      ]
+    }
+  ]
+}
