@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内容操作</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .form-tabs { padding: 0 24px; }
+    .inline-pair { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 36px; }
+    .inline-pair .sub-label + .form-input { margin-right: 18px; }
+    .inline-pair .sub-label { font-size: 13px; color: #434343; white-space: nowrap; }
+    .inline-pair .form-input { width: 220px; }
+    .sw-text { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #595959; }
+
+    .kw-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid #dde1e7; border-radius: 10px; padding: 5px 8px; min-height: 36px; background: #fff; }
+    .kw-box .mini-tag { font-size: 12px; padding: 2px 8px; }
+    .kw-box .mini-tag i { font-style: normal; margin-left: 4px; cursor: pointer; opacity: .6; }
+    .kw-box input { border: none; outline: none; font-size: 13px; flex: 1; min-width: 80px; background: transparent; }
+    .thumb { width: 96px; height: 64px; border-radius: 8px; }
+
+    .editor { border: 1px solid #dde1e7; border-radius: 10px; overflow: hidden; background: #fff; }
+    .editor-menu { display: flex; gap: 16px; padding: 8px 14px 4px; font-size: 13px; color: #434343; }
+    .editor-tools { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 6px 14px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #434343; }
+    .editor-tools .sel { border: 1px solid #f0f0f0; border-radius: 6px; padding: 2px 8px; color: #595959; min-width: 72px; }
+    .editor-tools b, .editor-tools i, .editor-tools u, .editor-tools s { cursor: default; }
+    .editor textarea { width: 100%; min-height: 260px; border: none; outline: none; padding: 16px 18px; font-size: 14px; line-height: 1.9; resize: vertical; font-family: inherit; }
+    .editor textarea:disabled { background: #fafafa; color: #8c8c8c; }
+    .editor-foot { display: flex; justify-content: space-between; padding: 4px 12px; border-top: 1px solid #f0f0f0; font-size: 12px; color: #8c8c8c; }
+
+    .field-hits { display: grid; gap: 8px; margin-top: 8px; }
+    .field-hits:empty { display: none; }
+    .hit-item .form-textarea { margin-top: 2px; }
+
+    .check-summary { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-left: 16px; }
+    .preview-body { font-size: 14px; line-height: 1.9; color: #434343; white-space: pre-wrap; }
+    .img-field-wrap { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; min-height: 36px; }
+    .img-meta { display: grid; gap: 6px; }
+    .img-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .img-ops { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .img-field-wrap.locked { opacity: .6; pointer-events: none; }
+  </style>
+</head>
+<body data-page-key="article-form" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <div class="edit-head">
+            <div class="page-title" id="pageTitle">新增文章</div>
+            <span class="status-pill muted" id="statePill">草稿</span>
+            <a class="btn ghost small" href="文章系统-列表.html">返回列表</a>
+          </div>
+          <div id="stateBar"></div>
+
+          <div class="card-shell">
+            <div class="line-tabs form-tabs" data-tabs="form">
+              <div class="line-tab active" data-tab="base">基础信息</div>
+              <div class="line-tab" data-tab="ext">扩展属性</div>
+              <div class="line-tab" data-tab="log">审核记录</div>
+            </div>
+
+            <div class="h-form" data-pane="form:base">
+              <div class="h-row"><label><span class="form-required">*</span>文章标题</label>
+                <div><input class="form-input" id="fTitle" value="短期探亲签证办理流程说明"><div class="field-hits" data-for="fTitle"></div></div>
+              </div>
+              <div class="h-row"><label>副标题</label>
+                <div><input class="form-input" id="fSub" value="材料准备、预约递签到取件的完整步骤"><div class="field-hits" data-for="fSub"></div></div>
+              </div>
+              <div class="h-row"><label>调用码</label><input class="form-input" id="fCode"></div>
+              <div class="h-row"><label><span class="form-required">*</span>栏目</label>
+                <select class="form-select"><option>办理流程</option><option>签证须知</option><option>常见问题</option><option>通知公告</option></select>
+              </div>
+              <div class="h-row"><label>推送栏目</label>
+                <div class="chip-select inline"><span class="chip">签证须知</span><span class="chip active">常见问题</span><span class="chip">通知公告</span></div>
+              </div>
+              <div class="h-row"><label>关键字</label>
+                <div><div class="kw-box" id="kwBox"><input id="kwInput" placeholder="输入后回车"></div><div class="field-hits" data-for="kwBox"></div></div>
+              </div>
+              <div class="h-row"><label>跳转链接</label><input class="form-input" placeholder="https://"></div>
+              <div class="h-row"><label>内容来源</label><input class="form-input" id="fSource" value="伦敦签证中心"></div>
+              <div class="h-row"><label>图片</label>
+                <div>
+                  <div class="img-field-wrap" id="imgSlot"></div>
+                </div>
+              </div>
+              <div class="h-row"><label>附件</label>
+                <div class="inline">
+                  <div class="btn ghost small" data-demo="已选择附件">上传文件</div>
+                  <div class="btn ghost small" data-demo="已从资源库选择附件">资源库</div>
+                </div>
+              </div>
+              <div class="h-row"><label>概要</label>
+                <div><textarea class="form-textarea" id="fSummary" rows="2">本文介绍短期探亲签证从材料准备到取件的流程，通过内 部 渠 道 递交的申请不予受理。</textarea><div class="field-hits" data-for="fSummary"></div></div>
+              </div>
+              <div class="h-row"><label>详细内容</label>
+                <div>
+                  <div class="editor">
+                    <div class="editor-menu"><span>文件</span><span>编辑</span><span>插入</span><span>视图</span><span>格式</span><span>表格</span></div>
+                    <div class="editor-tools">
+                      <span>&lt;/&gt;</span><span>↶</span><span>↷</span><span class="sel">苹果苹方 ▾</span><span class="sel">14px ▾</span><span class="sel">段落 ▾</span>
+                      <b>B</b><i>I</i><u>U</u><s>S</s><span>🔗</span><span>≡</span><span>☰</span><span>“</span><span>表格</span><span>图片</span><span>视频</span><span>⛶</span>
+                    </div>
+                    <textarea id="fContent">一、准备材料：护照原件、在职证明、邀请人身份证明复印件及近 6 个月银行流水。
+二、在线填表并预约递签时间，预约成功后打印确认单。
+三、按预约时间前往签证中心递交材料并录入生物信息。
+四、审理周期一般为 15 个工作日。任何声称代办包过、１００％出签的中介均与本中心无关，请勿轻信。
+五、凭取件单领取护照。</textarea>
+                    <div class="editor-foot"><span>div › p</span><span id="wordCount"></span></div>
+                  </div>
+                  <div class="field-hits" data-for="fContent"></div>
+                </div>
+              </div>
+              <div class="h-row"><label>属性</label>
+                <div class="inline-pair">
+                  <span class="sw-text"><span class="switch" id="fTop"></span>置顶</span>
+                  <span class="sub-label" style="margin-left:28px;"><span class="form-required">*</span>发布时间：</span><input class="form-input" type="datetime-local" id="fPub" value="2026-11-26T09:00">
+                  <span class="sub-label">下线时间：</span><input class="form-input" type="datetime-local" id="fOff">
+                </div>
+              </div>
+              <div class="h-row"><label>标签</label>
+                <div class="chip-select inline"><span class="chip active">最新</span><span class="chip">热门</span><span class="chip">推荐</span></div>
+              </div>
+              <div class="h-row"><label>相关文章</label><div class="inline"><div class="btn ghost small" data-demo="已打开相关文章选择">设置</div></div></div>
+            </div>
+
+            <div class="h-form hidden" data-pane="form:ext">
+              <div class="h-row"><label>是否有广告</label>
+                <div class="radio-group inline"><label><input type="radio" name="ad">是</label><label><input type="radio" name="ad" checked>否</label></div>
+              </div>
+            </div>
+
+            <div class="h-form hidden" data-pane="form:log">
+              <div class="timeline" id="timeline"></div>
+            </div>
+
+            <div class="edit-foot" id="formFoot">
+              <div class="btn ghost" id="saveBtn">保存草稿</div>
+              <div class="btn primary" id="submitBtn">提交审核</div>
+              <div class="btn ghost" id="previewBtn">预览</div>
+              <div class="check-summary" id="checkSummary"></div>
+              <div class="btn ghost small" id="checkBtn">敏感词检测</div>
+            </div>
+            <div class="edit-foot hidden" id="doneFoot">
+              <div class="btn ghost" id="withdrawBtn">撤回</div>
+              <a class="btn primary" href="文章系统-列表.html">返回列表</a>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="blockModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title">无法提交审核</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="modal-confirm-text" id="blockText"></div>
+        <div class="hit-list" id="blockList"></div>
+      </div>
+      <div class="modal-foot"><div class="btn primary" data-close>返回修改</div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="previewModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="pvTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body"><div class="preview-body" id="pvBody"></div></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="cropper.js"></script>
+  <script>
+    var DICT = [
+      { w: '代办包过', s: 'block', c: '广告极限词' },
+      { w: '100%出签', s: 'block', c: '广告极限词' },
+      { w: '内部渠道', s: 'warn', c: '违法违规' },
+      { w: '最快', s: 'warn', c: '广告极限词' }
+    ];
+    var FIELDS = [
+      { id: 'fTitle', name: '文章标题' }, { id: 'fSub', name: '副标题' }, { id: 'kwBox', name: '关键字' },
+      { id: 'fSummary', name: '概要' }, { id: 'fContent', name: '详细内容' }
+    ];
+    var notes = {}, checked = false;
+
+    function toHalf(ch) {
+      var c = ch.charCodeAt(0);
+      if (c >= 0xFF01 && c <= 0xFF5E) return String.fromCharCode(c - 0xFEE0);
+      if (c === 0x3000) return ' ';
+      return ch;
+    }
+    function normalize(text) {
+      var out = '', map = [];
+      for (var i = 0; i < text.length; i++) {
+        var ch = toHalf(text[i]).toLowerCase();
+        if (/[\s·・*_\-—.,，。、|\/\\~～]/.test(ch)) continue;
+        out += ch; map.push(i);
+      }
+      return { s: out, map: map };
+    }
+    function fieldText(f) {
+      if (f.id === 'kwBox') return Array.prototype.map.call(document.querySelectorAll('#kwBox .mini-tag'), function (t) { return t.firstChild.textContent; }).join('，');
+      return document.getElementById(f.id).value;
+    }
+    function scan() {
+      var hits = [];
+      FIELDS.forEach(function (f) {
+        var raw = fieldText(f), n = normalize(raw);
+        DICT.forEach(function (d) {
+          var key = normalize(d.w).s, from = 0, at;
+          while ((at = n.s.indexOf(key, from)) > -1) {
+            var st = n.map[at], en = n.map[at + key.length - 1] + 1;
+            var pre = raw.slice(Math.max(0, st - 12), st), post = raw.slice(en, en + 12);
+            var snip = (st > 12 ? '…' : '') + UI.esc(pre) + '<mark class="' + (d.s === 'block' ? 'hit-block' : 'hit-warn') + '">' + UI.esc(raw.slice(st, en)) + '</mark>' + UI.esc(post) + (en + 12 < raw.length ? '…' : '');
+            var same = hits.filter(function (h) { return h.key === f.name + '|' + d.w; })[0];
+            if (same) { same.snip += '<br>' + snip; same.n++; }
+            else hits.push({ field: f.name, fid: f.id, word: d.w, s: d.s, c: d.c, key: f.name + '|' + d.w, n: 1, snip: snip });
+            from = at + key.length;
+          }
+        });
+      });
+      return hits;
+    }
+    function hitCard(h) {
+      return '<div class="hit-item ' + h.s + '">' +
+        '<div class="hit-head"><span class="hit-word">' + h.word + (h.n > 1 ? ' ×' + h.n : '') + '</span><span class="mini-tag ' + (h.s === 'block' ? 'red">阻断提交' : 'orange">提示确认') + '</span><span class="cell-muted">' + h.c + '</span></div>' +
+        '<div class="hit-snippet">' + h.snip + '</div>' +
+        (h.s === 'warn' ? '<textarea class="form-textarea" rows="2" data-note="' + h.key + '" placeholder="请说明保留该词的原因，供审核员复核（必填）">' + UI.esc(notes[h.key] || '') + '</textarea>' : '') +
+        '</div>';
+    }
+    function renderHits(hits) {
+      checked = true;
+      var b = hits.filter(function (h) { return h.s === 'block'; }).length, w = hits.length - b;
+      checkSummary.innerHTML = hits.length
+        ? (b ? '<span class="status-pill err">阻断提交 ' + b + '</span>' : '') + (w ? '<span class="status-pill warn">提示确认 ' + w + '</span>' : '')
+        : '<span class="status-pill ok">敏感词未命中</span>';
+      document.querySelectorAll('.field-hits').forEach(function (box) {
+        box.innerHTML = hits.filter(function (h) { return h.fid === box.getAttribute('data-for'); }).map(hitCard).join('');
+      });
+      return { block: b, warn: w };
+    }
+    document.addEventListener('input', function (e) {
+      var k = e.target.getAttribute('data-note'); if (!k) return;
+      notes[k] = e.target.value; e.target.classList.remove('field-error');
+    });
+    checkBtn.onclick = function () { renderHits(scan()); };
+    ['fTitle', 'fSub', 'fSummary', 'fContent'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', function () {
+        if (id === 'fTitle') fTitle.classList.remove('field-error');
+        if (id === 'fContent') countWords();
+        if (checked) checkSummary.innerHTML = '<span class="status-pill warn">内容已修改，请重新检测</span>';
+      });
+    });
+    function countWords() { wordCount.textContent = fContent.value.replace(/\s/g, '').length + ' 字'; }
+
+    // 关键字
+    function addKw(t) {
+      var tag = document.createElement('span');
+      tag.className = 'mini-tag purple'; tag.innerHTML = UI.esc(t) + '<i>×</i>';
+      kwBox.insertBefore(tag, kwInput);
+    }
+    kwInput.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      var v = kwInput.value.trim(); if (!v) return;
+      var exist = Array.prototype.some.call(kwBox.querySelectorAll('.mini-tag'), function (t) { return t.firstChild.textContent === v; });
+      if (exist) return UI.toast('关键字已存在', 'warning');
+      addKw(v); kwInput.value = '';
+    });
+    kwBox.addEventListener('click', function (e) { if (e.target.tagName === 'I' && !kwInput.disabled) e.target.parentNode.remove(); });
+    previewBtn.onclick = function () {
+      pvTitle.textContent = fTitle.value || '（未填写标题）';
+      pvBody.textContent = fContent.value;
+      UI.open('previewModal');
+    };
+
+    saveBtn.onclick = function () {
+      var r = renderHits(scan());
+      UI.toast(r.block + r.warn ? '已保存草稿，命中 ' + (r.block + r.warn) + ' 处敏感词，提交审核前需处理' : '已保存草稿', r.block + r.warn ? 'warning' : 'success');
+    };
+    function validate() {
+      if (!fTitle.value.trim()) { fTitle.classList.add('field-error'); fTitle.focus(); UI.toast('请填写文章标题', 'warning'); return false; }
+      if (!fPub.value) { fPub.classList.add('field-error'); UI.toast('请填写发布时间', 'warning'); return false; }
+      if (fOff.value && fOff.value <= fPub.value) { fOff.classList.add('field-error'); UI.toast('下线时间需晚于发布时间', 'warning'); return false; }
+      return true;
+    }
+    [fPub, fOff].forEach(function (el) { el.addEventListener('change', function () { el.classList.remove('field-error'); }); });
+    function lock(on) {
+      document.querySelectorAll('.h-form input, .h-form textarea, .h-form select').forEach(function (el) { el.disabled = on; });
+      imgSlot.classList.toggle('locked', on);
+      formFoot.classList.toggle('hidden', on); doneFoot.classList.toggle('hidden', !on);
+    }
+    submitBtn.onclick = function () {
+      if (!validate()) return;
+      var hits = scan(), r = renderHits(hits);
+      if (r.block) {
+        blockText.innerHTML = '以下 <b>' + r.block + '</b> 处为阻断词，修改后才能提交：';
+        blockList.innerHTML = hits.filter(function (h) { return h.s === 'block'; }).map(function (h) {
+          return '<div class="hit-item block"><div class="hit-head"><span class="hit-word">' + h.word + '</span><span class="mini-tag">' + h.field + '</span></div><div class="hit-snippet">' + h.snip + '</div></div>';
+        }).join('');
+        return UI.open('blockModal');
+      }
+      var missing = Array.prototype.filter.call(document.querySelectorAll('[data-note]'), function (t) { return !t.value.trim(); });
+      if (missing.length) {
+        missing.forEach(function (t) { t.classList.add('field-error'); });
+        missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); missing[0].focus();
+        return UI.toast('请为提示确认的命中词填写保留说明', 'warning');
+      }
+      var kept = hits.filter(function (h) { return h.s === 'warn'; }).map(function (h) { return '「' + h.word + '」' + notes[h.key]; }).join('；');
+      LOG.unshift({ a: '提交审核', cls: 'info', who: '陈晓', t: '2026-11-25 10:30', v: 'v' + (LOG.filter(function (l) { return l.a === '提交审核'; }).length + 1), note: kept ? '保留说明：' + kept : '' });
+      drawLog();
+      statePill.className = 'status-pill info'; statePill.textContent = '待审核';
+      stateBar.innerHTML = '<div class="alert-bar info">已提交审核，审核完成前不可编辑；如需修改请先撤回。</div>';
+      lock(true); UI.toast('已提交审核');
+    };
+    withdrawBtn.onclick = function () {
+      LOG.unshift({ a: '撤回', cls: 'warn', who: '陈晓', t: '2026-11-25 10:32', v: LOG[0].v }); drawLog();
+      statePill.className = 'status-pill muted'; statePill.textContent = '草稿'; stateBar.innerHTML = '';
+      lock(false); UI.toast('已撤回为草稿');
+    };
+
+    var LOG = [
+      { a: '驳回', cls: 'err', who: '周岚（审核员）', t: '2026-11-23 15:20', v: 'v2', note: '第三步缺少生物信息录入的预约链接；「内部渠道」表述不当，建议删除。' },
+      { a: '提交审核', cls: 'info', who: '陈晓', t: '2026-11-23 10:05', v: 'v2' },
+      { a: '撤回', cls: 'warn', who: '陈晓', t: '2026-11-22 17:40', v: 'v1' },
+      { a: '提交审核', cls: 'info', who: '陈晓', t: '2026-11-22 14:12', v: 'v1', note: '保留说明：「最快」引用官方加急服务名称。' },
+      { a: '创建草稿', cls: '', who: '陈晓', t: '2026-11-22 11:30', v: 'v1' }
+    ];
+    function drawLog() {
+      timeline.innerHTML = !LOG.length ? '<div class="empty-state"><strong>暂无审核记录</strong></div>' : LOG.map(function (l) {
+        return '<div class="tl-item"><div class="tl-dot ' + l.cls + '"></div><div class="tl-main">' +
+          '<div class="tl-line"><span class="tl-action">' + l.a + '</span><span>' + l.who + '</span><span class="mini-tag">' + l.v + '</span><span class="tl-time">' + l.t + '</span></div>' +
+          (l.note ? '<div class="tl-note">' + UI.esc(l.note) + '</div>' : '') + '</div></div>';
+      }).join('');
+    }
+
+    // 文章图片字段（支持本地上传 / 站点与公共资源库选图 / 裁剪 / 移除）
+    var coverImg = null;
+    function renderCoverImg() {
+      if (!coverImg) {
+        imgSlot.innerHTML =
+          '<div class="btn ghost small" id="imgUploadBtn">上传文件</div>' +
+          '<div class="btn ghost small" id="imgPickBtn">资源库</div>';
+        return;
+      }
+      var eff = Cropper.effectiveWm(coverImg);
+      var wmTag = eff.wm === 'on'
+        ? '<span class="mini-tag green">已加水印</span>'
+        : eff.belowMin
+          ? '<span class="mini-tag orange">小于 ' + eff.minSize + 'px，不加水印</span>'
+          : coverImg.wm === 'off'
+            ? '<span class="mini-tag">未加水印</span>'
+            : '<span class="mini-tag" style="color:#bfbfbf;">' + UI.esc(coverImg.wmReason || '不适用') + '</span>';
+      var libTag = coverImg.lib === 'system' ? '<span class="mini-tag blue">公共资源库</span>' : '';
+      var cropTag = coverImg.crop
+        ? '<span class="mini-tag purple">已裁剪 ' + coverImg.crop.w + '×' + coverImg.crop.h + '</span>'
+        : '<span class="cell-muted">整图 ' + coverImg.natW + '×' + coverImg.natH + '</span>';
+      imgSlot.innerHTML =
+        Cropper.renderThumb(coverImg, 112, 74) +
+        '<div class="img-meta">' +
+          '<div class="img-tags"><strong style="font-size:13px;color:#262626;">' + UI.esc(coverImg.name) + '</strong>' + libTag + wmTag + cropTag + '</div>' +
+          '<div class="img-ops">' +
+            (Cropper.canCrop(coverImg) ? '<div class="btn ghost small" id="imgCropBtn">裁剪</div>' : '') +
+            '<div class="btn ghost small" id="imgUploadBtn">重新上传</div>' +
+            '<div class="btn ghost small" id="imgPickBtn">从资源库更换</div>' +
+            '<span class="text-link danger" id="imgRemoveBtn">移除</span>' +
+          '</div>' +
+        '</div>';
+    }
+    imgSlot.addEventListener('click', function (e) {
+      if (e.target.closest('#imgUploadBtn')) {
+        coverImg = Cropper.simulateUpload('content');
+        renderCoverImg();
+        UI.toast('已上传本地图片（原图入库，已清空原裁剪参数）');
+      } else if (e.target.closest('#imgPickBtn')) {
+        Cropper.pickResource(function (asset) {
+          coverImg = asset;
+          renderCoverImg();
+          UI.toast('已选择「' + asset.name + '」' + (asset.lib === 'system' ? '（公共资源库，不复制到本站）' : ''));
+        });
+      } else if (e.target.closest('#imgCropBtn')) {
+        Cropper.open(coverImg, function (crop) {
+          coverImg.crop = crop;
+          renderCoverImg();
+          UI.toast(crop ? '已更新裁剪区域（' + crop.w + '×' + crop.h + '）' : '已恢复整图');
+        });
+      } else if (e.target.closest('#imgRemoveBtn')) {
+        coverImg = null;
+        renderCoverImg();
+      }
+    });
+
+    var q = new URLSearchParams(location.search), state = q.get('state');
+    if (!state) {
+      ['fTitle', 'fSub', 'fSummary', 'fContent', 'fSource'].forEach(function (id) { document.getElementById(id).value = ''; });
+      fPub.value = '2026-11-25T10:30';
+      coverImg = null;
+      LOG = [];
+    } else {
+      ['短期探亲', 'L', '最快出签'].forEach(addKw);
+      coverImg = Object.assign({}, Cropper.LIBRARY.site[0], { crop: null });
+    }
+    renderCoverImg();
+    if (q.get('openCrop') === '1' && coverImg && Cropper.canCrop(coverImg)) {
+      coverImg.crop = { x: 240, y: 160, w: 1280, h: 720 };
+      renderCoverImg();
+      Cropper.open(coverImg, function (crop) { coverImg.crop = crop; renderCoverImg(); });
+    }
+    if (state === 'published') LOG = [
+      { a: '发布', cls: 'ok', who: '李静', t: '2026-11-18 10:00', v: 'v1' },
+      { a: '审核通过', cls: 'ok', who: '周岚（审核员）', t: '2026-11-17 16:20', v: 'v1' },
+      { a: '提交审核', cls: 'info', who: '陈晓', t: '2026-11-17 11:05', v: 'v1' },
+      { a: '创建草稿', cls: '', who: '陈晓', t: '2026-11-17 10:30', v: 'v1' }
+    ];
+    drawLog(); countWords();
+    if (state) pageTitle.textContent = '编辑文章';
+    if (state === 'rejected') {
+      statePill.className = 'status-pill err'; statePill.textContent = '已驳回';
+      stateBar.innerHTML = '<div class="alert-bar err"><div><strong>驳回意见</strong>　周岚 · 2026-11-23 15:20<br>第三步缺少生物信息录入的预约链接；「内部渠道」表述不当，建议删除。</div></div>';
+    } else if (state === 'published') {
+      statePill.className = 'status-pill ok'; statePill.textContent = '已发布';
+      stateBar.innerHTML = '<div class="alert-bar info">提交后线上版本保持不变，修改稿审核通过并发布后替换。</div>';
+    } else if (state === 'offline') {
+      statePill.className = 'status-pill muted'; statePill.textContent = '已下线';
+    }
+    if (state) renderHits(scan());
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

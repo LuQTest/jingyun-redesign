@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 零结果统计 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page-key="zero-result">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-零结果统计</div>
+        
+<div class="notice">以下为在所选时间范围内无任何搜索结果的关键词统计。</div>
+<div class="card"><div class="card-title">筛选区</div><div class="filter-row"><div class="field">关键词</div><div class="field">时间范围</div><div class="field">出现次数区间</div><div class="btn primary">查询</div><div class="btn ghost">重置</div></div></div>
+<div class="card"><div class="card-title">统计表格</div><table class="table"><thead><tr><th>关键词</th><th>搜索次数</th><th>最近搜索时间</th><th>建议动作</th><th>操作</th></tr></thead><tbody><tr><td>新能源汽車补贴</td><td>28</td><td>2026-05-10 18:20</td><td>加入纠错词</td><td><a href="搜索管理-搜索纠错管理.html">加入纠错词</a> / <a href="搜索管理-同义词管理.html">加入同义词</a></td></tr><tr><td>云政务平台下载</td><td>11</td><td>2026-05-10 17:02</td><td>加入同义词</td><td><a href="搜索管理-同义词管理.html">加入同义词</a></td></tr></tbody></table></div>
+
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

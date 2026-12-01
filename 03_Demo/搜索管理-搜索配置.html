@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 搜索配置 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .config-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .summary-card {
+      border: 1px solid #f0f0f0;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fff 0%, #fcfcff 100%);
+      padding: 12px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #262626;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .muted {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .form-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .form-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 13px;
+      color: #595959;
+      margin-bottom: 8px;
+    }
+
+    .input-mock,
+    .textarea-mock,
+    .select-mock {
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fff;
+      color: #262626;
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+
+    .textarea-mock {
+      min-height: 84px;
+      line-height: 1.7;
+    }
+
+    .inline-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      border: 1px solid #b7eb8f;
+      background: #f6ffed;
+      color: #389e0d;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #52c41a;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s;
+    }
+
+    .chip.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .sort-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .sort-card {
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .sort-card.active {
+      border-color: #722ed1;
+      background: #fcf7ff;
+      box-shadow: inset 0 0 0 1px rgba(114, 46, 209, 0.08);
+    }
+
+    .sort-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .weight-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .weight-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .weight-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #595959;
+    }
+
+    .weight-bar {
+      height: 8px;
+      background: #f5f5f5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .weight-bar span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #722ed1 0%, #b37feb 100%);
+    }
+
+    .weight-control {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .weight-range {
+      flex: 1;
+      accent-color: #722ed1;
+      cursor: pointer;
+    }
+
+    .weight-number {
+      min-width: 34px;
+      text-align: center;
+      font-size: 12px;
+      color: #722ed1;
+      border: 1px solid #e6d7ff;
+      background: #faf5ff;
+      border-radius: 999px;
+      padding: 3px 8px;
+    }
+
+    .switch-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .switch-copy strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+      color: #262626;
+    }
+
+    .switch-copy span {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .switch-on {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      width: 44px;
+      padding: 2px;
+      border-radius: 999px;
+      background: #722ed1;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .switch-on::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      display: block;
+    }
+
+    .switch-on.off {
+      justify-content: flex-start;
+      background: #d9d9d9;
+    }
+
+    .sticky-actions {
+      position: sticky;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .side-card {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .preview-card {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .preview-title {
+      font-size: 15px;
+      color: #1f1f1f;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .preview-desc {
+      font-size: 13px;
+      color: #595959;
+      line-height: 1.7;
+      margin-bottom: 8px;
+    }
+
+    .preview-meta {
+      font-size: 12px;
+      color: #8c8c8c;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rule-chain {
+      display: grid;
+      gap: 8px;
+    }
+
+    .rule-item {
+      border-left: 3px solid #d9d9d9;
+      padding-left: 10px;
+      font-size: 13px;
+      color: #595959;
+    }
+
+    .btn {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 1000;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(38, 38, 38, 0.92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: all 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body data-page-key="search-config">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-搜索配置</div>
+        <div class="notice" id="configNotice">当前配置修改后，将影响站内搜索结果，请谨慎操作。建议先测试连接与预览结果，再执行保存配置。</div>
+
+        <div class="summary-grid" style="margin-bottom: 12px;">
+          <div class="summary-card">
+            <div class="summary-label">搜索功能</div>
+            <div class="summary-value" id="summarySearchStatus">开启</div>
+            <div class="muted" id="summarySearchText">当前前台搜索入口可用</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">ES 连接状态</div>
+            <div class="summary-value" id="summaryConnStatus">正常</div>
+            <div class="muted" id="summaryConnText">最近测试：2026-05-11 09:36</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">默认排序策略</div>
+            <div class="summary-value" id="summarySortStatus">综合</div>
+            <div class="muted" id="summarySortText">相关度 + 发布时间</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">启用搜索字段</div>
+            <div class="summary-value" id="summaryFieldCount">4</div>
+            <div class="muted" id="summaryFieldText">标题 / 摘要 / 正文 / 栏目名</div>
+          </div>
+        </div>
+
+        <div class="config-shell">
+          <div class="panel-stack">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">基础连接配置</div>
+                  <div class="muted">配置 ES 服务连接、索引名称与当前环境状态</div>
+                </div>
+                <span class="status-badge" id="connectBadge"><span class="status-dot"></span><span id="connectBadgeText">连接正常</span></span>
+              </div>
+              <div class="form-grid">
+                <div class="form-item">
+                  <div class="form-label">ES 服务地址</div>
+                  <div class="input-mock" id="esHost">http://es-demo:9200</div>
+                </div>
+                <div class="form-item">
+                  <div class="form-label">索引名称</div>
+                  <div class="input-mock" id="indexName">cms_articles</div>
+                </div>
+                <div class="form-item">
+                  <div class="form-label">连接状态</div>
+                  <div class="inline-row">
+                    <span class="status-badge" id="connectInlineBadge"><span class="status-dot"></span><span id="connectInlineText">已连接</span></span>
+                    <span class="muted" id="connectCheckText">最近检查：2026-05-11 09:36</span>
+                  </div>
+                </div>
+                <div class="form-item">
+                  <div class="form-label">当前环境</div>
+                  <div class="select-mock">生产环境 / CMS 主索引</div>
+                </div>
+                <div class="form-item full">
+                  <div class="inline-row">
+                    <div class="btn ghost" id="testConnectBtn">测试连接</div>
+                    <div class="btn ghost" id="viewConnectLogBtn">查看连接日志</div>
+                    <span class="muted">建议在保存前执行一次连接测试</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">搜索字段配置</div>
+                  <div class="muted">决定哪些文章字段参与搜索召回</div>
+                </div>
+              </div>
+              <div class="form-item full">
+                <div class="form-label">搜索字段</div>
+                <div class="chip-group" data-group="search-fields">
+                  <span class="chip active" data-label="标题">标题</span>
+                  <span class="chip active" data-label="摘要">摘要</span>
+                  <span class="chip active" data-label="正文">正文</span>
+                  <span class="chip active" data-label="栏目名">栏目名</span>
+                  <span class="chip" data-label="作者">作者</span>
+                  <span class="chip" data-label="标签">标签</span>
+                </div>
+              </div>
+              <div class="form-item full" style="margin-top: 12px;">
+                <div class="form-label">字段说明</div>
+                <div class="textarea-mock" id="searchFieldDesc">当前配置遵循 PRD 规则：默认启用标题、摘要、正文、栏目名。标题建议保持最高权重，以确保结果相关性。</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">返回字段配置</div>
+                  <div class="muted">控制前台结果页展示哪些文章信息</div>
+                </div>
+              </div>
+              <div class="form-item full">
+                <div class="chip-group" data-group="return-fields">
+                  <span class="chip active" data-label="标题">标题</span>
+                  <span class="chip active" data-label="摘要">摘要</span>
+                  <span class="chip active" data-label="栏目名称">栏目名称</span>
+                  <span class="chip active" data-label="发布时间">发布时间</span>
+                  <span class="chip active" data-label="文章链接">文章链接</span>
+                  <span class="chip" data-label="文章来源">文章来源</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">排序策略</div>
+                  <div class="muted">配置默认排序方式与前台搜索结果展现逻辑</div>
+                </div>
+              </div>
+              <div class="sort-grid">
+                <div class="sort-card" data-sort="相关度优先">
+                  <strong>相关度优先</strong>
+                  <div class="muted">更适合强关键词检索，优先展示高度匹配内容</div>
+                </div>
+                <div class="sort-card" data-sort="发布时间优先">
+                  <strong>发布时间优先</strong>
+                  <div class="muted">更适合资讯类场景，最新内容优先展示</div>
+                </div>
+                <div class="sort-card active" data-sort="相关度 + 发布时间">
+                  <strong>相关度 + 发布时间</strong>
+                  <div class="muted">当前默认方案，平衡匹配度与内容时效性</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">相关度权重配置</div>
+                  <div class="muted">新权重将直接影响搜索结果排序，建议保留标题最高权重</div>
+                </div>
+                <div class="btn ghost" id="resetWeightsBtn">恢复默认值</div>
+              </div>
+              <div class="weight-list">
+                <div class="weight-item">
+                  <div class="weight-top"><span>标题权重</span><strong id="weight-title-text">10</strong></div>
+                  <div class="weight-bar"><span id="weight-title-bar" style="width: 100%;"></span></div>
+                  <div class="weight-control">
+                    <input class="weight-range" id="weight-title" type="range" min="1" max="10" value="10">
+                    <span class="weight-number" id="weight-title-number">10</span>
+                  </div>
+                </div>
+                <div class="weight-item">
+                  <div class="weight-top"><span>摘要权重</span><strong id="weight-summary-text">5</strong></div>
+                  <div class="weight-bar"><span id="weight-summary-bar" style="width: 50%;"></span></div>
+                  <div class="weight-control">
+                    <input class="weight-range" id="weight-summary" type="range" min="1" max="10" value="5">
+                    <span class="weight-number" id="weight-summary-number">5</span>
+                  </div>
+                </div>
+                <div class="weight-item">
+                  <div class="weight-top"><span>正文权重</span><strong id="weight-content-text">2</strong></div>
+                  <div class="weight-bar"><span id="weight-content-bar" style="width: 20%;"></span></div>
+                  <div class="weight-control">
+                    <input class="weight-range" id="weight-content" type="range" min="1" max="10" value="2">
+                    <span class="weight-number" id="weight-content-number">2</span>
+                  </div>
+                </div>
+                <div class="weight-item">
+                  <div class="weight-top"><span>栏目名权重</span><strong id="weight-category-text">1</strong></div>
+                  <div class="weight-bar"><span id="weight-category-bar" style="width: 10%;"></span></div>
+                  <div class="weight-control">
+                    <input class="weight-range" id="weight-category" type="range" min="1" max="10" value="1">
+                    <span class="weight-number" id="weight-category-number">1</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">功能开关</div>
+                  <div class="muted">控制搜索链路中的关键能力是否启用</div>
+                </div>
+              </div>
+              <div class="switch-list">
+                <div class="switch-row">
+                  <div class="switch-copy">
+                    <strong>是否开启搜索功能</strong>
+                    <span>关闭后，前台搜索入口不可用，后台配置仍可维护</span>
+                  </div>
+                  <span class="switch-on" data-switch="search"></span>
+                </div>
+                <div class="switch-row">
+                  <div class="switch-copy">
+                    <strong>是否启用敏感词校验</strong>
+                    <span>命中敏感词时按规则执行拦截、替换或仅记录</span>
+                  </div>
+                  <span class="switch-on" data-switch="sensitive"></span>
+                </div>
+                <div class="switch-row">
+                  <div class="switch-copy">
+                    <strong>是否启用纠错处理</strong>
+                    <span>对常见错别字提供自动修正或提示纠正</span>
+                  </div>
+                  <span class="switch-on" data-switch="correction"></span>
+                </div>
+                <div class="switch-row">
+                  <div class="switch-copy">
+                    <strong>是否启用同义词扩展</strong>
+                    <span>扩充搜索召回范围，提高相近概念命中率</span>
+                  </div>
+                  <span class="switch-on" data-switch="synonyms"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sticky-actions">
+              <div class="muted" id="lastModifiedText">最后修改：2026-05-11 10:12，修改人：超级管理员</div>
+              <div class="inline-row">
+                <div class="btn primary" id="saveConfigBtn">保存配置</div>
+                <div class="btn ghost" id="resetAllBtn">恢复默认</div>
+                <div class="btn ghost" id="cancelBtn">取消</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">前台效果预览</div>
+              <div class="preview-card">
+                <div class="preview-title" id="previewTitle">人工智能发展趋势报告</div>
+                <div class="preview-desc" id="previewDesc">本报告聚焦产业落地与技术演进，围绕大模型、知识库增强检索、政务智能化场景展开分析，并给出实施建议。</div>
+                <div class="preview-meta" id="previewMeta">
+                  <span id="previewCategory">栏目：行业观察</span>
+                  <span id="previewDate">发布时间：2026-05-08</span>
+                  <span id="previewLink">链接：/detail/ai-trend-2026</span>
+                  <span id="previewSource" style="display:none;">来源：景云信息发布系统</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">搜索处理链路</div>
+              <div class="rule-chain">
+                <div class="rule-item">1. 用户输入关键词</div>
+                <div class="rule-item">2. 敏感词校验</div>
+                <div class="rule-item">3. 纠错处理</div>
+                <div class="rule-item">4. 同义词扩展</div>
+                <div class="rule-item">5. ES 查询并记录日志</div>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">配置影响提示</div>
+              <div class="muted" style="line-height: 1.8;">
+                标题权重上升会让标题命中的文章更靠前；若关闭“摘要”返回字段，前台结果页将不再展示摘要文案。建议在保存前联动查看“前台-搜索结果页”演示页面。
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    (function () {
+      var defaults = {
+        searchFields: ['标题', '摘要', '正文', '栏目名'],
+        returnFields: ['标题', '摘要', '栏目名称', '发布时间', '文章链接'],
+        sort: '相关度 + 发布时间',
+        weights: {
+          title: 10,
+          summary: 5,
+          content: 2,
+          category: 1
+        },
+        switches: {
+          search: true,
+          sensitive: true,
+          correction: true,
+          synonyms: true
+        }
+      };
+
+      var state = JSON.parse(JSON.stringify(defaults));
+      var toastTimer = null;
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+
+      function nowText() {
+        var d = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function setNotice(text) {
+        document.getElementById('configNotice').textContent = text;
+      }
+
+      function syncSummary() {
+        document.getElementById('summarySearchStatus').textContent = state.switches.search ? '开启' : '关闭';
+        document.getElementById('summarySearchText').textContent = state.switches.search ? '当前前台搜索入口可用' : '当前前台搜索入口已关闭';
+
+        var activeSearchFields = state.searchFields.slice(0, 4);
+        document.getElementById('summaryFieldCount').textContent = String(state.searchFields.length);
+        document.getElementById('summaryFieldText').textContent = state.searchFields.length ? state.searchFields.join(' / ') : '未启用搜索字段';
+
+        var sortText = state.sort === '相关度 + 发布时间' ? '综合' : (state.sort === '相关度优先' ? '相关度' : '发布时间');
+        document.getElementById('summarySortStatus').textContent = sortText;
+        document.getElementById('summarySortText').textContent = state.sort;
+      }
+
+      function syncChips(groupName, values) {
+        document.querySelectorAll('[data-group="' + groupName + '"] .chip').forEach(function (chip) {
+          var label = chip.getAttribute('data-label');
+          chip.classList.toggle('active', values.indexOf(label) > -1);
+        });
+      }
+
+      function syncSort() {
+        document.querySelectorAll('.sort-card').forEach(function (card) {
+          card.classList.toggle('active', card.getAttribute('data-sort') === state.sort);
+        });
+      }
+
+      function syncWeights() {
+        var map = [
+          ['title', 'title'],
+          ['summary', 'summary'],
+          ['content', 'content'],
+          ['category', 'category']
+        ];
+        map.forEach(function (item) {
+          var key = item[0];
+          var value = state.weights[key];
+          document.getElementById('weight-' + item[1]).value = value;
+          document.getElementById('weight-' + item[1] + '-text').textContent = String(value);
+          document.getElementById('weight-' + item[1] + '-number').textContent = String(value);
+          document.getElementById('weight-' + item[1] + '-bar').style.width = (value * 10) + '%';
+        });
+      }
+
+      function syncSwitches() {
+        document.querySelectorAll('.switch-on[data-switch]').forEach(function (el) {
+          var key = el.getAttribute('data-switch');
+          el.classList.toggle('off', !state.switches[key]);
+        });
+      }
+
+      function syncPreview() {
+        document.getElementById('previewDesc').style.display = state.returnFields.indexOf('摘要') > -1 ? 'block' : 'none';
+        document.getElementById('previewCategory').style.display = state.returnFields.indexOf('栏目名称') > -1 ? 'inline' : 'none';
+        document.getElementById('previewDate').style.display = state.returnFields.indexOf('发布时间') > -1 ? 'inline' : 'none';
+        document.getElementById('previewLink').style.display = state.returnFields.indexOf('文章链接') > -1 ? 'inline' : 'none';
+        document.getElementById('previewSource').style.display = state.returnFields.indexOf('文章来源') > -1 ? 'inline' : 'none';
+
+        var titleWeight = state.weights.title;
+        var title = '人工智能发展趋势报告';
+        if (state.sort === '发布时间优先') {
+          title = '2026 最新人工智能发展趋势报告';
+        } else if (titleWeight < 4) {
+          title = '智能检索系统建设指南';
+        }
+        document.getElementById('previewTitle').textContent = title;
+
+        var desc = '本报告聚焦产业落地与技术演进，围绕大模型、知识库增强检索、政务智能化场景展开分析，并给出实施建议。';
+        if (state.searchFields.indexOf('正文') === -1) {
+          desc = '当前未启用“正文”搜索字段，结果召回将更多依赖标题、摘要等短字段。';
+        } else if (state.switches.synonyms === false) {
+          desc = '当前已关闭同义词扩展，结果召回更精准，但相近概念的覆盖能力会下降。';
+        } else if (state.switches.correction === false) {
+          desc = '当前已关闭纠错处理，错别字搜索可能无法自动修正。';
+        }
+        document.getElementById('previewDesc').textContent = desc;
+
+        document.getElementById('searchFieldDesc').textContent =
+          state.searchFields.length
+            ? '当前启用字段：' + state.searchFields.join('、') + '。标题权重建议保持最高，以确保结果相关性。'
+            : '当前未启用任何搜索字段，前台将无法返回有效结果。';
+      }
+
+      function syncConnection(ok, label) {
+        var summary = document.getElementById('summaryConnStatus');
+        var summaryText = document.getElementById('summaryConnText');
+        var badgeText = document.getElementById('connectBadgeText');
+        var inlineText = document.getElementById('connectInlineText');
+        var checkText = document.getElementById('connectCheckText');
+        var badge = document.getElementById('connectBadge');
+        var inlineBadge = document.getElementById('connectInlineBadge');
+        summary.textContent = ok ? '正常' : '异常';
+        summaryText.textContent = '最近测试：' + nowText();
+        badgeText.textContent = label;
+        inlineText.textContent = ok ? '已连接' : '连接失败';
+        checkText.textContent = '最近检查：' + nowText();
+        [badge, inlineBadge].forEach(function (el) {
+          el.style.borderColor = ok ? '#b7eb8f' : '#ffccc7';
+          el.style.background = ok ? '#f6ffed' : '#fff1f0';
+          el.style.color = ok ? '#389e0d' : '#cf1322';
+        });
+        var dots = document.querySelectorAll('#connectBadge .status-dot, #connectInlineBadge .status-dot');
+        dots.forEach(function (dot) {
+          dot.style.background = ok ? '#52c41a' : '#ff4d4f';
+        });
+      }
+
+      function render() {
+        syncSummary();
+        syncChips('search-fields', state.searchFields);
+        syncChips('return-fields', state.returnFields);
+        syncSort();
+        syncWeights();
+        syncSwitches();
+        syncPreview();
+      }
+
+      document.querySelectorAll('[data-group="search-fields"] .chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var label = chip.getAttribute('data-label');
+          var index = state.searchFields.indexOf(label);
+          if (index > -1) {
+            if (state.searchFields.length === 1) {
+              showToast('至少保留一个搜索字段');
+              return;
+            }
+            state.searchFields.splice(index, 1);
+          } else {
+            state.searchFields.push(label);
+          }
+          setNotice('搜索字段已更新，建议联动查看前台结果预览。');
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-group="return-fields"] .chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var label = chip.getAttribute('data-label');
+          var index = state.returnFields.indexOf(label);
+          if (index > -1) {
+            if (state.returnFields.length === 1) {
+              showToast('至少保留一个返回字段');
+              return;
+            }
+            state.returnFields.splice(index, 1);
+          } else {
+            state.returnFields.push(label);
+          }
+          setNotice('返回字段已更新，右侧前台效果预览已同步变化。');
+          render();
+        });
+      });
+
+      document.querySelectorAll('.sort-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          state.sort = card.getAttribute('data-sort');
+          setNotice('默认排序策略已切换为“' + state.sort + '”。');
+          render();
+        });
+      });
+
+      [
+        ['weight-title', 'title'],
+        ['weight-summary', 'summary'],
+        ['weight-content', 'content'],
+        ['weight-category', 'category']
+      ].forEach(function (pair) {
+        var id = pair[0];
+        var key = pair[1];
+        document.getElementById(id).addEventListener('input', function (e) {
+          state.weights[key] = Number(e.target.value);
+          setNotice('相关度权重已调整，前台预览排序倾向已同步更新。');
+          render();
+        });
+      });
+
+      document.querySelectorAll('.switch-on[data-switch]').forEach(function (switchEl) {
+        switchEl.addEventListener('click', function () {
+          var key = switchEl.getAttribute('data-switch');
+          state.switches[key] = !state.switches[key];
+          if (key === 'search') {
+            setNotice(state.switches.search ? '搜索功能已开启，前台搜索入口可继续使用。' : '搜索功能已关闭，前台搜索入口将不可用。');
+          } else {
+            setNotice('功能开关已更新，搜索处理链路将按新规则执行。');
+          }
+          render();
+        });
+      });
+
+      document.getElementById('testConnectBtn').addEventListener('click', function () {
+        var ok = Math.random() > 0.25;
+        syncConnection(ok, ok ? '连接正常' : '连接异常');
+        setNotice(ok ? 'ES 连接测试成功，当前服务可正常访问。' : 'ES 连接测试失败，请检查服务地址或网络状态。');
+        showToast(ok ? '连接测试成功' : '连接测试失败');
+      });
+
+      document.getElementById('viewConnectLogBtn').addEventListener('click', function () {
+        showToast('已打开连接日志示意');
+        setNotice('最近一次连接日志：握手成功，响应时间 86ms。');
+      });
+
+      document.getElementById('resetWeightsBtn').addEventListener('click', function () {
+        state.weights = Object.assign({}, defaults.weights);
+        setNotice('相关度权重已恢复为默认值。');
+        render();
+        showToast('已恢复默认权重');
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', function () {
+        state = JSON.parse(JSON.stringify(defaults));
+        syncConnection(true, '连接正常');
+        setNotice('已恢复默认配置。');
+        render();
+        showToast('已恢复默认配置');
+      });
+
+      document.getElementById('cancelBtn').addEventListener('click', function () {
+        setNotice('已取消当前未保存的调整（原型演示，不执行真实回滚）。');
+        showToast('已取消');
+      });
+
+      document.getElementById('saveConfigBtn').addEventListener('click', function () {
+        document.getElementById('lastModifiedText').textContent = '最后修改：' + nowText() + '，修改人：超级管理员';
+        setNotice('配置已生效，新的搜索规则将影响前台搜索结果。');
+        showToast('保存成功');
+      });
+
+      syncConnection(true, '连接正常');
+      render();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

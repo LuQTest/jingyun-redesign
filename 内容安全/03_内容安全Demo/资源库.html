@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>资源库</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .path { font-size: 13px; color: #595959; display: flex; gap: 6px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #f0f0f0; }
+    .path a { color: #722ed1; }
+    .skip-box { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid #f0f0f0; border-radius: 10px; font-size: 13px; }
+    #upList .file-row { grid-template-columns: 1fr auto auto auto auto; }
+    #pvImg .wm-mark { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #pvImg .wm-tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nowrap { white-space: nowrap; }
+  </style>
+</head>
+<body data-page-key="resource" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <div class="card-shell">
+            <div class="list-toolbar">
+              <div class="group">
+                <div class="btn primary" data-open="uploadModal">上传资源</div>
+                <div class="btn ghost" id="mkDir">新增目录</div>
+                <div class="btn ghost" id="batchBtn">批量操作 ▾</div>
+              </div>
+              <div class="group">
+                <select class="filter-select" id="fType"><option value="">全部类型</option><option>图片</option><option>文档</option></select>
+                <select class="filter-select" id="fWm"><option value="">全部水印状态</option><option value="on">已加水印</option><option value="off">未加水印</option><option value="na">不适用</option></select>
+                <div class="key-search"><input class="filter-input" id="fName" placeholder="资源名称 / 描述"><div class="btn ghost" id="queryBtn">⌕</div></div>
+                <div class="btn ghost" id="resetBtn">重置</div>
+              </div>
+            </div>
+            <div class="path"><a>根目录</a>/<span>2026-11</span></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr>
+                  <th style="width:36px;"><input class="select-all" type="checkbox" data-select-all="rows"></th>
+                  <th>名称</th><th>水印</th><th>尺寸</th><th>引用</th><th>描述</th><th>大小</th><th>创建人</th><th>创建时间</th><th>操作</th>
+                </tr></thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="pager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="uploadModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title">上传资源</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="drop-zone"><strong>点击选择</strong>或将文件拖到这里<span class="cell-muted">可多选；默认上传到当前日期目录「2026-11」</span></div>
+        <div class="file-list" id="upList"></div>
+        <label class="skip-box" id="skipBox"><input type="checkbox" id="skipWm" style="accent-color:#722ed1;"> 全部跳过水印</label>
+        <div class="alert-bar info hidden" id="upStatusTip"></div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="upOk">开始上传</div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="confirmModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title" id="cTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body"><div class="modal-confirm-text" id="cText"></div></div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="cOk">确认</div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="previewModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="pvTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="seg-tabs" id="pvTabs" style="margin-bottom:12px;"><div class="seg-tab active" data-v="wm">水印图</div><div class="seg-tab" data-v="raw" title="需「下载原图」权限">原图</div></div>
+        <div id="pvImg" style="position:relative;height:320px;border-radius:12px;overflow:hidden;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="replaceModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="repTitle">更换文件</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <dl class="info-grid" id="repInfo"></dl>
+        <div class="h-form compact" style="margin-top:12px;">
+          <div class="h-row"><label>选择新文件</label>
+            <div class="radio-group" id="repChoices" style="display:grid;gap:8px;"></div>
+          </div>
+        </div>
+        <div class="alert-bar info" id="repRuleTip" style="margin-top:12px;"></div>
+        <div class="alert-bar err hidden" id="repErr" style="margin-top:10px;"></div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="repOk">确认更换</div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="resultModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="resTitle">批量处理结果</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="result-sum three">
+          <div class="box ok"><div class="num" id="resOk">0</div><div class="lbl" id="resOkLbl">已处理</div></div>
+          <div class="box skip"><div class="num" id="resSkip">0</div><div class="lbl">跳过</div></div>
+          <div class="box err"><div class="num" id="resFail">0</div><div class="lbl">失败</div></div>
+        </div>
+        <div class="skip-list" id="resList" style="margin-top:12px;"></div>
+      </div>
+      <div class="modal-foot"><div class="btn primary" data-close>知道了</div></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    // ?scope=system 为公共资源库：各站点直接引用同一文件，水印取平台默认配置
+    var IS_SYS = /[?&]scope=system/.test(location.search);
+    var LIB = IS_SYS ? '公共资源库' : '资源库';
+    if (IS_SYS) document.body.setAttribute('data-page-key', 'sys-resource');
+
+    var POS = [
+      { top: '6%', left: '6%' }, { top: '6%', left: '50%', tx: '-50%' }, { top: '6%', right: '6%' },
+      { top: '50%', left: '6%', ty: '-50%' }, { top: '50%', left: '50%', tx: '-50%', ty: '-50%' }, { top: '50%', right: '6%', ty: '-50%' },
+      { bottom: '6%', left: '6%' }, { bottom: '6%', left: '50%', tx: '-50%' }, { bottom: '6%', right: '6%' }
+    ];
+    function loadWmCfg() {
+      var def = {
+        enabled: true,
+        modules: { column: true, resource: true, links: false },
+        excludedModelIds: [],
+        resourceEnabled: true,
+        minSize: 300,
+        type: 'text',
+        size: 'm',
+        text: '中国签证申请服务中心 · 伦敦',
+        color: '#ffffff',
+        pos: 8,
+        tile: false,
+        op: 30
+      };
+      // 公共资源库无所属站点，变量取企业名称
+      if (IS_SYS) return Object.assign(def, { text: '中国签证申请服务中心' });
+      try {
+        var raw = localStorage.getItem('jy_wm_site_config');
+        if (raw) {
+          var p = JSON.parse(raw);
+          return Object.assign(def, p, { modules: Object.assign({}, def.modules, p.modules || {}) });
+        }
+      } catch (e) {}
+      return def;
+    }
+
+    var G = ['linear-gradient(135deg,#9bb7d4,#5b7fa8)', 'linear-gradient(135deg,#f6d365,#fda085)', 'linear-gradient(135deg,#a1c4fd,#c2e9fb)', 'linear-gradient(135deg,#d4fc79,#96e6a1)', 'linear-gradient(135deg,#cfd9df,#e2ebf0)'];
+    var rows = [
+      { name: 'visa-center-lobby.jpg', type: '图片', wm: 'on', why: '', size: '1920×1280', ref: 3, cropped: true, desc: '签证中心大厅', kb: '486 KB', by: '王敏', at: '2026-11-18 09:40', g: 0 },
+      { name: 'christmas-notice-banner.png', type: '图片', wm: 'on', why: '', size: '1600×600', ref: 1, desc: '圣诞闭馆横幅', kb: '322 KB', by: '李静', at: '2026-11-20 09:12', g: 1 },
+      { name: 'official-seal-sample.png', type: '图片', wm: 'off', why: '上传时跳过 · 王敏', size: '800×800', ref: 1, desc: '公章样例', kb: '96 KB', by: '王敏', at: '2026-11-19 15:30', g: 4 },
+      { name: 'partner-link-card.png', type: '图片', wm: 'off', why: '模块未启用（友情链接）', size: '800×400', ref: 1, desc: '友链合作方展示图', kb: '128 KB', by: '李静', at: '2026-11-22 11:20', g: 1 },
+      { name: 'site-logo-raw.png', type: '图片', wm: 'na', why: '水印 Logo（固定豁免）', size: '480×160', ref: 1, desc: '站点水印 Logo', kb: '24 KB', by: '超级管理员', at: '2026-11-18 09:00', g: 4 },
+      { name: 'passport-photo-guide.jpg', type: '图片', wm: 'off', why: '功能开启前上传', size: '1200×900', ref: 5, desc: '证件照规格示意', kb: '210 KB', by: '张华', at: '2026-10-08 11:05', g: 2 },
+      { name: 'application-steps.gif', type: '图片', wm: 'na', why: '格式不支持（GIF）', size: '640×360', ref: 1, desc: '递签步骤动图', kb: '1.2 MB', by: '陈晓', at: '2026-11-21 10:44', g: 3 },
+      { name: 'icon-calendar.png', type: '图片', wm: 'na', why: '小于 300px', size: '96×96', ref: 8, desc: '日历图标', kb: '4 KB', by: '陈晓', at: '2026-11-02 16:20', g: 4 },
+      { name: 'london-street.webp', type: '图片', wm: 'off', why: '功能开启前上传', size: '2400×1600', ref: 0, desc: '伦敦街景', kb: '640 KB', by: '王敏', at: '2026-09-30 14:00', g: 0 },
+      { name: 'visa-form-2027.pdf', type: '文档', wm: 'na', why: '非图片', size: '—', ref: 1, desc: '2027 版申请表', kb: '412 KB', by: '陈晓', at: '2026-11-23 18:40' }
+    ];
+    if (IS_SYS) rows = [
+      { name: 'visa-process-cover.jpg', type: '图片', wm: 'on', why: '', size: '1920×1080', ref: 12, cropped: true, sites: ['LON4_ZH', 'LON4_EN', 'PAR1_ZH', 'BER2_ZH', 'SIN1_ZH'], desc: '办理流程封面', kb: '468 KB', by: '超级管理员', at: '2026-11-20 10:12', g: 0 },
+      { name: 'spring-festival-banner.png', type: '图片', wm: 'on', why: '', size: '1600×600', ref: 3, sites: ['LON4_ZH', 'PAR1_ZH', 'ROM1_ZH'], desc: '春节闭馆横幅', kb: '336 KB', by: '超级管理员', at: '2026-11-22 09:30', g: 1 },
+      { name: 'passport-photo-sample.png', type: '图片', wm: 'off', why: '上传时跳过 · 超级管理员', size: '800×800', ref: 6, sites: ['LON4_ZH', 'LON4_EN', 'TYO1_JA', 'SEL1_KO'], desc: '证件照样例', kb: '92 KB', by: '超级管理员', at: '2026-11-21 14:05', g: 4 },
+      { name: 'material-checklist.jpg', type: '图片', wm: 'off', why: '功能开启前上传', size: '1200×900', ref: 8, sites: ['LON4_ZH', 'PAR1_ZH', 'MAD1_ZH', 'HAG1_ZH'], desc: '材料清单示意', kb: '215 KB', by: '超级管理员', at: '2026-10-12 11:20', g: 2 },
+      { name: 'partner-airline-card.png', type: '图片', wm: 'off', why: '功能开启前上传', size: '800×400', ref: 2, sites: ['LON4_ZH', 'PAR1_ZH'], desc: '合作方展示图', kb: '118 KB', by: '超级管理员', at: '2026-10-09 16:40', g: 1 },
+      { name: 'flag-gb.png', type: '图片', wm: 'off', why: '功能开启前上传', size: '600×400', ref: 2, sites: ['LON4_ZH', 'LON4_EN'], desc: '英国国旗', kb: '18 KB', by: '超级管理员', at: '2026-09-28 15:10', g: 4 },
+      { name: 'icon-phone.png', type: '图片', wm: 'na', why: '小于 300px', size: '96×96', ref: 20, sites: ['LON4_ZH', 'LON4_EN', 'PAR1_ZH', 'PAR1_FR', 'BER2_ZH', 'SIN1_ZH'], desc: '电话图标', kb: '3 KB', by: '超级管理员', at: '2026-11-02 16:20', g: 4 },
+      { name: 'visa-form-common.pdf', type: '文档', wm: 'na', why: '非图片', size: '—', ref: 5, sites: ['LON4_ZH', 'PAR1_ZH', 'SIN1_ZH'], desc: '通用申请表', kb: '408 KB', by: '超级管理员', at: '2026-11-23 18:40' }
+    ];
+    // 引用数；公共资源库附带去重后的站点数
+    function refText(list) {
+      var n = list.reduce(function (sum, r) { return sum + (r.ref || 0); }, 0);
+      if (!n) return '';
+      if (!IS_SYS) return '<b>' + n + '</b> 处内容';
+      var sites = {};
+      list.forEach(function (r) { (r.sites || []).forEach(function (s) { sites[s] = 1; }); });
+      return '<b>' + Object.keys(sites).length + '</b> 个站点的 <b>' + n + '</b> 处内容';
+    }
+    var WM = { on: '<span class="mini-tag green">已加水印</span>', off: '<span class="mini-tag">未加水印</span>', na: '<span class="mini-tag" style="color:#bfbfbf;">不适用</span>' };
+
+    function render() {
+      var t = fType.value, w = fWm.value, k = fName.value.trim().toLowerCase();
+      var list = rows.filter(function (r) { return (!t || r.type === t) && (!w || r.wm === w) && (!k || r.name.toLowerCase().indexOf(k) > -1 || r.desc.indexOf(k) > -1); });
+      UI.pager(pager, list.length);
+      rows_.innerHTML = !list.length ? '<tr class="empty-row"><td colspan="10"><div class="empty-state"><strong>没有符合条件的资源</strong></div></td></tr>' : list.map(function (r) {
+        var i = rows.indexOf(r);
+        var thumb = r.type === '图片' ? '<div class="thumb" style="background:' + G[r.g] + '"></div>' : '<div class="thumb" style="background:#fff1f0;display:grid;place-items:center;color:#cf1322;font-size:10px;font-weight:700;">PDF</div>';
+        return '<tr data-i="' + i + '"><td><input class="row-check" type="checkbox"></td>' +
+          '<td><div class="name-cell">' + thumb + '<span>' + r.name + '</span></div></td>' +
+          '<td>' + WM[r.wm] + '</td>' +
+          '<td class="cell-muted nowrap">' + r.size + '</td><td class="nowrap">' + (IS_SYS && r.ref ? r.sites.length + ' 站 / ' + r.ref + ' 处' : r.ref) + '</td><td>' + r.desc + '</td><td class="cell-muted nowrap">' + r.kb + '</td><td class="nowrap">' + r.by + '</td><td class="cell-muted nowrap">' + r.at + '</td>' +
+          '<td><div class="table-actions">' +
+          (r.type === '图片' ? '<span class="text-link" data-pv="' + i + '">预览</span>' : '') +
+          '<span class="text-link" data-rep="' + i + '">更换</span>' +
+          '<span class="text-link" data-dl="' + i + '">' + (r.wm === 'on' ? '下载原图' : '下载') + '</span>' +
+          (r.wm === 'on' ? '<span class="text-link" data-rmwm="' + i + '">移除水印</span>' : '') +
+          '<span class="text-link danger" data-del="' + i + '">删除</span></div></td></tr>';
+      }).join('');
+      UI.syncBatch('rows');
+    }
+    var rows_ = document.getElementById('rows');
+
+    var UP = [
+      { name: 'biometric-room.jpg', size: '1920×1080', kb: '512 KB', g: 2 },
+      { name: 'qr-appointment.png', size: '600×600', kb: '38 KB', g: 4 },
+      { name: 'logo-small.png', size: '120×120', kb: '6 KB', g: 1 },
+      { name: 'guide-flow.gif', size: '800×450', kb: '820 KB', g: 3 }
+    ];
+    // 判定顺序：非图片/格式不支持 → 水印关闭 → 模块未启用 → 小于阈值 → 手动跳过 → 加水印
+    // 仅预判为「将添加水印」的文件可勾选跳过
+    function predict(f, cfg) {
+      var ext = (f.name.split('.').pop() || '').toLowerCase();
+      if (!/^(jpg|jpeg|png|webp)$/.test(ext)) {
+        var fmt = /^(gif|svg)$/.test(ext) ? '格式不支持（' + ext.toUpperCase() + '）' : '非图片';
+        return { wm: 'na', tag: fmt + '，不加', why: fmt, canSkip: false };
+      }
+      if (!cfg.enabled) return { wm: 'off', tag: '水印已关闭', why: '水印已关闭', canSkip: false };
+      if (!cfg.resourceEnabled) return { wm: 'off', tag: '模块未启用', why: '模块未启用', canSkip: false };
+      var dims = f.size.split('×').map(Number);
+      if (Math.min(dims[0], dims[1]) < cfg.minSize) {
+        return { wm: 'na', tag: '小于 ' + cfg.minSize + 'px，不加', why: '小于 ' + cfg.minSize + 'px', canSkip: false };
+      }
+      if (f.skip) return { wm: 'off', tag: '跳过水印', why: '上传时跳过 · 超级管理员', canSkip: true };
+      return { wm: 'on', tag: '将添加水印', why: '', canSkip: true };
+    }
+    function renderUp() {
+      var cfg = loadWmCfg();
+      upList.innerHTML = UP.map(function (f) {
+        var p = predict(f, cfg);
+        var i = UP.indexOf(f);
+        return '<div class="file-row"><div class="name-cell"><div class="thumb" style="background:' + G[f.g] + '"></div>' + f.name + ' <span class="cell-muted">' + f.size + '</span></div><span class="cell-muted">' + f.kb + '</span>' +
+          '<span class="mini-tag ' + (p.wm === 'on' ? 'green' : '') + '">' + p.tag + '</span>' +
+          (p.canSkip ? '<label class="check-line"><input type="checkbox" data-skip="' + i + '"' + (f.skip ? ' checked' : '') + '>跳过水印</label>' : '<span></span>') +
+          '<span class="text-link danger" data-rm="' + i + '">移除</span></div>';
+      }).join('') || '<div class="empty-state"><strong>未选择文件</strong></div>';
+      var can = UP.filter(function (f) { return predict(f, cfg).canSkip; });
+      if (!cfg.enabled) {
+        upStatusTip.textContent = (IS_SYS ? '平台' : '当前站点') + '已关闭图片水印，本次上传保留原图。';
+        upStatusTip.classList.remove('hidden');
+      } else if (!cfg.resourceEnabled) {
+        upStatusTip.textContent = (IS_SYS ? '平台' : '当前站点') + '未启用「' + LIB + '」水印，本次上传保留原图。';
+        upStatusTip.classList.remove('hidden');
+      } else {
+        upStatusTip.classList.add('hidden');
+      }
+      skipBox.classList.toggle('hidden', !can.length);
+      skipWm.checked = can.length > 0 && can.every(function (f) { return f.skip; });
+    }
+    var UP0 = UP.slice();
+    skipWm.addEventListener('change', function () {
+      var cfg = loadWmCfg();
+      UP.forEach(function (f) { if (predict(f, cfg).canSkip) f.skip = skipWm.checked; });
+      renderUp();
+    });
+    upList.addEventListener('change', function (e) { var c = e.target.getAttribute('data-skip'); if (c != null) { UP[+c].skip = e.target.checked; renderUp(); } });
+    upList.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (r) { UP.splice(+r.getAttribute('data-rm'), 1); renderUp(); } });
+    document.querySelector('[data-open="uploadModal"]').addEventListener('click', function () {
+      UP = UP0.filter(function (f) { return !rows.some(function (r) { return r.name === f.name; }); });
+      UP.forEach(function (f) { f.skip = false; }); renderUp();
+    });
+    upOk.onclick = function () {
+      if (!UP.length) return UI.toast('请先选择文件', 'warning');
+      var cfg = loadWmCfg();
+      UP.forEach(function (f) {
+        var p = predict(f, cfg);
+        rows.unshift({
+          name: f.name, type: '图片', wm: p.wm, why: p.why,
+          size: f.size, ref: 0, desc: '', kb: f.kb, by: '超级管理员', at: '2026-11-25 10:30', g: f.g
+        });
+      });
+      UI.close('uploadModal'); render(); UI.toast('已上传 ' + UP.length + ' 个文件');
+    };
+
+    var pendingFn;
+    function confirmBox(t, h, fn, danger) {
+      cTitle.textContent = t; cText.innerHTML = h; pendingFn = fn;
+      cOk.className = 'btn ' + (danger ? 'danger' : 'primary'); cOk.textContent = danger ? '确认删除' : '确认';
+      UI.open('confirmModal');
+    }
+    cOk.onclick = function () { UI.close('confirmModal'); pendingFn(); };
+    function sel() { return UI.checked('rows').map(function (c) { return rows[+c.closest('tr').getAttribute('data-i')]; }); }
+
+    function showBatchResult(title, okLbl, ok, skips, fail) {
+      resTitle.textContent = title;
+      resOkLbl.textContent = okLbl;
+      resOk.textContent = ok;
+      resSkip.textContent = skips.length;
+      resFail.textContent = fail || 0;
+      resList.innerHTML = skips.length
+        ? skips.map(function (x) { return '<div><span>' + UI.esc(x[0]) + '</span><span>' + UI.esc(x[1]) + '</span></div>'; }).join('')
+        : '<div class="cell-muted" style="justify-content:center;">无跳过或失败记录</div>';
+      UI.open('resultModal');
+    }
+
+    function bRmWm() {
+      var s = sel();
+      var onRows = s.filter(function (r) { return r.wm === 'on'; });
+      confirmBox('批量移除水印', '确认为已选的 <b>' + s.length + '</b> 个资源移除水印（其中 <b>' + onRows.length + '</b> 个当前已加水印）？移除后前台将改为输出原图。' +
+        (refText(onRows) ? '<br><br>涉及的资源共被 ' + refText(onRows) + '引用。' : '') + '<br><br>移除后不可恢复，如需水印须重新上传图片。', function () {
+        var ok = 0, skips = [];
+        s.forEach(function (r) {
+          if (r.wm !== 'on') return skips.push([r.name, r.wm === 'na' ? (r.why || '不适用') : '当前未加水印']);
+          r.wm = 'off'; r.why = '手动移除 · 超级管理员';
+          ok++;
+        });
+        render();
+        showBatchResult('批量移除水印结果', '已移除', ok, skips, 0);
+      });
+    }
+
+    function bDel() {
+      var s = sel();
+      var used = s.filter(function (r) { return r.ref > 0; }).length;
+      confirmBox('批量删除', '确认删除已选的 <b>' + s.length + '</b> 个资源？删除后不可恢复。' + (used ? '<br>其中 <b>' + used + '</b> 个正在被' + (IS_SYS ? ' ' + refText(s) : '内容') + '引用，删除后已引用的文章图片将无法显示。' : ''), function () {
+        rows = rows.filter(function (r) { return s.indexOf(r) < 0; }); render(); UI.toast('已删除');
+      }, true);
+    }
+    UI.batchMenu(batchBtn, 'rows', [['rmwm', '批量移除水印'], ['del', '批量删除', 'danger']], function (k) {
+      if (k === 'rmwm') bRmWm();
+      else bDel();
+    });
+
+    // 预览完整读取当前生效样式（含位置、全图平铺、颜色、透明度与 60% 宽度缩放）
+    var pvRow = null;
+    // 水印大小：文字字号 / 图片宽度占底图宽的比例
+    var WM_SIZE = { s: { text: 0.03, img: 0.1 }, m: { text: 0.04, img: 0.15 }, l: { text: 0.05, img: 0.2 } };
+    function logoHTML(boxW, size) {
+      var w = Math.round(boxW * WM_SIZE[size].img);
+      return '<span style="display:block;box-sizing:border-box;width:' + w + 'px;line-height:' + Math.round(w * 0.36) + 'px;font-size:' + Math.round(w * 0.22) + 'px;letter-spacing:0;text-align:center;border:2px solid currentColor;border-radius:6px;font-weight:800;">LOGO</span>';
+    }
+    function fitPvFont(el, boxW, size0) {
+      var maxW = Math.floor(boxW * 0.6);
+      var size = Math.max(10, Math.round(boxW * WM_SIZE[size0].text));
+      var minSizePx = Math.max(9.5, +(boxW * 0.025).toFixed(1));
+      el.style.maxWidth = maxW + 'px';
+      el.style.fontSize = size + 'px';
+      while (size > minSizePx && el.scrollWidth > maxW) {
+        size = +(Math.max(minSizePx, size - 0.5)).toFixed(1);
+        el.style.fontSize = size + 'px';
+      }
+    }
+    function drawPv(v) {
+      var cfg = loadWmCfg();
+      pvTabs.querySelectorAll('.seg-tab').forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-v') === v); });
+      pvImg.style.background = G[pvRow.g];
+      if (v !== 'wm' || pvRow.wm !== 'on') { pvImg.innerHTML = ''; return; }
+      var color = cfg.type === 'img' ? '#ffffff' : (cfg.color || '#ffffff');
+      var boxW = pvImg.clientWidth || 480;
+      var mark = cfg.type === 'img'
+        ? logoHTML(boxW, cfg.size)
+        : UI.esc(cfg.text || '中国签证申请服务中心');
+      var maxW = Math.floor(boxW * 0.6);
+      if (cfg.tile) {
+        var s = ''; for (var i = 0; i < 40; i++) s += '<span style="color:' + color + ';max-width:' + maxW + 'px;">' + mark + '</span>';
+        pvImg.innerHTML = '<div class="wm-tile" style="opacity:' + ((cfg.op || 30) / 100) + '">' + s + '</div>';
+        var first = pvImg.querySelector('.wm-tile span');
+        if (first && cfg.type === 'text') {
+          fitPvFont(first, boxW, cfg.size);
+          var fs = first.style.fontSize;
+          pvImg.querySelectorAll('.wm-tile span').forEach(function (sp) { sp.style.fontSize = fs; });
+        }
+      } else {
+        var p = POS[cfg.pos != null ? cfg.pos : 8];
+        var st = 'opacity:' + ((cfg.op || 30) / 100) + ';color:' + color + ';max-width:' + maxW + 'px;';
+        ['top', 'left', 'right', 'bottom'].forEach(function (k) { if (p[k]) st += k + ':' + p[k] + ';'; });
+        st += 'transform:translate(' + (p.tx || 0) + ',' + (p.ty || 0) + ');';
+        pvImg.innerHTML = '<div class="wm-mark" style="' + st + '">' + mark + '</div>';
+        var mk = pvImg.querySelector('.wm-mark');
+        if (mk && cfg.type === 'text') fitPvFont(mk, boxW, cfg.size);
+      }
+    }
+    pvTabs.addEventListener('click', function (e) { var t = e.target.closest('[data-v]'); if (t) drawPv(t.getAttribute('data-v')); });
+
+    // 更换文件（覆盖更新：沿用原水印状态、同扩展名、已有裁剪须宽高一致）
+    var repRow = null, repOpts = [], repIdx = 0;
+    function extOf(name) { return (name.split('.').pop() || '').toLowerCase(); }
+    function openReplace(r) {
+      repRow = r;
+      var ext = extOf(r.name), otherExt = ext === 'png' ? 'jpg' : 'png';
+      repTitle.textContent = '更换文件 · ' + r.name;
+      repInfo.innerHTML =
+        '<dt>原文件</dt><dd><span class="mono">' + UI.esc(r.name) + '</span>（' + r.size + ' · ' + r.kb + '）</dd>' +
+        '<dt>水印状态</dt><dd>' + WM[r.wm] + '</dd>' +
+        '<dt>引用情况</dt><dd>' + (r.ref ? refText([r]) + (r.cropped ? '（含裁剪图）' : '') : '暂无引用') + '</dd>';
+      if (r.type === '图片') {
+        repOpts = [
+          { label: '同格式同尺寸新图（new-v2.' + ext + ' · ' + r.size + ' · 520 KB）', ext: ext, size: r.size, kb: '520 KB' },
+          { label: '同格式不同尺寸新图（new-wide.' + ext + ' · 1600×900 · 410 KB）', ext: ext, size: '1600×900', kb: '410 KB' },
+          { label: '同格式小图（new-small.' + ext + ' · 200×200 · 28 KB）', ext: ext, size: '200×200', kb: '28 KB' },
+          { label: '不同扩展名文件（new-other.' + otherExt + ' · ' + r.size + ' · 480 KB）', ext: otherExt, size: r.size, kb: '480 KB' }
+        ];
+      } else {
+        repOpts = [
+          { label: '同格式新文档（updated.' + ext + ' · 436 KB）', ext: ext, size: '—', kb: '436 KB' },
+          { label: '不同扩展名文档（updated.docx · 390 KB）', ext: 'docx', size: '—', kb: '390 KB' }
+        ];
+      }
+      repIdx = 0;
+      repChoices.innerHTML = repOpts.map(function (o, i) {
+        return '<label class="check-line"><input type="radio" name="repPick" value="' + i + '"' + (i === 0 ? ' checked' : '') + '>' + UI.esc(o.label) + '</label>';
+      }).join('');
+      evalReplace();
+      UI.open('replaceModal');
+    }
+    function evalReplace() {
+      var r = repRow, opt = repOpts[repIdx], ext = extOf(r.name), cfg = loadWmCfg();
+      var err = '';
+      if (opt.ext !== ext) {
+        err = '扩展名须与原文件一致（.' + ext + '），以保持对外固定地址不变。';
+      } else if (r.cropped && opt.size !== r.size) {
+        err = '该图片已被裁剪使用，新旧宽高不一致（原 ' + r.size + '，新 ' + opt.size + '），请作为新图片上传。';
+      }
+      var tip = '对外地址不变，覆盖原文件生效；';
+      if (r.type !== '图片') {
+        tip += '文档文件保持原样覆盖。';
+      } else if (r.wm === 'on') {
+        var dims = opt.size.split('×').map(Number);
+        if (Math.min(dims[0], dims[1]) < cfg.minSize) {
+          tip += '新图小于 ' + cfg.minSize + 'px，替换后将不加水印（状态同步更新为不适用）。';
+        } else {
+          tip += '沿用「已加水印」状态，按当前生效样式重新合成水印并同步更新私有原图' + (r.cropped ? '与关联裁剪图' : '') + '。';
+        }
+      } else {
+        tip += '沿用原「' + (r.wm === 'off' ? '未加水印' : '不适用') + '」状态，替换后不加水印（避免误伤广告等引用位置）。';
+      }
+      repRuleTip.textContent = tip;
+      repErr.textContent = err;
+      repErr.classList.toggle('hidden', !err);
+      repOk.classList.toggle('disabled', !!err);
+      repOk.style.pointerEvents = err ? 'none' : '';
+      repOk.style.opacity = err ? '0.45' : '';
+    }
+    repChoices.addEventListener('change', function (e) { repIdx = +e.target.value; evalReplace(); });
+    repOk.onclick = function () {
+      if (!repRow || !repErr.classList.contains('hidden')) return;
+      var r = repRow, opt = repOpts[repIdx], cfg = loadWmCfg();
+      r.size = opt.size; r.kb = opt.kb; r.at = '2026-11-25 10:35';
+      if (r.type === '图片' && r.wm === 'on') {
+        var dims = opt.size.split('×').map(Number);
+        if (Math.min(dims[0], dims[1]) < cfg.minSize) { r.wm = 'na'; r.why = '小于 ' + cfg.minSize + 'px'; }
+      }
+      UI.close('replaceModal'); render();
+      UI.toast('已更换「' + r.name + '」');
+    };
+
+    rows_.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-pv],[data-rep],[data-dl],[data-rmwm],[data-del]'); if (!t) return;
+      var key = ['data-pv', 'data-rep', 'data-dl', 'data-rmwm', 'data-del'].filter(function (k) { return t.hasAttribute(k); })[0], r = rows[+t.getAttribute(key)];
+      if (key === 'data-pv') { pvRow = r; pvTitle.textContent = r.name; pvTabs.style.display = r.wm === 'on' ? '' : 'none'; UI.open('previewModal'); drawPv('wm'); }
+      if (key === 'data-rep') openReplace(r);
+      if (key === 'data-dl') UI.toast('已开始下载 ' + r.name + (r.wm === 'on' ? '（原图 · 已记录审计日志）' : ''));
+      if (key === 'data-rmwm') confirmBox('移除水印', '确认移除「' + UI.esc(r.name) + '」的水印？移除后前台将改为输出原图。' + (r.ref ? '<br><br>该资源正被 ' + refText([r]) + '引用。' : '') + '<br><br>移除后不可恢复，如需水印须重新上传图片。', function () {
+        r.wm = 'off'; r.why = '手动移除 · 超级管理员';
+        render(); UI.toast('已移除水印，前台将输出原图');
+      });
+      if (key === 'data-del') confirmBox('删除资源', '确认删除「' + UI.esc(r.name) + '」？删除后不可恢复。' + (r.ref ? '<br>该资源被 ' + refText([r]) + '引用，删除后这些位置的图片将无法显示。' : ''), function () {
+        rows.splice(rows.indexOf(r), 1); render(); UI.toast('已删除');
+      }, true);
+    });
+    mkDir.onclick = function () {
+      UI.confirm('新增目录', '<div class="h-form compact"><div class="h-row"><label><span class="form-required">*</span>目录名称</label><input class="form-input" id="dirName" maxlength="30" placeholder="在「2026-11」下创建"></div></div>', function (body) {
+        var n = body.querySelector('#dirName');
+        if (!n.value.trim()) { n.classList.add('field-error'); return false; }
+        UI.toast('已创建目录「' + n.value.trim() + '」');
+      });
+    };
+    queryBtn.onclick = render;
+    fName.addEventListener('keydown', function (e) { if (e.key === 'Enter') render(); });
+    [fType, fWm].forEach(function (el) { el.addEventListener('change', render); });
+    resetBtn.onclick = function () { fName.value = ''; fType.value = ''; fWm.value = ''; render(); };
+    renderUp(); render();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

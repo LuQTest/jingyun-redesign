@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文章系统</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .list-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .col-panel { padding: 12px; display: grid; gap: 10px; }
+    .col-panel .panel-name { font-size: 13px; font-weight: 600; color: #262626; }
+    .col-search { position: relative; }
+    .col-search input { width: 100%; height: 32px; border: 1px solid #dde1e7; border-radius: 8px; padding: 0 30px 0 10px; font-size: 12px; outline: none; }
+    .col-search input:focus { border-color: #722ed1; }
+    .col-search span { position: absolute; right: 9px; top: 7px; color: #8c8c8c; font-size: 12px; }
+    .col-tree { display: grid; gap: 2px; font-size: 13px; }
+    .col-node { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; cursor: pointer; color: #434343; }
+    .col-node:hover { background: #f9f0ff; }
+    .col-node.active { background: #f9f0ff; color: #722ed1; font-weight: 600; }
+    .col-node.l2 { padding-left: 28px; }
+    .col-node .fold { width: 12px; height: 12px; border: 1px solid #bfbfbf; border-radius: 2px; font-size: 10px; line-height: 10px; text-align: center; color: #8c8c8c; flex-shrink: 0; }
+    .col-node .model { margin-left: auto; font-size: 11px; color: #bfbfbf; }
+
+
+    .table td { white-space: nowrap; }
+    .table td.title-td { white-space: normal; min-width: 200px; }
+    .table th:last-child, .table td:last-child { position: sticky; right: 0; background: #fff; box-shadow: -6px 0 8px -6px rgba(15, 23, 42, .12); }
+    .table thead th:last-child { background: #fafafe; }
+    .sort-input { width: 56px; height: 28px; border: 1px solid #dde1e7; border-radius: 6px; padding: 0 8px; font-size: 13px; outline: none; }
+    .sort-input:focus { border-color: #722ed1; }
+  </style>
+</head>
+<body data-page-key="article-list" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="list-layout">
+          <div class="card-shell col-panel">
+            <div class="panel-name">栏目列表</div>
+            <div class="col-search"><input id="colKey" placeholder="请输入栏目名称"><span>⌕</span></div>
+            <div class="col-tree" id="colTree"></div>
+          </div>
+
+          <div class="card-shell">
+            <div class="list-toolbar">
+              <div class="group">
+                <a class="btn primary" href="文章系统-新增编辑.html">新增文章</a>
+                <div class="btn ghost" id="batchBtn">批量操作 ▾</div>
+                <div class="btn ghost" id="sortBtn">保存排序</div>
+              </div>
+              <div class="group">
+                <select class="filter-select" id="fStatus">
+                  <option value="">所有发布状态</option>
+                  <option value="draft">草稿</option><option value="pending">待审核</option><option value="rejected">已驳回</option>
+                  <option value="topublish">待发布</option><option value="published">已发布</option><option value="offline">已下线</option>
+                </select>
+                <select class="filter-select" id="fAge">
+                  <option value="">全部时效</option>
+                  <option value="6m">发布超过 6 个月</option><option value="1y">发布超过 1 年</option><option value="3y">发布超过 3 年</option>
+                  <option value="soon">即将下线（7 天内）</option>
+                </select>
+                <div class="date-range"><span class="lbl">发布日期</span><input type="date" id="fFrom"><span>→</span><input type="date" id="fTo"></div>
+                <div class="key-search"><input class="filter-input" id="fKey" placeholder="关键字检索"><div class="btn ghost" id="queryBtn">⌕</div></div>
+                <div class="btn ghost" id="resetBtn">重置</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;"><input class="select-all" type="checkbox" data-select-all="rows"></th>
+                    <th>文章标题</th><th>所属栏目</th><th>排序</th><th>调用码</th>
+                    <th>状态</th><th>浏览量</th><th>创建人</th><th>发布 / 下线时间</th><th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="pager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 确认 -->
+  <div class="modal-mask" id="confirmModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title" id="confirmTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body"><div class="modal-confirm-text" id="confirmText"></div></div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="confirmOk">确认</div></div>
+    </div>
+  </div>
+
+  <!-- 迁移栏目 -->
+  <div class="modal-mask" id="moveModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title">批量迁移栏目</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="info-grid"><dt>已选内容</dt><dd id="moveCount"></dd></div>
+        <div class="modal-field">
+          <div class="form-label">目标栏目 <span class="form-required">*</span></div>
+          <div class="tree" id="moveTree"></div>
+        </div>
+        <div class="alert-bar warn" id="moveSkip"></div>
+        <div class="alert-bar info">迁移后访问链接将更新，原链接自动跳转（301）至新地址；文章状态不变，无需重新审核。</div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="moveOk">确认迁移</div></div>
+    </div>
+  </div>
+
+  <!-- 查看 -->
+  <div class="drawer-mask" id="viewDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head"><span class="modal-title" id="vTitle"></span><span class="close-x" data-close>×</span></div>
+      <div class="drawer-body" id="vBody"></div>
+    </div>
+  </div>
+
+  <!-- 执行结果 -->
+  <div class="modal-mask" id="resultModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="resultTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="result-sum">
+          <div class="box ok"><div class="num" id="resOk"></div><div class="lbl">成功</div></div>
+          <div class="box skip"><div class="num" id="resSkip"></div><div class="lbl">跳过</div></div>
+        </div>
+        <div id="resExtra"></div>
+        <div class="skip-list" id="resList"></div>
+      </div>
+      <div class="modal-foot"><div class="btn primary" data-close>知道了</div></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var TODAY = new Date('2026-11-25');
+    var STATUS = {
+      draft: ['草稿', 'muted'], pending: ['待审核', 'info'], rejected: ['已驳回', 'err'],
+      topublish: ['待发布', 'warn'], published: ['已发布', 'ok'], offline: ['已下线', 'muted']
+    };
+    var COLUMNS = [
+      { name: '签证服务', model: '文章系统', level: 1, auth: true },
+      { name: '签证须知', model: '文章系统', level: 2, auth: true, parent: '签证服务' },
+      { name: '常见问题', model: '文章系统', level: 2, auth: true, parent: '签证服务' },
+      { name: '办理流程', model: '文章系统', level: 2, auth: true, parent: '签证服务' },
+      { name: '内部资料', model: '文章系统', level: 2, auth: false, parent: '签证服务' },
+      { name: '新闻动态', model: '文章系统', level: 1, auth: true },
+      { name: '通知公告', model: '文章系统', level: 2, auth: true, parent: '新闻动态' },
+      { name: '历史资讯', model: '文章系统', level: 2, auth: true, parent: '新闻动态' },
+      { name: '资料下载', model: '下载系统', level: 1, auth: true },
+      { name: '首页弹窗', model: '弹窗公告', level: 1, auth: true }
+    ];
+    var rows = [
+      { id: 1086, title: '2026年冬季英国访问签证材料清单更新', col: '签证须知', status: 'published', pub: '2026-11-18 10:00', off: '2027-03-31', by: '王敏', pv: 3281, pushTo: ['常见问题'], top: true, sort: 118, code: 'visa-list', tag: '最新' },
+      { id: 1085, title: '关于圣诞假期签证中心营业时间调整的通知', col: '通知公告', status: 'published', editing: true, pub: '2026-11-20 09:30', off: '2026-12-01', by: '李静', pv: 1922, sort: 117, tag: '最新' },
+      { id: 1084, title: '学生签证常见问题汇总', col: '常见问题', status: 'pending', pub: '2026-11-26 09:00', by: '王敏', pv: 0, sort: 116 },
+      { id: 1083, title: '短期探亲签证办理流程说明', col: '办理流程', status: 'rejected', pub: '2026-11-22 14:00', by: '陈晓', pv: 0, sort: 115 },
+      { id: 1082, title: '商务签证邀请函模板说明', col: '签证须知', status: 'topublish', pub: '2026-11-26 08:00', by: '李静', pv: 0, sort: 114 },
+      { id: 1081, title: '长期停留签证续签指引', col: '签证须知', status: 'draft', pub: '', by: '陈晓', pv: 0, sort: 113 },
+      { id: 1072, title: '2025年春节期间签证受理安排', col: '通知公告', status: 'offline', pub: '2025-01-10 09:00', by: '李静', pv: 5410, sort: 112 },
+      { id: 1063, title: '2024年签证费用调整公告', col: '历史资讯', status: 'published', pub: '2024-03-02 10:00', by: '王敏', pv: 8833, sort: 111 },
+      { id: 1021, title: '2022年入境防疫须知', col: '历史资讯', status: 'published', pub: '2022-06-15 08:00', by: '张华', pv: 12650, sort: 110 },
+      { id: 1087, title: '2026年冬季英国访问签证材料清单更新', col: '常见问题', status: 'published', pub: '2026-11-18 10:00', by: '王敏', pv: 406, pushFrom: 1086, sort: 109 },
+      { id: 1058, title: '旅游签证资金证明要求', col: '常见问题', status: 'published', pub: '2025-05-20 11:00', off: '2026-11-30', by: '陈晓', pv: 4122, sort: 108, tag: '热门' },
+      { id: 1049, title: '交流访问签证材料说明', col: '签证须知', status: 'offline', changed: true, hits: 1, pub: '2025-02-11 10:00', by: '张华', pv: 2210, sort: 107 }
+    ];
+    var curCol = '';
+
+    function days(d) { return d ? (TODAY - new Date(d.slice(0, 10))) / 86400000 : 0; }
+    function matchAge(r, age) {
+      if (!age) return true;
+      if (age === 'soon') { var left = -days(r.off); return r.off && r.status === 'published' && left >= 0 && left <= 7; }
+      if (!r.pub || r.status === 'draft') return false;
+      var d = days(r.pub);
+      return age === '6m' ? d > 182 : age === '1y' ? d > 365 : d > 1095;
+    }
+    function inCol(r) {
+      if (!curCol) return true;
+      var c = COLUMNS.filter(function (x) { return x.name === r.col; })[0];
+      return r.col === curCol || (c && c.parent === curCol);
+    }
+
+    // 栏目树
+    var folded = {};
+    function renderTree() {
+      var k = colKey.value.trim();
+      colTree.innerHTML = '<div class="col-node' + (curCol ? '' : ' active') + '" data-col="">全部栏目</div>' + COLUMNS.filter(function (c) {
+        if (k) return c.name.indexOf(k) > -1;
+        return !c.parent || !folded[c.parent];
+      }).map(function (c) {
+        var hasKids = COLUMNS.some(function (x) { return x.parent === c.name; });
+        return '<div class="col-node l' + c.level + (curCol === c.name ? ' active' : '') + '" data-col="' + c.name + '">' +
+          (hasKids ? '<span class="fold" data-fold="' + c.name + '">' + (folded[c.name] ? '+' : '−') + '</span>' : '') + c.name +
+          (c.model !== '文章系统' ? '<span class="model">' + c.model + '</span>' : '') + '</div>';
+      }).join('');
+    }
+    colTree.addEventListener('click', function (e) {
+      var f = e.target.closest('[data-fold]');
+      if (f) { folded[f.getAttribute('data-fold')] = !folded[f.getAttribute('data-fold')]; return renderTree(); }
+      var n = e.target.closest('[data-col]'); if (!n) return;
+      curCol = n.getAttribute('data-col'); renderTree(); render();
+    });
+    colKey.addEventListener('input', renderTree);
+
+    // 行内操作
+    function canEdit(r) {
+      if (r.pushFrom) return '推送记录请编辑原文章';
+      if (r.status === 'pending') return '审核中，撤回后可编辑';
+      if (r.status === 'topublish') return '已审核通过，待发布';
+      if (r.editing) return '修改稿审核中';
+      return '';
+    }
+    function canDelete(r) {
+      if (r.pushFrom) return '推送记录请通过下线处理';
+      if (/draft|rejected|offline/.test(r.status)) return '';
+      return '「' + STATUS[r.status][0] + '」内容不可删除';
+    }
+    function moreFor(r) {
+      if (r.pushFrom) return r.status === 'published' ? [['offline', '下线']] : [];
+      if (r.status === 'draft') return [['submit', '提交审核']];
+      if (r.status === 'pending') return [['withdraw', '撤回']];
+      if (r.status === 'topublish') return r.scheduled ? [['unschedule', '取消定时']] : [['publish', '发布']];
+      if (r.status === 'published') return (r.editing ? [['withdrawEdit', '撤回修改']] : []).concat([[r.top ? 'untop' : 'top', r.top ? '取消置顶' : '置顶'], ['offline', '下线']]);
+      if (r.status === 'offline') return r.changed ? [['submit', '提交审核']] : [['republish', '重新发布']];
+      return [];
+    }
+    function opsFor(r) {
+      var e = canEdit(r), d = canDelete(r);
+      return '<span class="text-link" data-act="view">查看</span>' +
+        (e ? '<span class="text-link off" title="' + e + '">编辑</span>' : '<a class="text-link" href="文章系统-新增编辑.html?id=' + r.id + '&state=' + r.status + '">编辑</a>') +
+        '<span class="text-link more-link" data-more>更多</span>' +
+        (d ? '<span class="text-link off" title="' + d + '">删除</span>' : '<span class="text-link danger" data-act="delete">删除</span>');
+    }
+
+    function render() {
+      var st = fStatus.value, key = fKey.value.trim(), age = fAge.value, d0 = fFrom.value, d1 = fTo.value;
+      var list = rows.filter(function (r) {
+        var p = (r.pub || '').slice(0, 10);
+        return inCol(r) && (!st || r.status === st) && (!key || r.title.indexOf(key) > -1 || String(r.id) === key) && matchAge(r, age) &&
+          (!d0 || (p && p >= d0)) && (!d1 || (p && p <= d1));
+      });
+      UI.pager(pager, list.length);
+      document.getElementById('rows').innerHTML = list.length ? list.map(function (r) {
+        var s = STATUS[r.status], tags = '';
+        if (r.top) tags += '<span class="mini-tag purple">置顶</span> ';
+        if (r.tag) tags += '<span class="mini-tag">' + r.tag + '</span> ';
+        if (r.editing) tags += '<span class="mini-tag orange">修改待审</span> ';
+        if (r.pushFrom) tags += '<span class="mini-tag blue">推送自「签证须知」</span> ';
+        if (r.status === 'offline' && r.changed) tags += '<span class="mini-tag">下线后有修改</span> ';
+        if (r.scheduled) tags += '<span class="mini-tag purple">定时 ' + r.pub.slice(5) + ' 上线</span> ';
+        var soon = r.off && r.status === 'published' && -days(r.off) <= 7 && -days(r.off) >= 0;
+        return '<tr data-id="' + r.id + '">' +
+          '<td><input class="row-check" type="checkbox"></td>' +
+          '<td class="title-td"><div class="title-cell"><strong>' + (r.pushFrom ? '<span class="push-icon">🔗</span>' : '') + UI.esc(r.title) + '</strong>' + (tags ? '<div class="sub">' + tags + '</div>' : '') + '</div></td>' +
+          '<td>' + r.col + '</td>' +
+          '<td><input class="sort-input" data-sort value="' + r.sort + '"></td>' +
+          '<td class="cell-muted">' + (r.code || '—') + '</td>' +
+          '<td><span class="dot-status ' + s[1] + '">' + s[0] + '</span></td>' +
+          '<td>' + (r.pv ? r.pv.toLocaleString() : '—') + '</td>' +
+          '<td>' + r.by + '</td>' +
+          '<td class="cell-muted">' + (r.pub || '—') + (r.off ? '<div' + (soon ? ' style="color:#d46b08;font-weight:600;"' : '') + '>下线 ' + r.off + '</div>' : '') + '</td>' +
+          '<td><div class="table-actions">' + opsFor(r) + '</div></td></tr>';
+      }).join('') : '<tr class="empty-row"><td colspan="11"><div class="empty-state"><strong>没有符合条件的内容</strong></div></td></tr>';
+      UI.syncBatch('rows');
+    }
+
+    function byId(id) { return rows.filter(function (r) { return r.id === id; })[0]; }
+    function selected() { return UI.checked('rows').map(function (c) { return byId(+c.closest('tr').getAttribute('data-id')); }); }
+
+    var pending = null;
+    function confirmBox(title, html, fn, danger) {
+      confirmTitle.textContent = title; confirmText.innerHTML = html; pending = fn;
+      confirmOk.className = 'btn ' + (danger === true ? 'danger' : 'primary'); confirmOk.textContent = danger === true ? '确认删除' : danger || '确认';
+      UI.open('confirmModal');
+    }
+    confirmOk.onclick = function () { UI.close('confirmModal'); if (pending) pending(); };
+
+    function showResult(title, ok, skips, extra) {
+      resultTitle.textContent = title;
+      resOk.textContent = ok; resSkip.textContent = skips.length;
+      resExtra.innerHTML = extra ? '<div class="alert-bar info">' + extra + '</div>' : '';
+      resList.innerHTML = skips.map(function (s) { return '<div><span>' + UI.esc(s.r.title) + '</span><span>' + s.why + '</span></div>'; }).join('');
+      UI.open('resultModal');
+    }
+
+    function offlineRows(list) {
+      var ok = 0, skips = [], cascade = 0, dropped = 0;
+      list.forEach(function (r) {
+        if (r.status !== 'published') return skips.push({ r: r, why: '状态为「' + STATUS[r.status][0] + '」' });
+        if (r.editing) dropped++;
+        r.status = 'offline'; r.editing = false; ok++;
+        rows.forEach(function (p) { if (p.pushFrom === r.id && p.status === 'published') { p.status = 'offline'; cascade++; } });
+      });
+      return { ok: ok, skips: skips, cascade: cascade, dropped: dropped };
+    }
+    function livePush(r) { return rows.filter(function (p) { return p.pushFrom === r.id && p.status === 'published'; }).length; }
+    function offlineNote(list) {
+      var push = 0, edit = 0;
+      list.forEach(function (r) { if (r.status === 'published') { push += livePush(r); if (r.editing) edit++; } });
+      return (push ? '<br>其中 ' + push + ' 条推送记录将一并下线。' : '') + (edit ? '<br>其中 <b>' + edit + '</b> 条正在审核中的修改稿将一并撤回作废。' : '');
+    }
+    function publishOne(r) {
+      if (days(r.pub) < 0) { r.scheduled = true; return 'scheduled'; }
+      r.status = 'published'; return 'now';
+    }
+
+    // 批量操作
+    var moveTarget = null;
+    var BATCH = {
+      publish: function (s) {
+        confirmBox('批量发布', '确认发布已选的 <b>' + s.length + '</b> 条内容？「待发布」和「已下线且未修改」的内容会被发布，发布时间在未来的将定时上线。', function () {
+          var ok = 0, skips = [], sch = 0;
+          s.forEach(function (r) {
+            if (r.status === 'topublish' && !r.scheduled) { if (publishOne(r) === 'scheduled') sch++; ok++; }
+            else if (r.status === 'offline' && !r.changed && !r.pushFrom) { r.status = 'published'; ok++; }
+            else skips.push({ r: r, why: r.scheduled ? '已设为定时发布' : r.status === 'published' ? '已是发布状态' : r.status === 'offline' ? '下线后有修改，需重新提交审核' : '状态为「' + STATUS[r.status][0] + '」，需审核通过后发布' });
+          });
+          render(); showResult('批量发布结果', ok, skips, sch ? '其中 ' + sch + ' 条发布时间在未来，已设为定时发布' : '');
+        });
+      },
+      offline: function (s) {
+        confirmBox('批量下线', '确认下线已选的 <b>' + s.length + '</b> 条内容？下线后前台不可访问。' + offlineNote(s), function () {
+          var res = offlineRows(s); render();
+          var extra = [res.cascade ? '同步下线推送记录 ' + res.cascade + ' 条' : '', res.dropped ? '作废审核中的修改稿 ' + res.dropped + ' 条' : ''].filter(Boolean).join('；');
+          showResult('批量下线结果', res.ok, res.skips, extra);
+        });
+      },
+      move: function (s) {
+        var push = s.filter(function (r) { return r.pushFrom; }).length;
+        if (push === s.length) return UI.toast('推送记录不可迁移，请迁移原文章', 'warning');
+        moveTarget = null;
+        moveSkip.style.display = push ? '' : 'none';
+        moveSkip.innerHTML = '已选内容含 <b>' + push + '</b> 条推送记录，将跳过，仅迁移原文章。';
+        s = s.filter(function (r) { return !r.pushFrom; });
+        var cols = s.map(function (r) { return r.col; });
+        var same = cols.every(function (c) { return c === cols[0]; }) ? cols[0] : null;
+        moveCount.textContent = s.length + ' 条原文章，模型：文章系统';
+        moveTree.innerHTML = COLUMNS.map(function (c, i) {
+          var why = c.model !== '文章系统' ? '模型为「' + c.model + '」' : !c.auth ? '无栏目授权' : c.name === same ? '当前所属栏目' : '';
+          return '<div class="tree-node l' + c.level + (why ? ' disabled' : '') + '" data-i="' + i + '">' +
+            (c.level === 1 ? '📁' : '📄') + ' ' + c.name + (why ? '<span class="reason">' + why + '</span>' : '') + '</div>';
+        }).join('');
+        UI.open('moveModal');
+      },
+      top: function (s) {
+        var ok = 0, skips = [];
+        s.forEach(function (r) {
+          if (r.pushFrom) return skips.push({ r: r, why: '推送记录不可置顶' });
+          if (r.status !== 'published') return skips.push({ r: r, why: '仅已发布内容可置顶（当前为「' + STATUS[r.status][0] + '」）' });
+          if (r.top) return skips.push({ r: r, why: '已是置顶状态' });
+          r.top = true; ok++;
+        });
+        render();
+        if (!skips.length) return UI.toast('已置顶 ' + ok + ' 条');
+        showResult('批量置顶结果', ok, skips);
+      },
+      untop: function (s) {
+        var ok = 0, skips = [];
+        s.forEach(function (r) {
+          if (r.pushFrom) return skips.push({ r: r, why: '推送记录无置顶状态' });
+          if (r.status !== 'published') return skips.push({ r: r, why: '当前状态为「' + STATUS[r.status][0] + '」' });
+          if (!r.top) return skips.push({ r: r, why: '未置顶' });
+          r.top = false; ok++;
+        });
+        render();
+        if (!skips.length) return UI.toast('已取消置顶 ' + ok + ' 条');
+        showResult('批量取消置顶结果', ok, skips);
+      },
+      delete: function (s) {
+        var can = s.filter(function (r) { return !canDelete(r); });
+        if (!can.length) return UI.toast('仅草稿、已驳回、已下线的原文章可删除', 'warning');
+        confirmBox('批量删除', '确认删除 <b>' + can.length + '</b> 条内容？删除后不可恢复。' + (can.length < s.length ? '<br>其余 ' + (s.length - can.length) + ' 条状态不允许删除，将跳过。' : ''), function () {
+          rows = rows.filter(function (r) { return can.indexOf(r) < 0; }); render();
+          if (can.length === s.length) return UI.toast('已删除 ' + can.length + ' 条');
+          showResult('批量删除结果', can.length, s.filter(function (r) { return can.indexOf(r) < 0; }).map(function (r) { return { r: r, why: canDelete(r) }; }));
+        }, true);
+      }
+    };
+    UI.batchMenu(batchBtn, 'rows', [
+      ['publish', '批量发布'], ['offline', '批量下线'], '-',
+      ['top', '批量置顶'], ['untop', '批量取消置顶'], ['move', '批量迁移栏目'], '-',
+      ['delete', '批量删除', 'danger']
+    ], function (k) {
+      BATCH[k](selected());
+    });
+
+    moveTree.addEventListener('click', function (e) {
+      var n = e.target.closest('.tree-node'); if (!n || n.classList.contains('disabled')) return;
+      moveTree.querySelectorAll('.tree-node').forEach(function (x) { x.classList.toggle('selected', x === n); });
+      moveTarget = COLUMNS[+n.getAttribute('data-i')].name;
+    });
+    moveOk.onclick = function () {
+      if (!moveTarget) return UI.toast('请选择目标栏目', 'warning');
+      var s = selected(), ok = 0, skips = [], dedup = 0;
+      s.filter(function (r) { return !r.pushFrom; }).forEach(function (r) {
+        if (r.col === moveTarget) return skips.push({ r: r, why: '已在目标栏目' });
+        rows = rows.filter(function (p) { if (p.pushFrom === r.id && p.col === moveTarget) { dedup++; return false; } return true; });
+        r.col = moveTarget; ok++;
+      });
+      s.filter(function (r) { return r.pushFrom && rows.indexOf(r) > -1; }).forEach(function (r) {
+        skips.push({ r: r, why: '推送记录不可迁移，请迁移原文章' });
+      });
+      UI.close('moveModal'); render();
+      showResult('迁移到「' + moveTarget + '」', ok, skips, dedup ? '目标栏目下已有的重复推送记录 ' + dedup + ' 条已自动删除' : '');
+    };
+
+    function act(r, a) {
+      if (a === 'view') return view(r);
+      if (a === 'offline') return confirmBox('下线', '确认下线「' + UI.esc(r.title) + '」？' + offlineNote([r]), function () { offlineRows([r]); render(); UI.toast('已下线'); });
+      if (a === 'delete') return confirmBox('删除', '确认删除「' + UI.esc(r.title) + '」？删除后不可恢复。', function () { rows.splice(rows.indexOf(r), 1); render(); UI.toast('已删除'); }, true);
+      if (a === 'submit') {
+        if (r.hits) return confirmBox('敏感词检测未通过', '「' + UI.esc(r.title) + '」命中 <b>' + r.hits + '</b> 处敏感词，需在编辑页处理后再提交审核。', function () {
+          location.href = '文章系统-新增编辑.html?id=' + r.id + '&state=' + r.status;
+        }, '去编辑页处理');
+        r.status = 'pending'; r.changed = false; UI.toast('敏感词检测通过，已提交审核');
+      }
+      if (a === 'unschedule') { r.scheduled = false; UI.toast('已取消定时发布'); }
+      if (a === 'withdraw') { r.status = 'draft'; UI.toast('已撤回为草稿'); }
+      if (a === 'withdrawEdit') { r.editing = false; UI.toast('已撤回修改稿，线上版本不变'); }
+      if (a === 'top' || a === 'untop') { r.top = a === 'top'; UI.toast(r.top ? '已置顶' : '已取消置顶'); }
+      if (a === 'publish') UI.toast(publishOne(r) === 'scheduled' ? '已设为定时发布，将于 ' + r.pub + ' 自动上线' : '已发布');
+      if (a === 'republish') { r.status = 'published'; UI.toast('已重新发布'); }
+      render();
+    }
+    document.getElementById('rows').addEventListener('click', function (e) {
+      var tr = e.target.closest('tr[data-id]'); if (!tr) return;
+      var r = byId(+tr.getAttribute('data-id'));
+      var m = e.target.closest('[data-more]');
+      if (m) return UI.menu(m, moreFor(r), function (k) { act(r, k); });
+      var a = e.target.closest('[data-act]');
+      if (a) act(r, a.getAttribute('data-act'));
+    });
+    document.getElementById('rows').addEventListener('input', function (e) {
+      if (!e.target.hasAttribute('data-sort')) return;
+      byId(+e.target.closest('tr').getAttribute('data-id')).sort = +e.target.value || 0;
+    });
+    sortBtn.onclick = function () { rows.sort(function (a, b) { return b.sort - a.sort; }); render(); UI.toast('已保存排序'); };
+
+    function view(r) {
+      vTitle.textContent = r.title;
+      var s = STATUS[r.status];
+      vBody.innerHTML = '<div class="info-grid">' +
+        '<dt>ID</dt><dd>' + r.id + '</dd><dt>所属栏目</dt><dd>' + r.col + '</dd>' +
+        '<dt>状态</dt><dd><span class="status-pill ' + s[1] + '">' + s[0] + '</span>' + (r.scheduled ? ' <span class="mini-tag purple">定时发布</span>' : '') + '</dd>' +
+        '<dt>发布时间</dt><dd>' + (r.pub || '—') + '</dd><dt>下线时间</dt><dd>' + (r.off || '—') + '</dd>' +
+        '<dt>创建人</dt><dd>' + r.by + '</dd>' + (r.pushFrom ? '<dt>来源</dt><dd>推送自 ID ' + r.pushFrom + '</dd>' : '') + '</div>' +
+        '<div class="panel-title" style="padding:0 0 8px;">详细内容</div>' +
+        '<div style="font-size:13px;line-height:1.9;color:#434343;">' + UI.esc(r.title) + '。为便于申请人提前准备，本文整理了办理要求、所需材料与注意事项，请以签证中心最新公告为准。</div>' +
+        '<div class="panel-title" style="padding:0 0 8px;">审核记录</div>' +
+        (r.status === 'draft' ? '<div class="cell-muted">暂无审核记录</div>' : '<div class="timeline">' +
+          (r.status === 'published' || r.status === 'topublish' || r.status === 'offline' ? '<div class="tl-item"><div class="tl-dot ok"></div><div class="tl-main"><div class="tl-line"><span class="tl-action">审核通过</span><span>周岚</span></div><div class="tl-time">' + (r.pub || '').slice(0, 10) + '</div></div></div>' : '') +
+          '<div class="tl-item"><div class="tl-dot info"></div><div class="tl-main"><div class="tl-line"><span class="tl-action">提交审核</span><span>' + r.by + '</span></div></div></div></div>');
+      UI.open('viewDrawer');
+    }
+
+    [fStatus, fAge, fFrom, fTo].forEach(function (el) { el.addEventListener('change', render); });
+    queryBtn.onclick = render;
+    resetBtn.onclick = function () { fStatus.value = fAge.value = fFrom.value = fTo.value = fKey.value = ''; render(); };
+    fKey.addEventListener('keydown', function (e) { if (e.key === 'Enter') render(); });
+    fKey.value = new URLSearchParams(location.search).get('key') || '';
+    renderTree(); render();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

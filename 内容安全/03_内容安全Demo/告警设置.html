@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>告警设置</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .people { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .person { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 4px; border: 1px solid #e5e7eb; border-radius: 999px; font-size: 12px; }
+    .person i { width: 22px; height: 22px; border-radius: 50%; background: #efdbff; color: #722ed1; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 11px; }
+    .person b { cursor: pointer; color: #bfbfbf; font-weight: 400; padding: 0 4px; }
+    .copy-line { display: flex; gap: 8px; align-items: center; }
+    .copy-line .form-input { flex: 1; }
+    .copy-line .form-input { font-family: 'SF Mono', Menlo, monospace; font-size: 12px; }
+    .notify-item { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    .notify-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body data-page-key="alert" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="split-layout" style="grid-template-columns:minmax(0,1fr) 360px;">
+          <div class="card-shell">
+            <div class="h-form">
+              <div class="h-sec">巡检</div>
+              <div class="h-row"><label>巡检方式</label>
+                <div class="mode-cards" id="modes">
+                  <div class="inherit-opt active" data-m="cms"><strong>CMS 巡检</strong><span>定时比对线上文件、已发布内容与基线</span></div>
+                  <div class="inherit-opt" data-m="ext"><strong>接入外部防篡改工具</strong><span>由运维侧文件完整性监控（FIM）推送告警，CMS 只巡检已发布内容</span></div>
+                </div>
+              </div>
+              <div class="h-row"><label>巡检频率</label>
+                <select class="form-select" style="width:160px;"><option>每 5 分钟</option><option selected>每 10 分钟</option><option>每 30 分钟</option><option>每 60 分钟</option></select>
+              </div>
+              <div class="h-row" data-mode="ext" hidden><label>告警接收地址</label>
+                <div class="copy-line"><input class="form-input" readonly value="https://cms.jingyun.example/api/security/tamper-alerts"><div class="btn ghost small" data-copy>复制</div></div>
+              </div>
+              <div class="h-row" data-mode="ext" hidden><label>签名密钥</label>
+                <div>
+                  <div class="copy-line"><input class="form-input" readonly id="keyInput" value="sk_••••••••••••••••3f9a"><div class="btn ghost small hidden" data-copy id="keyCopy">复制</div><div class="btn ghost small" id="resetKey">重置</div></div>
+                  <div class="field-hint" id="keyHint">密钥仅在生成时完整显示一次</div>
+                </div>
+              </div>
+
+              <div class="h-sec">告警规则</div>
+              <div class="h-row"><label><span class="form-required">*</span>告警事件</label>
+                <div class="radio-group inline" id="events">
+                  <label class="check-line"><input type="checkbox" checked>被修改</label>
+                  <label class="check-line"><input type="checkbox" checked>非法新增</label>
+                  <label class="check-line"><input type="checkbox" checked>缺失</label>
+                  <label class="check-line"><input type="checkbox" checked>巡检失败</label>
+                </div>
+              </div>
+              <div class="h-row"><label><span class="form-required">*</span>告警静默</label>
+                <div class="inline" style="font-size:13px;gap:8px;">同一文件或内容 <input class="form-input" type="number" min="1" id="quiet" value="30" style="width:80px;"> 分钟内只通知一次</div>
+              </div>
+
+              <div class="h-sec">接收与通知</div>
+              <div class="h-row"><label><span class="form-required">*</span>接收人</label>
+                <div class="inline">
+                  <div class="people" id="people"></div>
+                  <select class="form-select" id="addPerson" style="width:180px;"><option value="">添加管理账户</option></select>
+                </div>
+              </div>
+              <div class="h-row"><label>站内消息</label>
+                <div><div class="inline"><span class="switch on locked"></span></div><div class="field-hint">默认开启，不可关闭</div></div>
+              </div>
+              <div class="h-row"><label>邮件</label><div class="inline"><span class="switch on"></span></div></div>
+              <div class="h-row"><label>短信</label>
+                <div><div class="inline"><span class="switch locked"></span></div><div class="field-hint">需在「系统配置 → 三方接入」开通短信服务</div></div>
+              </div>
+            </div>
+            <div class="edit-foot"><div class="btn primary" id="saveBtn">保存</div><div class="btn ghost" id="testBtn">发送测试告警</div></div>
+          </div>
+
+          <div class="side-sticky">
+            <div class="card-shell">
+              <div class="panel-title">最近通知</div>
+              <div class="card-body" style="padding-top:4px;">
+                <div class="notify-item"><div class="tl-line"><span class="status-pill err">被修改</span><span class="tl-time">2026-11-25 10:20</span></div><span class="mono">/LON4_ZH/_includes/header.tp</span><span class="cell-muted">站内消息、邮件 · 3 人</span></div>
+                <div class="notify-item"><div class="tl-line"><span class="status-pill err">非法新增</span><span class="tl-time">2026-11-25 10:20</span></div><span class="mono">/LON4_ZH/upload/shell.php</span><span class="cell-muted">站内消息、邮件 · 3 人</span></div>
+                <div class="notify-item"><div class="tl-line"><span class="status-pill warn">缺失</span><span class="tl-time">2026-11-24 22:10</span></div><span class="mono">/PAR1_ZH/search.tp</span><span class="cell-muted">站内消息、邮件 · 3 人</span></div>
+                <div class="notify-item"><div class="tl-line"><span class="status-pill err">被修改</span><span class="tl-time">2026-11-22 03:40</span></div><span class="mono">/BER2_ZH/js/site.js</span><span class="cell-muted">站内消息、邮件 · 3 人</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    var ALL = ['超级管理员', '赵磊（运维）', '周岚（审核）', '孙悦', '刘洋', '王敏'];
+    var picked = ['超级管理员', '赵磊（运维）', '周岚（审核）'];
+    function renderPeople() {
+      people.innerHTML = picked.map(function (p, i) { return '<span class="person"><i>' + p[0] + '</i>' + p + '<b data-rm="' + i + '">×</b></span>'; }).join('');
+      addPerson.innerHTML = '<option value="">添加管理账户</option>' + ALL.filter(function (p) { return picked.indexOf(p) < 0; }).map(function (p) { return '<option>' + p + '</option>'; }).join('');
+    }
+    people.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rm]'); if (!b) return;
+      if (picked.length === 1) return UI.toast('至少保留一位接收人', 'warning');
+      picked.splice(+b.getAttribute('data-rm'), 1); renderPeople();
+    });
+    addPerson.onchange = function () { if (addPerson.value) { picked.push(addPerson.value); renderPeople(); } };
+    modes.addEventListener('click', function (e) {
+      var o = e.target.closest('[data-m]'); if (!o) return;
+      var m = o.getAttribute('data-m');
+      modes.querySelectorAll('[data-m]').forEach(function (x) { x.classList.toggle('active', x === o); });
+      document.querySelectorAll('[data-mode]').forEach(function (x) { x.hidden = x.getAttribute('data-mode') !== m; });
+    });
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-copy]')) UI.toast('已复制'); });
+    resetKey.onclick = function () {
+      UI.confirm('重置签名密钥', '重置后旧密钥立即失效，外部防篡改工具的告警推送将中断，直到运维侧更新为新密钥。', function () {
+        keyInput.value = 'sk_7Hq2mV9xLc4Rt8Nw1Bz6Pk3f';
+        keyCopy.classList.remove('hidden');
+        keyHint.textContent = '新密钥仅显示这一次，请立即复制并同步给运维；离开页面后将不再显示';
+        keyHint.style.color = '#d46b08';
+      }, { danger: true, ok: '确认重置' });
+    };
+    function check() {
+      if (!events.querySelectorAll('input:checked').length) { UI.toast('请至少勾选 1 项告警事件', 'warning'); return false; }
+      var q = +quiet.value;
+      if (!(q >= 1) || Math.floor(q) !== q) { quiet.classList.add('field-error'); UI.toast('告警静默时长需为正整数', 'warning'); return false; }
+      return true;
+    }
+    quiet.addEventListener('input', function () { quiet.classList.remove('field-error'); });
+    testBtn.onclick = function () { if (check()) UI.toast('已按当前表单配置向 ' + picked.length + ' 位接收人发送测试告警'); };
+    saveBtn.onclick = function () { if (check()) UI.toast('已保存'); };
+    renderPeople();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

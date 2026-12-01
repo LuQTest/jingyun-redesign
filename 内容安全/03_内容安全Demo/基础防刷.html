@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>基础防刷</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .inline-set { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+    .two-card { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+    .req-table td { font-size: 12px; }
+  </style>
+</head>
+<body data-page-key="antibot" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <div class="page-head">
+            <div class="seg-tabs" data-tabs="t">
+              <div class="seg-tab active" data-tab="rule">频控策略</div>
+              <div class="seg-tab" data-tab="ua">UA 规则</div>
+              <div class="seg-tab" data-tab="white">白名单</div>
+              <div class="seg-tab" data-tab="mark">防刷标记<span class="count" id="markCount"></span></div>
+            </div>
+          </div>
+
+          <!-- 防刷设置 -->
+          <div class="card-shell" data-pane="t:rule">
+            <div class="list-toolbar"><div class="group"><div class="btn primary" id="addRule">新增策略</div></div></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>策略名称</th><th>作用范围</th><th>识别维度</th><th>时间窗口</th><th>频率阈值</th><th>超限处理</th><th>状态</th><th>今日触发</th><th>更新时间</th><th>操作</th></tr></thead>
+                <tbody id="ruleRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="rulePager"></div>
+          </div>
+
+          <!-- UA 规则 -->
+          <div class="card-shell hidden" data-pane="t:ua">
+            <div class="card-body" style="border-bottom:1px solid #f0f0f0;">
+              <div class="kv-row" style="border:none;padding:0;"><div class="k">拦截空 UA 请求<small>请求头未携带 User-Agent 时返回 403</small></div><span class="switch on"></span></div>
+            </div>
+            <div class="list-toolbar"><div class="group"><div class="btn primary" id="addUa">新增 UA 规则</div></div></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>UA 关键字</th><th>命中处置</th><th>状态</th><th>今日命中</th><th>备注</th><th>更新时间</th><th>操作</th></tr></thead>
+                <tbody id="uaRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="uaPager"></div>
+          </div>
+
+          <!-- 白名单 -->
+          <div class="two-card hidden" data-pane="t:white">
+            <div class="card-shell">
+              <div class="panel-title"><span>IP 白名单</span><div class="btn ghost small" id="addIp">新增 IP</div></div>
+              <div class="card-body">
+                <table class="table">
+                  <thead><tr><th>IP / 网段</th><th>备注</th><th>添加人</th><th>操作</th></tr></thead>
+                  <tbody id="ipRows"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card-shell">
+              <div class="panel-title"><span>搜索引擎放行</span><span class="cell-muted" style="font-weight:400;font-size:12px;">按反向 DNS 校验，防止伪造 UA 绕过</span></div>
+              <div class="card-body" id="botBox"></div>
+            </div>
+          </div>
+
+          <!-- 防刷标记 -->
+          <div class="card-shell hidden" data-pane="t:mark">
+            <div class="list-toolbar">
+              <div class="group"></div>
+              <div class="group">
+                <select class="filter-select" id="mRule"><option value="">全部触发规则</option></select>
+                <select class="filter-select" id="mType"><option value="">全部命中类型</option><option>频控</option><option>UA</option></select>
+                <select class="filter-select" id="mState"><option value="">全部处理状态</option><option>限流中</option><option>封禁中</option><option>永久封禁</option><option>已解封</option><option>仅记录</option></select>
+                <div class="date-range"><span class="lbl">触发日期</span><input type="date" id="mFrom" value="2026-11-24"><span>→</span><input type="date" id="mTo" value="2026-11-25"></div>
+                <div class="key-search"><input class="filter-input" id="mIp" placeholder="IP 地址"><div class="btn ghost" id="mQuery">⌕</div></div>
+                <div class="btn ghost" id="mReset">重置</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>IP 地址</th><th>最近触发</th><th>触发规则</th><th>命中类型</th><th>请求次数</th><th>处理状态</th><th>操作</th></tr></thead>
+                <tbody id="markRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="markPager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 策略编辑 -->
+  <div class="modal-mask" id="ruleModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="rmTitle">编辑策略</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="h-form compact">
+          <div class="h-row"><label><span class="form-required">*</span>策略名称</label><input class="form-input" id="rmName"></div>
+          <div class="h-row"><label><span class="form-required">*</span>作用范围</label>
+            <div style="display:grid;gap:8px;">
+              <div class="chip-select inline" id="rmScope"><span class="chip">列表页</span><span class="chip">搜索结果页</span><span class="chip">详情页</span><span class="chip">数据接口</span></div>
+              <textarea class="form-textarea" id="rmUrl" rows="2" placeholder="补充 URL 规则，每行一条，如 /*/list/*"></textarea>
+            </div>
+          </div>
+          <div class="h-row"><label>识别维度</label><select class="form-select" id="rmDim"><option>IP</option><option>IP + 路径</option></select></div>
+          <div class="h-row"><label><span class="form-required">*</span>频率阈值</label>
+            <div class="inline-set"><input class="form-input" type="number" id="rmWin" style="width:100px;">秒内超过<input class="form-input" type="number" id="rmMax" style="width:100px;">次</div>
+          </div>
+          <div class="h-row"><label>超限处理</label>
+            <div class="inline-set">
+              <select class="form-select" id="rmAct" style="width:160px;"><option>仅记录</option><option>弹验证码</option><option>限流（429）</option><option>封禁</option><option>永久封禁</option></select>
+              <span class="inline-set" id="rmDurWrap">持续<input class="form-input" type="number" id="rmDur" style="width:100px;"><select class="form-select" id="rmUnit" style="width:100px;"><option>分钟</option><option>小时</option></select></span>
+            </div>
+          </div>
+          <div class="h-row"><label>状态</label><div class="inline"><span class="switch on" id="rmOn"></span></div></div>
+        </div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="rmOk">保存</div></div>
+    </div>
+  </div>
+
+  <!-- UA -->
+  <div class="modal-mask" id="uaModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title" id="uaTitle">新增 UA 规则</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="h-form compact">
+          <div class="h-row"><label><span class="form-required">*</span>UA 关键字</label><input class="form-input" id="uaKey" placeholder="不区分大小写，包含即命中"></div>
+          <div class="h-row"><label>命中处置</label><select class="form-select" id="uaAct"><option>拒绝访问（403）</option><option>限流（429）</option><option>仅记录</option></select></div>
+          <div class="h-row"><label>备注</label><input class="form-input" id="uaNote"></div>
+        </div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="uaOk">保存</div></div>
+    </div>
+  </div>
+
+  <!-- IP -->
+  <div class="modal-mask" id="ipModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title">新增白名单 IP</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="h-form compact">
+          <div class="h-row"><label><span class="form-required">*</span>IP / 网段</label><input class="form-input" id="ipVal" placeholder="如 10.20.0.0/16"></div>
+          <div class="h-row"><label>备注</label><input class="form-input" id="ipNote"></div>
+        </div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="ipOk">保存</div></div>
+    </div>
+  </div>
+
+  <!-- 请求详情 -->
+  <div class="modal-mask" id="reqModal">
+    <div class="modal-panel" style="width:min(900px,100%);">
+      <div class="modal-head"><div class="modal-title" id="reqTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <table class="table req-table">
+          <thead><tr><th>时间</th><th>请求地址</th><th>User-Agent</th><th>响应</th></tr></thead>
+          <tbody id="reqRows"></tbody>
+        </table>
+      </div>
+      <div class="modal-foot"><div class="btn primary" data-close>关闭</div></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var RULES = [
+      { name: '搜索结果页限流', scope: ['搜索结果页', '数据接口'], url: '/*/search\n/api/search/*', dim: 'IP', win: 60, max: 30, act: '弹验证码', dur: '', on: 1, today: 37, at: '2026-11-24 18:20' },
+      { name: '列表页高频访问', scope: ['列表页'], url: '/*/list/*', dim: 'IP + 路径', win: 60, max: 120, act: '限流（429）', dur: '10 分钟', on: 1, today: 12, at: '2026-11-20 10:05' },
+      { name: '数据接口防抓取', scope: ['数据接口'], url: '/api/cms/*', dim: 'IP', win: 10, max: 50, act: '封禁', dur: '1 小时', on: 1, today: 3, at: '2026-11-20 10:05' },
+      { name: '详情页批量下载', scope: ['详情页'], url: '', dim: 'IP', win: 300, max: 600, act: '仅记录', dur: '', on: 0, today: 0, at: '2026-11-12 16:44' }
+    ];
+    var UAS = [
+      ['python-requests', '拒绝访问（403）', 1, 184, '', '2026-11-01 00:00'],
+      ['Scrapy', '拒绝访问（403）', 1, 52, '', '2026-11-01 00:00'],
+      ['curl', '拒绝访问（403）', 1, 23, '', '2026-11-01 00:00'],
+      ['wget', '拒绝访问（403）', 1, 4, '', '2026-11-01 00:00'],
+      ['HeadlessChrome', '限流（429）', 1, 61, '自动化测试走 IP 白名单', '2026-11-15 11:30'],
+      ['PhantomJS', '拒绝访问（403）', 1, 0, '', '2026-11-01 00:00'],
+      ['Go-http-client', '仅记录', 0, 9, '观察中', '2026-11-18 09:10']
+    ];
+    var IPS = [['10.20.0.0/16', '内网办公', '赵磊'], ['203.0.113.24', '监控拨测', '赵磊'], ['198.51.100.7', '签证中心出口 IP', '孙悦']];
+    var BOTS = [['百度', 'Baiduspider', '*.baidu.com / *.baidu.jp', 1], ['Google', 'Googlebot', '*.googlebot.com / *.google.com', 1], ['Bing', 'bingbot', '*.search.msn.com', 1], ['360', '360Spider', '*.360.cn', 0]];
+    var MARKS = [
+      { ip: '185.220.101.43', at: '2026-11-25 10:18', rule: '搜索结果页限流', type: '频控', n: 412, st: '封禁中' },
+      { ip: '45.134.26.91', at: '2026-11-25 10:02', rule: 'UA：python-requests', type: 'UA', n: 1290, st: '永久封禁' },
+      { ip: '103.152.18.6', at: '2026-11-25 09:47', rule: '列表页高频访问', type: '频控', n: 168, st: '限流中' },
+      { ip: '91.240.118.30', at: '2026-11-25 08:55', rule: 'UA：HeadlessChrome', type: 'UA', n: 74, st: '限流中' },
+      { ip: '81.2.69.142', at: '2026-11-24 21:30', rule: '搜索结果页限流', type: '频控', n: 35, st: '已解封' },
+      { ip: '62.210.13.77', at: '2026-11-24 19:12', rule: '详情页批量下载', type: '频控', n: 640, st: '仅记录' }
+    ];
+    var ST = { '封禁中': 'err', '永久封禁': 'err', '限流中': 'warn', '已解封': 'muted', '仅记录': 'info' };
+
+    function renderRules() {
+      ruleRows.innerHTML = RULES.map(function (r, i) {
+        return '<tr><td><strong>' + r.name + '</strong></td><td>' + r.scope.map(function (s) { return '<span class="mini-tag purple">' + s + '</span>'; }).join(' ') +
+          (r.url ? '<div class="mono cell-muted" style="margin-top:4px;">' + r.url.split('\n').join('　') + '</div>' : '') + '</td>' +
+          '<td>' + r.dim + '</td><td>' + r.win + ' 秒</td><td>' + r.max + ' 次</td><td>' + r.act + (r.dur ? '<div class="cell-muted">' + r.dur + '</div>' : '') + '</td>' +
+          '<td><span class="switch' + (r.on ? ' on' : '') + '" data-manual data-rt="' + i + '"></span></td><td>' + r.today + '</td><td class="cell-muted">' + r.at + '</td>' +
+          '<td><div class="table-actions"><span class="text-link" data-re="' + i + '">编辑</span><span class="text-link danger" data-rd="' + i + '">删除</span></div></td></tr>';
+      }).join('');
+      UI.pager(rulePager, RULES.length);
+      mRule.innerHTML = '<option value="">全部触发规则</option>' + RULES.map(function (r) { return '<option>' + r.name + '</option>'; }).join('') + UAS.map(function (u) { return '<option>UA：' + u[0] + '</option>'; }).join('');
+    }
+    function renderUa() {
+      uaRows.innerHTML = UAS.map(function (u, i) {
+        return '<tr><td class="mono"><strong>' + UI.esc(u[0]) + '</strong></td><td>' + u[1] + '</td><td><span class="switch' + (u[2] ? ' on' : '') + '" data-manual data-ut="' + i + '"></span></td>' +
+          '<td>' + u[3] + '</td><td class="cell-muted">' + (u[4] || '—') + '</td><td class="cell-muted">' + u[5] + '</td>' +
+          '<td><div class="table-actions"><span class="text-link" data-ue="' + i + '">编辑</span><span class="text-link danger" data-ud="' + i + '">删除</span></div></td></tr>';
+      }).join('');
+      UI.pager(uaPager, UAS.length);
+    }
+    function renderWhite() {
+      ipRows.innerHTML = IPS.map(function (x, i) { return '<tr><td class="mono">' + UI.esc(x[0]) + '</td><td>' + UI.esc(x[1] || '—') + '</td><td>' + x[2] + '</td><td><span class="text-link danger" data-id="' + i + '">移除</span></td></tr>'; }).join('');
+      botBox.innerHTML = BOTS.map(function (b, i) {
+        return '<div class="kv-row"><div class="k">' + b[0] + ' <span class="mono cell-muted">' + b[1] + '</span><small>反向 DNS 校验：' + b[2] + '</small></div><span class="switch' + (b[3] ? ' on' : '') + '"></span></div>';
+      }).join('');
+    }
+    function renderMarks() {
+      var ip = mIp.value.trim(), r = mRule.value, t = mType.value, s = mState.value;
+      var list = MARKS.filter(function (m) {
+        var d = m.at.slice(0, 10);
+        return (!ip || m.ip.indexOf(ip) > -1) && (!r || m.rule === r) && (!t || m.type === t) && (!s || m.st === s) && (!mFrom.value || d >= mFrom.value) && (!mTo.value || d <= mTo.value);
+      });
+      UI.pager(markPager, list.length);
+      markRows.innerHTML = list.map(function (m) {
+        var i = MARKS.indexOf(m), ops = ['<span class="text-link" data-req="' + i + '">请求详情</span>'];
+        if (m.st !== '已解封' && m.st !== '仅记录') ops.push('<span class="text-link" data-unban="' + i + '">解封</span>');
+        if (!inWhite(m.ip)) ops.push('<span class="text-link" data-white="' + i + '">加入白名单</span>');
+        if (m.st !== '永久封禁') ops.push('<span class="text-link danger" data-perm="' + i + '">永久封禁</span>');
+        return '<tr><td class="mono"><strong>' + m.ip + '</strong></td><td class="cell-muted">' + m.at + '</td><td>' + m.rule + '</td>' +
+          '<td><span class="mini-tag ' + (m.type === 'UA' ? 'blue' : 'purple') + '">' + m.type + '</span></td><td>' + m.n + '</td>' +
+          '<td><span class="dot-status ' + ST[m.st] + '">' + m.st + '</span>' + (inWhite(m.ip) ? ' <span class="mini-tag green">白名单</span>' : '') + '</td><td><div class="table-actions">' + ops.join('') + '</div></td></tr>';
+      }).join('') || '<tr class="empty-row"><td colspan="7"><div class="empty-state"><strong>没有符合条件的记录</strong></div></td></tr>';
+      var n = MARKS.filter(function (m) { return m.st === '封禁中' || m.st === '限流中'; }).length;
+      markCount.textContent = n; markCount.style.display = n ? '' : 'none';
+    }
+
+    function inWhite(ip) { return IPS.some(function (x) { return x[0] === ip; }); }
+    function validIp(v) {
+      var m = v.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/);
+      return !!m && m.slice(1, 5).every(function (x) { return +x <= 255; }) && (m[5] === undefined || +m[5] <= 32);
+    }
+    function posInt(v) { return /^[1-9]\d*$/.test(String(v).trim()); }
+    document.addEventListener('switch', function (e) { if (!e.target.closest('.modal-mask')) UI.toast(e.detail.on ? '已开启，立即生效' : '已关闭，立即生效'); });
+    var editing = null;
+    function openRule(i) {
+      editing = i == null ? null : RULES[i];
+      var r = editing || { name: '', scope: [], url: '', dim: 'IP', win: 60, max: 60, act: '限流（429）', dur: '10 分钟', on: 1 };
+      rmTitle.textContent = editing ? '编辑策略' : '新增策略';
+      rmName.value = r.name; rmUrl.value = r.url; rmDim.value = r.dim; rmWin.value = r.win; rmMax.value = r.max; rmAct.value = r.act;
+      rmOn.classList.toggle('on', !!r.on);
+      var d = (r.dur || '').split(' '); rmDur.value = d[0] || ''; rmUnit.value = d[1] || '分钟';
+      rmScope.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', r.scope.indexOf(c.textContent) > -1); });
+      syncDur(); UI.open('ruleModal');
+    }
+    function syncDur() { rmDurWrap.style.display = /限流|^封禁/.test(rmAct.value) ? '' : 'none'; }
+    rmAct.onchange = syncDur;
+    addRule.onclick = function () { openRule(); };
+    rmOk.onclick = function () {
+      var scope = Array.prototype.filter.call(rmScope.querySelectorAll('.chip'), function (c) { return c.classList.contains('active'); }).map(function (c) { return c.textContent; });
+      if (!rmName.value.trim()) return UI.toast('请填写策略名称', 'warning');
+      if (!scope.length && !rmUrl.value.trim()) return UI.toast('请选择作用范围或填写 URL 规则', 'warning');
+      if (!posInt(rmWin.value) || !posInt(rmMax.value)) return UI.toast('时间窗口和频率阈值需为正整数', 'warning');
+      if (/限流|^封禁/.test(rmAct.value) && !posInt(rmDur.value)) return UI.toast('持续时长需为正整数', 'warning');
+      var data = { name: rmName.value.trim(), scope: scope, url: rmUrl.value.trim(), dim: rmDim.value, win: +rmWin.value, max: +rmMax.value, act: rmAct.value,
+        dur: /限流|^封禁/.test(rmAct.value) && rmDur.value ? rmDur.value + ' ' + rmUnit.value : '', on: rmOn.classList.contains('on') ? 1 : 0, today: editing ? editing.today : 0, at: '2026-11-25 10:30' };
+      if (editing) RULES[RULES.indexOf(editing)] = data; else RULES.unshift(data);
+      UI.close('ruleModal'); renderRules(); UI.toast('已保存');
+    };
+    ruleRows.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-rt],[data-re],[data-rd]'); if (!t) return;
+      if (t.hasAttribute('data-rt')) { var r = RULES[+t.getAttribute('data-rt')]; r.on = r.on ? 0 : 1; renderRules(); UI.toast(r.on ? '已启用' : '已停用'); }
+      if (t.hasAttribute('data-re')) openRule(+t.getAttribute('data-re'));
+      if (t.hasAttribute('data-rd')) {
+        var d = RULES[+t.getAttribute('data-rd')];
+        UI.confirm('删除策略', '确认删除「' + UI.esc(d.name) + '」？删除后立即停止该策略的频控。', function () { RULES.splice(RULES.indexOf(d), 1); renderRules(); UI.toast('已删除'); }, { danger: true, ok: '确认删除' });
+      }
+    });
+    var uaEdit = null;
+    function openUa(u) {
+      uaEdit = u || null; uaTitle.textContent = u ? '编辑 UA 规则' : '新增 UA 规则';
+      uaKey.value = u ? u[0] : ''; uaAct.value = u ? u[1] : '拒绝访问（403）'; uaNote.value = u ? u[4] : '';
+      UI.open('uaModal');
+    }
+    addUa.onclick = function () { openUa(); };
+    uaOk.onclick = function () {
+      var k = uaKey.value.trim();
+      if (!k) return UI.toast('请填写 UA 关键字', 'warning');
+      if (UAS.some(function (u) { return u !== uaEdit && u[0].toLowerCase() === k.toLowerCase(); })) return UI.toast('「' + k + '」已存在', 'warning');
+      if (uaEdit) { uaEdit[0] = k; uaEdit[1] = uaAct.value; uaEdit[4] = uaNote.value.trim(); uaEdit[5] = '2026-11-25 10:30'; }
+      else UAS.unshift([k, uaAct.value, 1, 0, uaNote.value.trim(), '2026-11-25 10:30']);
+      UI.close('uaModal'); renderUa(); UI.toast('已保存');
+    };
+    uaRows.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-ut],[data-ud],[data-ue]'); if (!t) return;
+      if (t.hasAttribute('data-ut')) { var u = UAS[+t.getAttribute('data-ut')]; u[2] = u[2] ? 0 : 1; renderUa(); UI.toast(u[2] ? '已启用' : '已停用'); }
+      if (t.hasAttribute('data-ue')) openUa(UAS[+t.getAttribute('data-ue')]);
+      if (t.hasAttribute('data-ud')) {
+        var d = UAS[+t.getAttribute('data-ud')];
+        UI.confirm('删除 UA 规则', '确认删除「' + UI.esc(d[0]) + '」？删除后该 UA 不再拦截。', function () { UAS.splice(UAS.indexOf(d), 1); renderUa(); UI.toast('已删除'); }, { danger: true, ok: '确认删除' });
+      }
+    });
+    addIp.onclick = function () { ipVal.value = ''; ipNote.value = ''; UI.open('ipModal'); };
+    ipOk.onclick = function () {
+      if (!validIp(ipVal.value.trim())) return UI.toast('IP 或网段格式不正确', 'warning');
+      if (inWhite(ipVal.value.trim())) return UI.toast('该 IP 已在白名单中', 'warning');
+      IPS.unshift([ipVal.value.trim(), ipNote.value.trim(), '超级管理员']); UI.close('ipModal'); renderWhite(); UI.toast('已添加');
+    };
+    ipRows.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-id]'); if (!t) return;
+      var d = IPS[+t.getAttribute('data-id')];
+      UI.confirm('移除白名单', '确认移除 <span class="mono">' + UI.esc(d[0]) + '</span>？移除后该来源的请求将重新受频控策略约束。', function () {
+        IPS.splice(IPS.indexOf(d), 1); renderWhite(); renderMarks(); UI.toast('已移除');
+      }, { danger: true, ok: '确认移除' });
+    });
+
+    markRows.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-req],[data-unban],[data-white],[data-perm]'); if (!t) return;
+      var key = ['data-req', 'data-unban', 'data-white', 'data-perm'].filter(function (k) { return t.hasAttribute(k); })[0];
+      var m = MARKS[+t.getAttribute(key)];
+      if (key === 'data-req') {
+        reqTitle.textContent = m.ip + ' 最近请求';
+        var ua = m.type === 'UA' ? m.rule.replace('UA：', '') + '/2.31.0' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0';
+        var PATH = { '搜索结果页限流': '/LON4_ZH/search?q=', '列表页高频访问': '/LON4_ZH/list/visa/?page=', '详情页批量下载': '/LON4_ZH/visa/notice/' };
+        var base = PATH[m.rule] || (m.type === 'UA' ? '/api/cms/articles?page=' : '/LON4_ZH/search?q=');
+        reqRows.innerHTML = [0, 1, 2, 3, 4, 5].map(function (k) {
+          var code = k < 2 ? (m.st === '限流中' ? 429 : 403) : 200;
+          return '<tr><td class="cell-muted">' + m.at.slice(0, 14) + String(18 - k * 2).padStart(2, '0') + ':' + String(40 - k * 6).padStart(2, '0') + '</td><td class="mono">' + base + (/q=$/.test(base) ? ['签证', '探亲', '材料', '学生', '工作', '旅游'][k] : /notice\/$/.test(base) ? (1080 + k) + '.html' : k + 3) + '</td><td class="mono" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + ua + '</td><td><span class="status-pill ' + (code === 200 ? 'ok' : 'err') + '">' + code + '</span></td></tr>';
+        }).join('');
+        return UI.open('reqModal');
+      }
+      if (key === 'data-unban') { m.st = '已解封'; UI.toast('已解封 ' + m.ip); }
+      if (key === 'data-white') {
+        IPS.unshift([m.ip, '由防刷标记加入', '超级管理员']);
+        if (/封禁|限流/.test(m.st)) m.st = '已解封';
+        renderWhite(); UI.toast(m.ip + ' 已加入白名单');
+      }
+      if (key === 'data-perm') return UI.confirm('永久封禁', '确认永久封禁 <span class="mono">' + m.ip + '</span>？该 IP 将无法访问全部站点，需手动解封。' +
+        '<div class="h-form compact" style="margin-top:12px;"><div class="h-row"><label><span class="form-required">*</span>封禁原因</label><input class="form-input" id="banWhy" placeholder="例如：持续抓取数据接口"></div></div>', function (body) {
+          var why = body.querySelector('#banWhy');
+          if (!why.value.trim()) { why.classList.add('field-error'); UI.toast('请填写封禁原因', 'warning'); return false; }
+          m.st = '永久封禁'; m.why = why.value.trim(); renderMarks(); UI.toast('已永久封禁 ' + m.ip, 'warning');
+        }, { danger: true, ok: '确认封禁' });
+      renderMarks();
+    });
+    mQuery.onclick = renderMarks;
+    mIp.addEventListener('keydown', function (e) { if (e.key === 'Enter') renderMarks(); });
+    [mRule, mType, mState, mFrom, mTo].forEach(function (el) { el.addEventListener('change', renderMarks); });
+    mReset.onclick = function () { mIp.value = ''; mRule.value = ''; mType.value = ''; mState.value = ''; mFrom.value = '2026-11-24'; mTo.value = '2026-11-25'; renderMarks(); };
+    renderRules(); renderUa(); renderWhite(); renderMarks();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

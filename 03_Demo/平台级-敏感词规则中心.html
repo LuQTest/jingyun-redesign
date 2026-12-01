@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>平台级 - 敏感词规则中心 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .sensitive-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  </style>
+</head>
+<body data-page-key="sensitive-words" class="page-bg">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+        <a class="menu-item" href="原型首页.html">原型首页</a>
+        <div class="menu-group">内容管理</div>
+        <a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+        <a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+        <a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+        <a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+        <div class="menu-group">搜索管理</div>
+        <a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+        <a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+        <a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+        <a class="menu-item" data-nav-key="sensitive-words" href="平台级-敏感词规则中心.html">平台级-敏感词规则中心</a>
+        <a class="menu-item" data-nav-key="sensitive-logs" href="平台级-内容敏感词命中日志.html">平台级-内容敏感词命中日志</a>
+        <a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+        <a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+        <a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+        <a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+        <a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+        <div class="menu-group">前台页面</div>
+        <a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 内容安全 / 平台级-敏感词规则中心</div>
+
+        <section class="summary-grid">
+          <div class="metric-card">
+            <div class="metric-label">规则总数</div>
+            <div class="metric-value" id="statTotal">8</div>
+            <div class="metric-meta">含启用与停用</div>
+          </div>
+          <div class="metric-card warn">
+            <div class="metric-label">启用规则数</div>
+            <div class="metric-value" id="statEnabled">6</div>
+            <div class="metric-meta">当前生效中</div>
+          </div>
+          <div class="metric-card info">
+            <div class="metric-label">搜索场景今日命中数</div>
+            <div class="metric-value" id="statSearchHits">71</div>
+            <div class="metric-meta">较昨日 -5</div>
+          </div>
+          <div class="metric-card err">
+            <div class="metric-label">内容场景今日命中数</div>
+            <div class="metric-value" id="statContentHits">97</div>
+            <div class="metric-meta">较昨日 +12</div>
+          </div>
+        </section>
+
+        <div class="sensitive-shell">
+          <div class="card-shell">
+            <div class="card-body">
+              <div class="filter-toolbar">
+                <div class="filter-row">
+                  <select class="filter-select" id="filterStatus">
+                    <option value="">状态</option>
+                    <option value="启用">启用</option>
+                    <option value="停用">停用</option>
+                  </select>
+                  <select class="filter-select" id="filterRisk">
+                    <option value="">风险等级</option>
+                    <option value="高风险">高风险</option>
+                    <option value="中风险">中风险</option>
+                    <option value="低风险">低风险</option>
+                  </select>
+                  <select class="filter-select" id="filterSearchStrategy">
+                    <option value="">搜索策略</option>
+                    <option value="不生效">不生效</option>
+                    <option value="拦截并提示">拦截并提示</option>
+                    <option value="自动替换">自动替换</option>
+                    <option value="仅记录">仅记录</option>
+                  </select>
+                  <select class="filter-select" id="filterContentStrategy">
+                    <option value="">内容策略</option>
+                    <option value="不生效">不生效</option>
+                    <option value="拦截并阻断">拦截并阻断</option>
+                    <option value="建议替换">建议替换</option>
+                    <option value="自动替换">自动替换</option>
+                    <option value="仅记录">仅记录</option>
+                  </select>
+                  <div class="filter-chips" id="filterContentFields">
+                    <span class="filter-chip active" data-field="文章标题">文章标题</span>
+                    <span class="filter-chip active" data-field="文章概要">文章概要</span>
+                    <span class="filter-chip active" data-field="文章正文">文章正文</span>
+                  </div>
+                  <select class="filter-select filter-date-type" id="filterDateType">
+                    <option value="createdAt">创建时间</option>
+                    <option value="updatedAt" selected>更新时间</option>
+                  </select>
+                  <input class="filter-select filter-date" id="filterDateStart" type="date" value="2026-05-01">
+                  <span class="filter-sep">至</span>
+                  <input class="filter-select filter-date" id="filterDateEnd" type="date" value="2026-05-15">
+                  <div class="btn primary" id="queryBtn">查询</div>
+                  <div class="btn ghost" id="resetBtn">重置</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-shell">
+            <div class="panel-toolbar">
+              <div class="toolbar">
+                <div class="btn primary" id="addRuleBtn">新增敏感词</div>
+                <div class="btn ghost" id="importBtn">批量导入</div>
+                <div class="btn ghost" id="batchEnableBtn">批量启用</div>
+                <div class="btn ghost" id="batchDisableBtn">批量停用</div>
+                <div class="btn ghost" id="batchDeleteBtn">批量删除</div>
+              </div>
+            </div>
+            <div class="batch-bar hidden" id="batchBar">
+              <span>已选择 <span class="batch-count" id="batchCount">0</span> 项</span>
+            </div>
+            <div class="card-body">
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th style="width:36px;"><input class="select-all" type="checkbox" id="selectAll"></th>
+                      <th>敏感词</th>
+                      <th>风险等级</th>
+                      <th>搜索策略</th>
+                      <th>搜索替换词</th>
+                      <th>内容策略</th>
+                      <th>内容适用字段</th>
+                      <th>内容替换词</th>
+                      <th>状态</th>
+                      <th>搜索命中</th>
+                      <th>内容命中</th>
+                      <th>更新时间</th>
+                      <th>备注</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="pagination-bar">
+              <div class="pagination-info" id="paginationInfo">共 0 条，第 1 / 1 页</div>
+              <div class="pagination-actions">
+                <div class="pagination-size">
+                  <span>每页</span>
+                  <select id="pageSizeSelect">
+                    <option value="10">10 条</option>
+                    <option value="20" selected>20 条</option>
+                    <option value="50">50 条</option>
+                    <option value="100">100 条</option>
+                  </select>
+                </div>
+                <button class="page-btn" id="prevBtn" disabled>上一页</button>
+                <div id="pageNumbers" class="pagination-actions"></div>
+                <button class="page-btn" id="nextBtn">下一页</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="ruleModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitleText">新增敏感词</div>
+        <span class="text-link" onclick="closeRuleModal()">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div class="modal-form">
+          <div class="modal-section">
+            <div class="section-label">基础信息</div>
+            <div class="modal-field">
+              <div class="form-label">敏感词 <span class="form-required">*</span></div>
+              <input class="form-input" id="formWord">
+              <div class="form-error-text" id="formWordError">请输入敏感词</div>
+            </div>
+            <div class="two-line">
+              <div class="modal-field">
+                <div class="form-label">风险等级 <span class="form-required">*</span></div>
+                <select class="form-select" id="formRisk">
+                  <option value="高风险">高风险</option>
+                  <option value="中风险">中风险</option>
+                  <option value="低风险">低风险</option>
+                </select>
+              </div>
+              <div class="modal-field">
+                <div class="form-label">状态 <span class="form-required">*</span></div>
+                <select class="form-select" id="formStatus">
+                  <option value="启用">启用</option>
+                  <option value="停用">停用</option>
+                </select>
+              </div>
+            </div>
+            <div class="modal-field">
+              <div class="form-label">备注</div>
+              <input class="form-input" id="formNote" placeholder="选填，记录规则适用说明">
+            </div>
+          </div>
+
+          <div class="modal-section search-section">
+            <div class="section-label"><span class="section-badge search">前台</span> 搜索管控</div>
+            <div class="modal-field">
+              <div class="form-label">搜索命中策略 <span class="form-required">*</span></div>
+              <select class="form-select" id="formSearchStrategy">
+                <option value="不生效">不生效</option>
+                <option value="拦截并提示">拦截并提示</option>
+                <option value="自动替换">自动替换</option>
+                <option value="仅记录">仅记录</option>
+              </select>
+              <div class="form-hint">搜索侧不支持"建议替换"</div>
+            </div>
+            <div class="modal-field form-field-hidden" id="formSearchReplaceField">
+              <div class="form-label">搜索替换词</div>
+              <input class="form-input" id="formSearchReplace" placeholder="选填，仅自动替换时生效，为空则使用平台统一替代词">
+              <div class="form-hint">仅自动替换时显示，为空则使用平台统一替代词</div>
+            </div>
+          </div>
+
+          <div class="modal-section content-section">
+            <div class="section-label"><span class="section-badge content">后台</span> 内容管控</div>
+
+            <div class="modal-field" id="formContentStrategyField">
+              <div class="form-label">内容命中策略 <span class="form-required">*</span></div>
+              <select class="form-select" id="formContentStrategy">
+                <option value="不适用">不适用</option>
+                <option value="拦截并阻断">拦截并阻断</option>
+                <option value="建议替换">建议替换</option>
+                <option value="自动替换">自动替换</option>
+                <option value="仅记录">仅记录</option>
+              </select>
+              <div class="form-hint">内容侧不支持"拦截并提示"</div>
+            </div>
+
+            <div class="modal-field form-field-hidden" id="formContentFieldsWrapper">
+              <div class="form-label">适用内容字段 <span class="form-required">*</span></div>
+              <div class="checkbox-group" id="formContentFields" style="display: flex; gap: 20px; padding: 10px 0;">
+                <label><input type="checkbox" name="field" value="文章标题" checked> 文章标题</label>
+                <label><input type="checkbox" name="field" value="文章概要" checked> 文章概要</label>
+                <label><input type="checkbox" name="field" value="文章正文" checked> 文章正文</label>
+              </div>
+              <div class="form-hint">至少勾选 1 项适用内容字段</div>
+              <div class="form-error-text" id="formContentFieldError">请至少选择一个适用内容字段</div>
+            </div>
+
+            <div class="modal-field form-field-hidden" id="formContentReplaceField">
+              <div class="form-label">内容替换词 <span class="form-required" id="contentReplaceRequiredMark">*</span></div>
+              <input class="form-input" id="formContentReplace" placeholder="建议替换时必填；自动替换时选填，为空则替换为 ***">
+              <div class="form-hint" id="contentReplaceHint">当命中策略为"建议替换"时必填；"自动替换"时选填</div>
+              <div class="form-error-text" id="formContentReplaceError">当前内容策略下替换词为必填</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-error-text" id="formGlobalError" style="text-align:center;padding:8px;background:#fff1f0;border-radius:8px;display:none;"></div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" onclick="closeRuleModal()">取消</div>
+        <div class="btn primary" onclick="saveRule()">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="deleteModal">
+    <div class="modal-panel small">
+      <div class="modal-head">
+        <div class="modal-title">删除确认</div>
+        <span class="text-link" onclick="closeDeleteModal()">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div class="modal-confirm-text">确认删除该敏感词规则吗？删除后该规则将不再参与搜索与内容检测。</div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" onclick="closeDeleteModal()">取消</div>
+        <div class="btn danger" onclick="confirmDelete()">确认删除</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    (function () {
+      var rules = [
+        { id: 'R1', word: '非法词示例1', risk: '高风险', searchStrategy: '拦截并提示', searchReplace: '', contentStrategy: '不生效', contentFields: [], contentReplace: '', status: '启用', searchHits: 12, contentHits: 0, updatedAt: '2026-05-14', remark: '仅搜索侧拦截' },
+        { id: 'R2', word: '非法词示例2', risk: '中风险', searchStrategy: '不生效', searchReplace: '', contentStrategy: '建议替换', contentFields: ['文章概要', '文章正文'], contentReplace: '合规词示例2', status: '启用', searchHits: 0, contentHits: 45, updatedAt: '2026-05-13', remark: '仅内容侧替换建议' },
+        { id: 'R3', word: '导流词示例', risk: '低风险', searchStrategy: '自动替换', searchReplace: '品牌通用词', contentStrategy: '不生效', contentFields: [], contentReplace: '', status: '启用', searchHits: 34, contentHits: 0, updatedAt: '2026-05-10', remark: '搜索自动替换' },
+        { id: 'R4', word: '违禁词示例', risk: '高风险', searchStrategy: '仅记录', searchReplace: '', contentStrategy: '仅记录', contentFields: ['文章标题', '文章正文'], contentReplace: '', status: '停用', searchHits: 0, contentHits: 0, updatedAt: '2026-05-08', remark: '观察中暂不处理' },
+        { id: 'R5', word: '广告词示例', risk: '中风险', searchStrategy: '不生效', searchReplace: '', contentStrategy: '自动替换', contentFields: ['文章概要'], contentReplace: '推荐词', status: '启用', searchHits: 0, contentHits: 18, updatedAt: '2026-05-06', remark: '内容概要自动替换' },
+        { id: 'R6', word: '敏感营销词', risk: '高风险', searchStrategy: '拦截并提示', searchReplace: '', contentStrategy: '拦截并阻断', contentFields: ['文章标题', '文章概要', '文章正文'], contentReplace: '', status: '启用', searchHits: 8, contentHits: 22, updatedAt: '2026-05-05', remark: '双侧拦截' },
+        { id: 'R7', word: '夸大宣传词', risk: '中风险', searchStrategy: '自动替换', searchReplace: '客观描述词', contentStrategy: '自动替换', contentFields: ['文章标题', '文章正文'], contentReplace: '客观描述词', status: '启用', searchHits: 2, contentHits: 9, updatedAt: '2026-05-03', remark: '双侧自动替换' },
+        { id: 'R8', word: '垃圾广告词', risk: '低风险', searchStrategy: '不生效', searchReplace: '', contentStrategy: '不生效', contentFields: [], contentReplace: '', status: '停用', searchHits: 15, contentHits: 0, updatedAt: '2026-04-28', remark: '历史规则暂不启用' }
+      ];
+
+      var state = {
+        page: 1,
+        pageSize: 20,
+        filters: {
+          status: '',
+          risk: '',
+          searchStrategy: '',
+          contentStrategy: '',
+          contentFields: ['文章标题', '文章概要', '文章正文'],
+          dateType: 'updatedAt',
+          dateStart: '2026-05-01',
+          dateEnd: '2026-05-15'
+        },
+        editingId: null,
+        deletingId: null
+      };
+
+      var toastTimer = null;
+
+      function showToast(msg, type) {
+        if (!type) type = '';
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast ' + type;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+      }
+
+      function riskClass(risk) { return risk === '高风险' ? 'err' : risk === '中风险' ? 'warn' : 'info'; }
+      function statusClass(status) { return status === '启用' ? 'ok' : 'warn'; }
+      function strategyClass(strategy) { return strategy === '拦截并提示' || strategy === '拦截并阻断' ? 'err' : strategy === '建议替换' || strategy === '自动替换' ? 'info' : strategy === '仅记录' ? 'warn' : 'muted'; }
+
+      function nowText() {
+        var d = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      }
+
+      function filteredRules() {
+        var f = state.filters;
+        return rules.filter(function (r) {
+          if (f.status && r.status !== f.status) return false;
+          if (f.risk && r.risk !== f.risk) return false;
+          if (f.searchStrategy && r.searchStrategy !== f.searchStrategy) return false;
+          if (f.contentStrategy) {
+            var cs = r.contentStrategy || '不生效';
+            if (cs !== f.contentStrategy) return false;
+          }
+          if (f.contentFields && f.contentFields.length) {
+            var matched = r.contentFields.some(function (cf) { return f.contentFields.indexOf(cf) > -1; });
+            if (r.contentFields.length && !matched) return false;
+          }
+          var dateField = f.dateType === 'updatedAt' ? r.updatedAt : r.createdAt;
+          if (!dateField) dateField = r.updatedAt;
+          if (f.dateStart && dateField < f.dateStart) return false;
+          if (f.dateEnd && dateField > f.dateEnd) return false;
+          return true;
+        });
+      }
+
+      function pagedData() {
+        var list = filteredRules();
+        var total = list.length;
+        var totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+        if (state.page > totalPages) state.page = totalPages;
+        var start = (state.page - 1) * state.pageSize;
+        return { total: total, totalPages: totalPages, page: state.page, list: list.slice(start, start + state.pageSize) };
+      }
+
+      function syncStats() {
+        var total = rules.length;
+        var enabled = rules.filter(function (r) { return r.status === '启用'; }).length;
+        var searchHits = rules.reduce(function (s, r) { return s + r.searchHits; }, 0);
+        var contentHits = rules.reduce(function (s, r) { return s + r.contentHits; }, 0);
+        document.getElementById('statTotal').textContent = String(total);
+        document.getElementById('statEnabled').textContent = String(enabled);
+        document.getElementById('statSearchHits').textContent = String(searchHits);
+        document.getElementById('statContentHits').textContent = String(contentHits);
+      }
+
+      function renderTable() {
+        var pageData = pagedData();
+        var list = pageData.list;
+        var body = document.getElementById('tableBody');
+        body.innerHTML = '';
+        if (!list.length) {
+          body.innerHTML = '<tr class="empty-row"><td colspan="14"><div class="empty-state"><strong>暂无符合条件的敏感词规则</strong><span>请调整筛选条件后重试，或新增敏感词规则。</span></div></td></tr>';
+          document.getElementById('paginationInfo').textContent = '共 ' + pageData.total + ' 条，第 ' + pageData.page + ' / ' + pageData.totalPages + ' 页';
+          renderPagination(pageData.totalPages);
+          syncSelectAll();
+          return;
+        }
+        list.forEach(function (r) {
+          var tr = document.createElement('tr');
+          var searchReplaceText = r.searchStrategy === '自动替换' ? (r.searchReplace || '***') : '—';
+          var contentReplaceText = (r.contentStrategy === '建议替换' || r.contentStrategy === '自动替换') ? (r.contentReplace || '***') : '—';
+          var contentFieldsHtml = r.contentFields.length ? r.contentFields.map(function (s) { return '<span class="scenario-tag">' + s + '</span>'; }).join('') : '<span class="status-pill muted" style="font-size:11px;">不适用</span>';
+          var toggleText = r.status === '启用' ? '停用' : '启用';
+          tr.innerHTML =
+            '<td><input type="checkbox" class="row-checkbox" data-id="' + r.id + '"></td>' +
+            '<td>' + r.word + '</td>' +
+            '<td><span class="status-pill ' + riskClass(r.risk) + '">' + r.risk + '</span></td>' +
+            '<td><span class="status-pill ' + strategyClass(r.searchStrategy) + '">' + r.searchStrategy + '</span></td>' +
+            '<td>' + searchReplaceText + '</td>' +
+            '<td><span class="status-pill ' + strategyClass(r.contentStrategy) + '">' + r.contentStrategy + '</span></td>' +
+            '<td>' + contentFieldsHtml + '</td>' +
+            '<td>' + contentReplaceText + '</td>' +
+            '<td><span class="status-pill ' + statusClass(r.status) + '">' + r.status + '</span></td>' +
+            '<td>' + r.searchHits + '</td>' +
+            '<td>' + r.contentHits + '</td>' +
+            '<td>' + r.updatedAt + '</td>' +
+            '<td>' + r.remark + '</td>' +
+            '<td><div class="table-actions">' +
+              '<span class="text-link" data-action="edit" data-id="' + r.id + '">编辑</span>' +
+              '<span class="text-link" data-action="toggle" data-id="' + r.id + '">' + toggleText + '</span>' +
+              '<span class="text-link danger" data-action="delete" data-id="' + r.id + '">删除</span>' +
+              '<a href="搜索管理-搜索日志.html" class="text-link">搜索日志</a>' +
+              '<a href="平台级-内容敏感词命中日志.html" class="text-link">内容日志</a>' +
+            '</div></td>';
+          body.appendChild(tr);
+        });
+        document.getElementById('paginationInfo').textContent = '共 ' + pageData.total + ' 条，第 ' + pageData.page + ' / ' + pageData.totalPages + ' 页';
+        renderPagination(pageData.totalPages);
+        syncSelectAll();
+      }
+
+      function renderPagination(totalPages) {
+        var container = document.getElementById('pageNumbers');
+        container.innerHTML = '';
+        for (var i = 1; i <= totalPages; i += 1) {
+          var btn = document.createElement('button');
+          btn.className = 'page-btn' + (i === state.page ? ' active' : '');
+          btn.textContent = String(i);
+          btn.setAttribute('data-page', String(i));
+          container.appendChild(btn);
+        }
+        document.getElementById('prevBtn').disabled = state.page <= 1;
+        document.getElementById('nextBtn').disabled = state.page >= totalPages;
+      }
+
+      function syncSelectAll() {
+        var master = document.getElementById('selectAll');
+        var checkboxes = Array.prototype.slice.call(document.querySelectorAll('.row-checkbox'));
+        if (!checkboxes.length) { master.checked = false; master.indeterminate = false; updateBatchBar(); return; }
+        var checkedCount = checkboxes.filter(function (c) { return c.checked; }).length;
+        master.checked = checkedCount === checkboxes.length;
+        master.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+        updateBatchBar();
+      }
+
+      function updateBatchBar() {
+        var checked = document.querySelectorAll('.row-checkbox:checked').length;
+        var bar = document.getElementById('batchBar');
+        document.getElementById('batchCount').textContent = String(checked);
+        bar.classList.toggle('hidden', checked === 0);
+      }
+
+      function readFilters() {
+        state.filters.status = document.getElementById('filterStatus').value;
+        state.filters.risk = document.getElementById('filterRisk').value;
+        state.filters.searchStrategy = document.getElementById('filterSearchStrategy').value;
+        state.filters.contentStrategy = document.getElementById('filterContentStrategy').value;
+        state.filters.dateType = document.getElementById('filterDateType').value;
+        state.filters.dateStart = document.getElementById('filterDateStart').value;
+        state.filters.dateEnd = document.getElementById('filterDateEnd').value;
+        state.filters.contentFields = [];
+        document.querySelectorAll('#filterContentFields .filter-chip.active').forEach(function (chip) {
+          state.filters.contentFields.push(chip.getAttribute('data-field'));
+        });
+      }
+
+      function resetFilters() {
+        document.getElementById('filterStatus').value = '';
+        document.getElementById('filterRisk').value = '';
+        document.getElementById('filterSearchStrategy').value = '';
+        document.getElementById('filterContentStrategy').value = '';
+        document.getElementById('filterDateType').value = 'updatedAt';
+        document.getElementById('filterDateStart').value = '2026-05-01';
+        document.getElementById('filterDateEnd').value = '2026-05-15';
+        document.querySelectorAll('#filterContentFields .filter-chip').forEach(function (chip) {
+          chip.classList.add('active');
+        });
+      }
+
+      function syncSearchReplaceField() {
+        var strategy = document.getElementById('formSearchStrategy').value;
+        var field = document.getElementById('formSearchReplaceField');
+        field.classList.toggle('form-field-hidden', strategy !== '自动替换');
+        if (strategy !== '自动替换') document.getElementById('formSearchReplace').value = '';
+      }
+
+      function syncContentStrategy() {
+        var strategy = document.getElementById('formContentStrategy').value;
+        var fieldsWrapper = document.getElementById('formContentFieldsWrapper');
+        var replaceField = document.getElementById('formContentReplaceField');
+
+        if (strategy === '不适用') {
+          fieldsWrapper.classList.add('form-field-hidden');
+          replaceField.classList.add('form-field-hidden');
+          document.getElementById('formContentReplace').value = '';
+        } else {
+          fieldsWrapper.classList.remove('form-field-hidden');
+
+          if (strategy === '建议替换') {
+            replaceField.classList.remove('form-field-hidden');
+            document.getElementById('contentReplaceRequiredMark').style.display = 'inline';
+            document.getElementById('contentReplaceHint').textContent = '当命中策略为"建议替换"时必填；"自动替换"时选填';
+          } else if (strategy === '自动替换') {
+            replaceField.classList.remove('form-field-hidden');
+            document.getElementById('contentReplaceRequiredMark').style.display = 'none';
+            document.getElementById('contentReplaceHint').textContent = '当命中策略为"自动替换"时选填，为空则替换为 ***';
+          } else {
+            replaceField.classList.add('form-field-hidden');
+            document.getElementById('formContentReplace').value = '';
+          }
+        }
+      }
+
+      function openRuleModal(mode, item) {
+        if (mode === 'add') {
+          state.editingId = null;
+          document.getElementById('modalTitleText').textContent = '新增敏感词';
+          document.getElementById('formWord').value = '';
+          document.getElementById('formRisk').value = '高风险';
+          document.getElementById('formStatus').value = '启用';
+          document.getElementById('formNote').value = '';
+          document.getElementById('formSearchStrategy').value = '不生效';
+          document.getElementById('formSearchReplace').value = '';
+          document.querySelectorAll('#formContentFields input[type="checkbox"]').forEach(function (c) { c.checked = true; });
+          document.getElementById('formContentStrategy').value = '不适用';
+          document.getElementById('formContentReplace').value = '';
+        } else if (item) {
+          state.editingId = item.id;
+          document.getElementById('modalTitleText').textContent = '编辑敏感词';
+          document.getElementById('formWord').value = item.word;
+          document.getElementById('formRisk').value = item.risk;
+          document.getElementById('formStatus').value = item.status;
+          document.getElementById('formNote').value = item.remark;
+          document.getElementById('formSearchStrategy').value = item.searchStrategy;
+          document.getElementById('formSearchReplace').value = item.searchReplace || '';
+          document.querySelectorAll('#formContentFields input[type="checkbox"]').forEach(function (c) {
+            c.checked = item.contentFields.indexOf(c.value) > -1;
+          });
+          document.getElementById('formContentStrategy').value = (item.contentStrategy === '不生效' || !item.contentStrategy ? '不适用' : item.contentStrategy);
+          document.getElementById('formContentReplace').value = item.contentReplace || '';
+        }
+        clearErrors();
+        syncSearchReplaceField();
+        syncContentStrategy();
+        document.getElementById('ruleModal').classList.add('show');
+      }
+
+      function closeRuleModal() { document.getElementById('ruleModal').classList.remove('show'); }
+
+      function clearErrors() {
+        document.querySelectorAll('.form-error-text').forEach(function (el) { el.classList.remove('show'); });
+        document.querySelectorAll('.form-input.has-error, .form-select.has-error').forEach(function (el) { el.classList.remove('has-error'); });
+        document.getElementById('formGlobalError').style.display = 'none';
+      }
+
+      function validateForm() {
+        clearErrors();
+        var valid = true;
+        var firstErrorEl = null;
+
+        var word = document.getElementById('formWord').value.trim();
+        if (!word) { document.getElementById('formWord').classList.add('has-error'); document.getElementById('formWordError').classList.add('show'); valid = false; if (!firstErrorEl) firstErrorEl = document.getElementById('formWord'); }
+
+        var contentStrategy = document.getElementById('formContentStrategy').value;
+        if (contentStrategy !== '不适用') {
+          var contentFields = document.querySelectorAll('#formContentFields input[type="checkbox"]:checked');
+          if (contentFields.length === 0) {
+            document.getElementById('formContentFieldError').classList.add('show');
+            valid = false;
+            if (!firstErrorEl) firstErrorEl = document.getElementById('formContentFieldsWrapper');
+          }
+
+          if (contentStrategy === '建议替换') {
+            var replace = document.getElementById('formContentReplace').value.trim();
+            if (!replace) {
+              document.getElementById('formContentReplace').classList.add('has-error');
+              document.getElementById('formContentReplaceError').classList.add('show');
+              valid = false;
+              if (!firstErrorEl) firstErrorEl = document.getElementById('formContentReplace');
+            }
+          }
+        }
+
+        var searchStrategy = document.getElementById('formSearchStrategy').value;
+        if (searchStrategy === '不生效' && contentStrategy === '不适用') {
+          var globalErr = document.getElementById('formGlobalError');
+          globalErr.textContent = '请至少配置一种管控场景（前台搜索管控 或 后台内容管控）';
+          globalErr.style.display = 'block';
+          valid = false;
+          if (!firstErrorEl) firstErrorEl = globalErr;
+        }
+
+        return valid;
+      }
+
+      function saveRule() {
+        if (!validateForm()) return;
+        var word = document.getElementById('formWord').value.trim();
+        var risk = document.getElementById('formRisk').value;
+        var status = document.getElementById('formStatus').value;
+        var note = document.getElementById('formNote').value.trim();
+        var searchStrategy = document.getElementById('formSearchStrategy').value;
+        var searchReplace = document.getElementById('formSearchReplace').value.trim();
+        if (searchStrategy === '自动替换' && !searchReplace) searchReplace = '***';
+
+        var contentStrategyForm = document.getElementById('formContentStrategy').value;
+        var contentFields = [];
+        var contentStrategy = '不生效';
+        var contentReplace = '';
+
+        if (contentStrategyForm !== '不适用') {
+          document.querySelectorAll('#formContentFields input[type="checkbox"]:checked').forEach(function (chip) {
+            contentFields.push(chip.value);
+          });
+          contentStrategy = contentStrategyForm;
+          contentReplace = document.getElementById('formContentReplace').value.trim();
+          if (contentStrategy === '自动替换' && !contentReplace) contentReplace = '***';
+        }
+        var now = nowText();
+        if (state.editingId) {
+          var item = rules.find(function (r) { return r.id === state.editingId; });
+          if (item) {
+            item.word = word; item.risk = risk; item.status = status; item.remark = note;
+            item.searchStrategy = searchStrategy; item.searchReplace = searchReplace;
+            item.contentFields = contentFields; item.contentStrategy = contentStrategy; item.contentReplace = contentReplace;
+            item.updatedAt = now;
+          }
+          showToast('保存成功');
+        } else {
+          var newId = 'R' + String(rules.length + 1);
+          rules.push({
+            id: newId, word: word, risk: risk, searchStrategy: searchStrategy, searchReplace: searchReplace,
+            contentStrategy: contentStrategy, contentFields: contentFields, contentReplace: contentReplace,
+            status: status, searchHits: 0, contentHits: 0, updatedAt: now, remark: note
+          });
+          showToast('新增成功');
+        }
+        closeRuleModal();
+        syncStats();
+        renderTable();
+      }
+
+      function openDeleteModal(id) {
+        state.deletingId = id;
+        document.getElementById('deleteModal').classList.add('show');
+      }
+
+      function closeDeleteModal() { state.deletingId = null; document.getElementById('deleteModal').classList.remove('show'); }
+
+      function confirmDelete() {
+        if (!state.deletingId) return;
+        var index = rules.findIndex(function (r) { return r.id === state.deletingId; });
+        if (index > -1) { rules.splice(index, 1); showToast('删除成功', 'success'); }
+        closeDeleteModal();
+        syncStats();
+        renderTable();
+      }
+
+      function toggleStatus(id) {
+        var item = rules.find(function (r) { return r.id === id; });
+        if (item) {
+          item.status = item.status === '启用' ? '停用' : '启用';
+          item.updatedAt = nowText();
+          showToast(item.status === '启用' ? '已启用' : '已停用');
+          syncStats();
+          renderTable();
+        }
+      }
+
+      function getSelectedIds() {
+        var ids = [];
+        document.querySelectorAll('.row-checkbox:checked').forEach(function (cb) { ids.push(cb.getAttribute('data-id')); });
+        return ids;
+      }
+
+      function getSelectedItems() { return rules.filter(function (r) { return getSelectedIds().indexOf(r.id) > -1; }); }
+
+      document.getElementById('addRuleBtn').addEventListener('click', function () { openRuleModal('add'); });
+
+      document.getElementById('importBtn').addEventListener('click', function () { showToast('已导入 3 条敏感词规则（示意）', 'success'); });
+
+      document.getElementById('batchEnableBtn').addEventListener('click', function () {
+        var items = getSelectedItems();
+        if (!items.length) { showToast('请先选择规则', 'warning'); return; }
+        items.forEach(function (r) { r.status = '启用'; });
+        showToast('已批量启用 ' + items.length + ' 条规则', 'success');
+        syncStats(); renderTable();
+      });
+
+      document.getElementById('batchDisableBtn').addEventListener('click', function () {
+        var items = getSelectedItems();
+        if (!items.length) { showToast('请先选择规则', 'warning'); return; }
+        items.forEach(function (r) { r.status = '停用'; });
+        showToast('已批量停用 ' + items.length + ' 条规则', 'success');
+        syncStats(); renderTable();
+      });
+
+      document.getElementById('batchDeleteBtn').addEventListener('click', function () {
+        var items = getSelectedItems();
+        if (!items.length) { showToast('请先选择规则', 'warning'); return; }
+        items.forEach(function (r) { var idx = rules.indexOf(r); if (idx > -1) rules.splice(idx, 1); });
+        showToast('已批量删除 ' + items.length + ' 条规则', 'success');
+        syncStats(); renderTable();
+      });
+
+      document.getElementById('selectAll').addEventListener('change', function (e) {
+        document.querySelectorAll('.row-checkbox').forEach(function (cb) { cb.checked = e.target.checked; });
+        syncSelectAll();
+      });
+
+      document.getElementById('tableBody').addEventListener('change', function (e) {
+        if (e.target.classList.contains('row-checkbox')) syncSelectAll();
+      });
+
+      document.getElementById('tableBody').addEventListener('click', function (e) {
+        var action = e.target.getAttribute('data-action');
+        var id = e.target.getAttribute('data-id');
+        if (!action) return;
+        if (action === 'edit') { var item = rules.find(function (r) { return r.id === id; }); if (item) openRuleModal('edit', item); }
+        else if (action === 'delete') { openDeleteModal(id); }
+        else if (action === 'toggle') { toggleStatus(id); }
+      });
+
+      document.querySelectorAll('#filterContentFields .filter-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () { chip.classList.toggle('active'); });
+      });
+
+      document.getElementById('queryBtn').addEventListener('click', function () {
+        readFilters(); state.page = 1; renderTable(); showToast('已按当前条件筛选');
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        resetFilters(); readFilters(); state.page = 1; renderTable(); showToast('已恢复默认筛选');
+      });
+
+      document.getElementById('prevBtn').addEventListener('click', function () { if (state.page <= 1) return; state.page -= 1; renderTable(); });
+
+      document.getElementById('nextBtn').addEventListener('click', function () {
+        var totalPages = Math.max(1, Math.ceil(filteredRules().length / state.pageSize));
+        if (state.page >= totalPages) return; state.page += 1; renderTable();
+      });
+
+      document.getElementById('pageNumbers').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-page]');
+        if (!btn) return;
+        state.page = Number(btn.getAttribute('data-page')) || 1; renderTable();
+      });
+
+      document.getElementById('pageSizeSelect').addEventListener('change', function (e) {
+        state.pageSize = Number(e.target.value) || 20; state.page = 1; renderTable();
+      });
+
+      document.getElementById('formSearchStrategy').addEventListener('change', function () { syncSearchReplaceField(); });
+
+      document.getElementById('formContentStrategy').addEventListener('change', function () { syncContentStrategy(); });
+
+      document.getElementById('ruleModal').addEventListener('click', function (e) { if (e.target === this) closeRuleModal(); });
+      document.getElementById('deleteModal').addEventListener('click', function (e) { if (e.target === this) closeDeleteModal(); });
+
+      readFilters();
+      syncStats();
+      renderTable();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

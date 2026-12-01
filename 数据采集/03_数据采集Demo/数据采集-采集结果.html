@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>采集结果</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="components.css">
+  <style>
+    #taskSt, .inline { font-size: 13px; }
+    #vDl { line-height: inherit; }
+    #vLen { margin-left: auto; }
+    .title-cell .sub { word-break: break-all; }
+    #vFrame { width: 100%; height: calc(100vh - 340px); min-height: 320px; border: 1px solid #f0f0f0; border-radius: 12px; }
+    .foot-line { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body data-page-key="collect-result" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="card-shell">
+          <div class="list-toolbar">
+            <div class="group">
+              <a class="btn ghost" href="数据采集-任务列表.html">返回</a>
+              <button class="btn ghost" id="batchBtn">批量操作 ▾</button>
+              <span class="dot-status" id="taskSt"></span>
+            </div>
+            <div class="group">
+              <select class="filter-select" id="fStatus" aria-label="状态">
+                <option value="">全部状态</option><option value="pending">待入库</option><option value="dup">重复</option><option value="saved">已入库</option>
+                <option value="ignored">已忽略</option><option value="failed">采集失败</option><option value="expired">已过期</option>
+              </select>
+              <div class="key-search"><input class="filter-input" id="fKey" placeholder="标题 / 网址"><button class="btn ghost" id="queryBtn" aria-label="查询">⌕</button></div>
+              <button class="btn ghost" id="resetBtn">重置</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th style="width:36px"><input class="select-all" type="checkbox" data-select-all="rows" aria-label="全选"></th><th>文章</th><th>内容来源</th><th>原文发布时间</th><th>目标栏目</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar" id="pager"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="drawer-mask" id="viewDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head"><span class="modal-title">预览</span><span class="close-x" data-close>×</span></div>
+      <div class="drawer-body">
+        <div class="alert-bar warn" id="vWarn"><span id="vWarnText"></span><span class="text-link" id="vDl">重试下载</span></div>
+        <div class="h-form compact">
+          <div class="h-row"><label><span class="form-required">*</span>标题</label><div><input class="form-input" id="vTitle"><div class="split"><div class="form-error-text" id="vErr"></div><span class="cell-muted" id="vLen"></span></div></div></div>
+          <div class="h-row"><label><span class="form-required">*</span>目标栏目</label><div class="inline"><span id="vCol"></span><span class="text-link" id="vColBtn">更换</span></div></div>
+          <div class="h-row"><label id="vUrlName">原文</label><div class="inline"><a class="text-link" id="vUrl" target="_blank" rel="noopener noreferrer"></a></div></div>
+        </div>
+        <iframe id="vFrame" sandbox="" title="正文预览"></iframe>
+      </div>
+      <div class="drawer-foot"><div class="foot-line"><button class="btn ghost" id="vSave">保存修改</button><button class="btn primary" id="vIn">入库</button></div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="colModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title">更换目标栏目</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body"><div class="tree" id="cTree"></div><div class="form-error-text" id="cErr">请选择目标栏目</div></div>
+      <div class="modal-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="cOk">确定</button></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="resultModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="resTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="result-sum"><div class="box ok"><div class="num" id="resOk"></div><div class="lbl">成功</div></div><div class="box skip"><div class="num" id="resSkip"></div><div class="lbl">跳过</div></div></div>
+        <div class="skip-list" id="resList"></div>
+      </div>
+      <div class="modal-foot"><button class="btn primary" data-close>知道了</button></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="data.js"></script>
+  <script>
+    var $ = function (id) { return document.getElementById(id); }, C = Collect;
+    var id = +new URLSearchParams(location.search).get('id');
+    var task = C.db.tasks.filter(function (t) { return t.id === id; })[0] || C.db.tasks[0];
+    var cur = null, colDone = null, MAX = 100;
+    function ready(i) { return i.st === 'pending' || i.st === 'dup'; }
+    function name(i) { return i.title || i.url; }
+    function byId(x) { return task.items.filter(function (i) { return i.id === +x; })[0]; }
+    function selected() { return UI.checked('rows').map(function (c) { return byId(c.closest('tr').getAttribute('data-id')); }); }
+    function busy() { return task.st === 'queued' || task.st === 'running'; }
+
+    function ops(i) {
+      if (ready(i)) return '<span class="text-link" data-act="view">预览</span><span class="text-link" data-act="in">入库</span><span class="text-link more-link" data-act="more">更多</span>';
+      if (i.st === 'failed') return '<span class="text-link" data-act="retry">重试</span><a class="text-link" target="_blank" rel="noopener noreferrer" href="' + UI.esc(i.url) + '">原文</a>';
+      if (i.st === 'ignored') return '<span class="text-link" data-act="restore">恢复</span>';
+      if (i.st === 'expired') return '<span class="text-link" data-act="retry">重试</span>';
+      return (i.live && !i.off ? '<span class="text-link danger" data-act="off">下线</span>' : '') + '<a class="text-link" target="_blank" rel="noopener noreferrer" href="' + UI.esc(i.url) + '">原文</a>';
+    }
+    function stName(i) { return '状态为「' + (i.st === 'saved' ? (i.off ? '已下线' : i.live ? '已发布' : i.wait ? '审核中' : '未发布') : C.ITEM[i.st][0]) + '」'; }
+    function live(i) { return i.st === 'saved' && i.live && !i.off; }
+    function offline(l) {
+      var n = l.filter(live).length;
+      if (!n) return UI.toast('没有可下线的文章', 'warning');
+      UI.confirm('下线', '<b>' + n + '</b> 篇文章下线后前台不可访问。' + (l.length > n ? '<br>另跳过 <b>' + (l.length - n) + '</b> 篇不可下线的文章。' : ''), function () {
+        var skips = l.filter(function (i) { return !live(i); }).map(function (i) { return [i, stName(i)]; });
+        l.filter(live).forEach(function (i) { i.off = true; }); done(); finish('下线结果', '下线', n, skips);
+      }, { danger: true, ok: '确认下线' });
+    }
+    function render() {
+      var keep = selected().map(function (i) { return i && i.id; });
+      var st = $('fStatus').value, key = $('fKey').value.trim(), s = C.TASK[task.st];
+      $('taskSt').className = 'dot-status ' + s[1];
+      $('taskSt').textContent = s[0] + (task.st === 'running' ? ' ' + (task.total - task.queue.length) + '/' + task.total : '') + (task.why ? '：' + task.why : '');
+      $('batchBtn').classList.toggle('disabled', busy());
+      var list = task.items.filter(function (i) { return (!st || i.st === st) && (!key || (i.title + i.url).indexOf(key) > -1); });
+      UI.pager($('pager'), list.length);
+      $('rows').innerHTML = list.length ? list.map(function (i) {
+        var s = C.ITEM[i.st], note = i.why || (i.st === 'dup' ? '「' + i.dupAt + '」' + (i.dupAudit ? '审核中' : '已有') : '') || (i.hold && ready(i) ? i.hold + '，未自动发布' : '') || (i.st === 'saved' ? (i.off ? '已下线' : i.live ? (i.auto ? '自动发布' : '已发布') : i.wait ? '审核中' : '未发布') : '') || (i.imgFail && ready(i) ? i.imgFail + ' 张图片失败' : '');
+        return '<tr data-id="' + i.id + '"><td><input class="row-check" type="checkbox"' + (i.st === 'saved' && !live(i) ? ' disabled' : '') + (keep.indexOf(i.id) > -1 && (i.st !== 'saved' || live(i)) ? ' checked' : '') + '></td>' +
+          '<td><div class="title-cell">' + (i.title ? '<strong>' + UI.esc(i.title) + '</strong>' : '') + '<div class="sub">' + UI.esc(i.url) + '</div></div></td>' +
+          '<td>' + (i.st === 'failed' ? '—' : UI.esc(i.source)) + '</td><td class="cell-muted">' + (i.st === 'failed' ? '—' : i.pub) + '</td><td>' + (i.col || task.col) + '</td>' +
+          '<td><span class="dot-status ' + s[1] + '">' + s[0] + '</span>' + (note ? '<div class="cell-muted">' + note + '</div>' : '') + '</td>' +
+          '<td><div class="table-actions">' + (busy() ? '' : ops(i)) + '</div></td></tr>';
+      }).join('') : '<tr class="empty-row"><td colspan="7"><div class="empty-state"><strong>' + (busy() ? '正在采集' : '没有文章') + '</strong></div></td></tr>';
+      UI.syncBatch('rows');
+    }
+    function done() { C.save(); render(); }
+
+    // 入库：逐条校验，跳过的写明原因
+    function store(list) {
+      var run = function () {
+        var ok = 0, skips = [];
+        list.forEach(function (i) {
+          if (!ready(i)) return skips.push([i, stName(i)]);
+          if (!C.canSave(i.col)) return skips.push([i, '无「' + i.col + '」栏目授权']);
+          C.put(C.perm ? task : {}, i); ok++;
+        });
+        UI.close('viewDrawer'); done(); finish('入库结果', '入库', ok, skips);
+      };
+      var n = list.filter(function (i) { return ready(i) && C.canSave(i.col); }).length;
+      if (!n) return run();
+      var dup = list.filter(function (i) { return i.st === 'dup' && C.canSave(i.col); }).length;
+      UI.confirm('入库', '<b>' + n + '</b> 篇文章将' + C.outcome(C.perm ? task : {}) + '。' + (list.length > n ? '<br>另跳过 <b>' + (list.length - n) + '</b> 篇不可入库的文章。' : '') + (dup ? '<br>其中 <b>' + dup + '</b> 篇重复，将存为新文章，不覆盖原文章。' : ''), function () { run(); }, { ok: '确认入库' });
+    }
+    function finish(title, verb, ok, skips) {
+      if (!skips.length) return UI.toast('已' + verb + ' ' + ok + ' 篇');
+      $('resTitle').textContent = title; $('resOk').textContent = ok; $('resSkip').textContent = skips.length;
+      $('resList').innerHTML = skips.map(function (s) { return '<div><span>' + UI.esc(name(s[0])) + '</span><span>' + s[1] + '</span></div>'; }).join('');
+      UI.open('resultModal');
+    }
+    function each(list, title, verb, test, fn) {
+      var ok = 0, skips = [];
+      list.forEach(function (i) { if (!test(i)) return skips.push([i, stName(i)]); fn(i); ok++; });
+      done(); finish(title, verb, ok, skips);
+    }
+    function pickCol(sel, fn) { C.tree($('cTree'), sel); $('cErr').classList.remove('show'); colDone = fn; UI.open('colModal'); }
+    $('cOk').onclick = function () {
+      var c = C.picked($('cTree')); $('cErr').classList.toggle('show', !c); if (!c) return;
+      UI.close('colModal'); colDone(c);
+    };
+    function ignore(l) { each(l, '忽略结果', '忽略', ready, function (i) { i.st = 'ignored'; }); }
+    function retryable(i) { return i.st === 'failed' || i.st === 'expired'; }
+    function retry(l) { each(l, '重试结果', '重试', retryable, function (i) { C.fetchOne(task, i); }); settle(); }
+    function settle() { C.settle(task); done(); }
+    function download(i) { i.imgFail = 0; if (/图片失败/.test(i.hold)) delete i.hold; done(); UI.toast('已重新下载'); }
+    UI.batchMenu($('batchBtn'), 'rows', [['in', '批量入库'], ['col', '批量更换栏目'], ['retry', '批量重试'], ['ignore', '批量忽略'], ['off', '批量下线', 'danger']], function (k) {
+      var l = selected();
+      if (k === 'in') return store(l);
+      if (k === 'retry') return retry(l);
+      if (k === 'ignore') return ignore(l);
+      if (k === 'off') return offline(l);
+      pickCol('', function (c) { each(l, '更换栏目结果', '更换栏目', ready, function (i) { i.col = c; }); });
+    });
+    // 全选不含重复文章
+    document.addEventListener('change', function (e) {
+      if (!e.target.hasAttribute('data-select-all')) return;
+      UI.checked('rows').forEach(function (c) { var i = byId(c.closest('tr').getAttribute('data-id')); if (c.disabled || i.st === 'dup') c.checked = false; });
+      var n = UI.checked('rows').length; UI.syncBatch('rows'); e.target.indeterminate = n > 0 && !e.target.checked;
+    });
+
+    function view(i) {
+      $('vUrlName').textContent = task.link ? '跳转链接' : '原文'; $('vFrame').hidden = !!task.link;
+      cur = i; $('vTitle').value = i.title; $('vCol').textContent = i.col; $('vUrl').textContent = $('vUrl').href = i.url;
+      $('vErr').classList.remove('show'); $('vWarn').hidden = !i.imgFail;
+      $('vWarnText').textContent = i.imgFail + ' 张图片下载失败，入库后正文中不含这些图片';
+      $('vTitle').oninput();
+      body(i);
+      UI.open('viewDrawer');
+    }
+    function body(i) {
+      $('vFrame').srcdoc = '<meta charset="utf-8"><style>body{font:14px/1.9 -apple-system,sans-serif;color:#262626;padding:4px 12px}figure{margin:16px 0}</style>' + C.article(i.raw || i.title, /少于/.test(i.hold) ? 'short' : C.alt(i.url) ? 'alt' : '', i.imgFail);
+    }
+    function saveTitle() {
+      var t = $('vTitle').value.trim(); $('vErr').textContent = t ? '标题超过 ' + MAX + ' 字' : '请填写标题';
+      $('vErr').classList.toggle('show', !t || t.length > MAX); if (!t || t.length > MAX) return false;
+      cur.title = t; cur.col = $('vCol').textContent; done(); return true;
+    }
+    $('vTitle').oninput = function () { $('vLen').textContent = $('vTitle').value.trim().length + ' / ' + MAX; $('vErr').classList.remove('show'); };
+    $('vDl').onclick = function () { download(cur); body(cur); $('vWarn').hidden = true; };
+    $('vColBtn').onclick = function () { pickCol($('vCol').textContent, function (c) { $('vCol').textContent = c; }); };
+    $('vSave').onclick = function () { if (saveTitle()) { UI.close('viewDrawer'); UI.toast('已保存'); } };
+    $('vIn').onclick = function () { if (saveTitle()) store([cur]); };
+
+    $('rows').onclick = function (e) {
+      var a = e.target.closest('[data-act]'); if (!a) return;
+      var i = byId(a.closest('tr').getAttribute('data-id')), k = a.getAttribute('data-act');
+      if (k === 'view') view(i);
+      else if (k === 'in') store([i]);
+      else if (k === 'off') offline([i]);
+      else if (k === 'retry') retry([i]);
+      else if (k === 'restore') { i.st = i.dupAt ? 'dup' : 'pending'; done(); }
+      else UI.menu(a, (i.imgFail ? [['dl', '重试下载']] : []).concat([['col', '更换栏目'], ['ignore', '忽略']]), function (m) {
+        if (m === 'dl') return download(i);
+        if (m === 'ignore') ignore([i]); else pickCol(i.col, function (c) { i.col = c; done(); });
+      });
+    };
+    $('queryBtn').onclick = $('fStatus').onchange = render;
+    $('fKey').onkeydown = function (e) { if (e.key === 'Enter') render(); };
+    $('resetBtn').onclick = function () { $('fStatus').value = $('fKey').value = ''; render(); };
+    render(); setInterval(function () { if (C.tick()) render(); }, 900);
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

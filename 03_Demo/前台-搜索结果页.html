@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>前台搜索结果页 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .search-shell {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 420px;
+      border: 1px solid #d9d9d9;
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #262626;
+    }
+
+    .btn.ghost {
+      background: #fafafa;
+      border-color: #e5e5e5;
+      color: #434343;
+    }
+
+    .status-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 12px;
+    }
+
+    .tab-chip {
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      color: #595959;
+    }
+
+    .tab-chip.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .info-bar {
+      border: 1px solid #d6e4ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .result-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .result-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .result-title {
+      color: #1f1f1f;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .result-title mark {
+      background: #fff1b8;
+      color: #ad6800;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    .result-desc {
+      color: #595959;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 8px;
+    }
+
+    .result-meta {
+      color: #8c8c8c;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .result-meta a {
+      color: #722ed1;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      border-radius: 6px;
+      font-size: 13px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .page-btn.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .muted {
+      color: #8c8c8c;
+      font-size: 12px;
+    }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .state-box {
+      border: 1px dashed #d9d9d9;
+      border-radius: 8px;
+      background: #fcfcfc;
+      padding: 12px;
+    }
+
+    .state-box h3 {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .error-tip {
+      border: 1px solid #ffccc7;
+      background: #fff1f0;
+      color: #cf1322;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .empty-tip {
+      border: 1px solid #efefef;
+      background: #fff;
+      border-radius: 6px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .empty-tip .title {
+      font-size: 16px;
+      margin-bottom: 6px;
+      color: #1f1f1f;
+    }
+  </style>
+</head>
+<body data-page-key="frontend-search">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="search-shell">
+        <div class="breadcrumb">系统管理 / 前台演示 / 前台-搜索结果页</div>
+
+<div class="card">
+  <div class="card-title">顶部搜索框区</div>
+  <div class="search-box">
+    <div class="search-input">请输入文章关键词：人工只能</div>
+    <button class="btn primary">搜索</button>
+    <button class="btn ghost">清空</button>
+  </div>
+</div>
+
+<div class="status-tabs">
+  <span class="tab-chip">正常有结果</span>
+  <span class="tab-chip active">命中纠错</span>
+  <span class="tab-chip">敏感词拦截</span>
+  <span class="tab-chip">无结果</span>
+</div>
+
+<div class="card">
+  <div class="card-title">搜索结果信息条</div>
+  <div class="info-bar">
+    <span>已为你搜索“人工智能”</span>
+    <span>当前关键词：人工只能</span>
+    <span>共找到 42 条结果</span>
+    <span>搜索耗时：36ms</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">结果列表（纠错后结果）</div>
+  <div class="result-list">
+    <div class="result-item">
+      <div class="result-title"><mark>人工智能</mark>发展趋势报告</div>
+      <div class="result-desc">本报告聚焦产业落地与技术演进，围绕大模型、知识库增强检索、政务智能化场景展开分析，并给出实施建议。</div>
+      <div class="result-meta">
+        <span>栏目：行业观察</span>
+        <span>发布时间：2026-05-08 10:20</span>
+        <a href="#">查看文章</a>
+      </div>
+    </div>
+    <div class="result-item">
+      <div class="result-title">AI 技术在政务中的应用实践</div>
+      <div class="result-desc">从审批提效、流程自动化、风险识别三个角度总结 AI 在政务平台的落地方式，并附带可复制的实施步骤。</div>
+      <div class="result-meta">
+        <span>栏目：新闻中心</span>
+        <span>发布时间：2026-05-02 09:45</span>
+        <a href="#">查看文章</a>
+      </div>
+    </div>
+    <div class="result-item">
+      <div class="result-title">智能检索系统建设指南</div>
+      <div class="result-desc">介绍全文检索、分词、同义词、纠错、敏感词处理链路，以及后台如何通过配置页调优权重与排序。</div>
+      <div class="result-meta">
+        <span>栏目：帮助中心</span>
+        <span>发布时间：2026-04-26 14:30</span>
+        <a href="#">查看文章</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="pagination">
+    <button class="page-btn">上一页</button>
+    <button class="page-btn active">1</button>
+    <button class="page-btn">2</button>
+    <button class="page-btn">3</button>
+    <button class="page-btn">下一页</button>
+    <span class="muted">共 42 条</span>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card state-grid">
+    <div class="state-box">
+      <h3>敏感词拦截状态</h3>
+      <div class="error-tip">搜索词包含敏感内容，请重新输入。</div>
+      <div class="muted" style="margin-top: 8px;">该状态下不展示结果列表，仅展示提示与搜索入口。</div>
+    </div>
+    <div class="state-box">
+      <h3>无结果状态</h3>
+      <div class="empty-tip">
+        <div class="title">暂无相关结果</div>
+        <div class="muted">换个关键词试试，或减少关键词数量。</div>
+      </div>
+    </div>
+    <div class="state-box">
+      <h3>正常有结果状态</h3>
+      <div class="muted">展示结果总数、列表卡片与分页器，无纠错提示。</div>
+    </div>
+    <div class="state-box">
+      <h3>命中纠错状态</h3>
+      <div class="muted">顶部展示“已为你搜索 xxx”，下方展示纠正后的结果。</div>
+    </div>
+  </div>
+</div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

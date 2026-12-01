@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>栏目管理 - 新增/编辑 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page-key="category-form">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 内容管理 / 栏目管理-新增编辑</div>
+        
+<div class="notice">提示：关闭“是否参与搜索”后，该栏目下文章默认不进入站内搜索。</div>
+<div class="card"><div class="card-title">基础信息</div><div class="grid-row"><div class="field">名称：新闻中心</div><div class="field">模型：文章模型（绑定后不可修改）</div><div class="field">父栏目：顶级栏目</div><div class="field">状态：启用</div><div class="field">导航显示：显示</div><div class="field">是否参与搜索：是</div></div></div>
+<div class="card"><div class="card-title">模板与SEO</div><div class="grid-row"><div class="field">访问入口：/news</div><div class="field">栏目视图：list_news.html</div><div class="field">内容视图：detail_news.html</div><div class="field">关键词：新闻,资讯</div></div></div>
+<div class="card"><div class="action-row"><div class="btn primary">保存</div><div class="btn ghost">保存并继续新增</div><a class="btn ghost" href="栏目管理-列表.html">取消</a></div></div>
+
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

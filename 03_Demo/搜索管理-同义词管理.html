@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 同义词管理 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .page-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .notice-bar {
+      border: 1px solid #d6e4ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-card {
+      border: 1px solid #efefef;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fff 0%, #fcfcff 100%);
+      padding: 12px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #262626;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .muted {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .toolbar,
+    .chip-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn.ghost {
+      background: #fafafa;
+      border-color: #e5e5e5;
+      color: #434343;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .filter-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s;
+    }
+
+    .chip.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      color: #595959;
+      white-space: nowrap;
+    }
+
+    .status-tag.ok {
+      border-color: #b7eb8f;
+      background: #f6ffed;
+      color: #389e0d;
+    }
+
+    .status-tag.warn {
+      border-color: #ffe58f;
+      background: #fffbe6;
+      color: #d48806;
+    }
+
+    .status-tag.info {
+      border-color: #adc6ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .text-link {
+      color: #722ed1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .text-link.danger {
+      color: #cf1322;
+    }
+
+    .side-card {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .info-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .info-item {
+      border-left: 3px solid #d9d9d9;
+      padding-left: 10px;
+      font-size: 13px;
+      color: #595959;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(640px, 100%);
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .form-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .form-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .input-mock,
+    .textarea-mock {
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fff;
+      color: #262626;
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+
+    .textarea-mock {
+      min-height: 70px;
+      line-height: 1.7;
+    }
+
+    .readonly-box {
+      border: 1px dashed #d9d9d9;
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: #fafafa;
+      color: #595959;
+      font-size: 13px;
+    }
+
+    .modal-foot {
+      padding: 12px 16px 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 1100;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(38, 38, 38, 0.92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: all 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body data-page-key="synonyms">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-同义词管理</div>
+        <div class="notice-bar" id="noticeBar">
+          <span>当前版本默认采用查询时同义词扩展，保存后将影响搜索召回结果。当前已启用 <strong id="enabledCount">4</strong> 组同义词。</span>
+          <span>建议优先补充搜索日志中高频近义表达，提高前台召回能力。</span>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">词组总数</div>
+            <div class="summary-value" id="summaryTotal">6</div>
+            <div class="muted">含启用与停用词组</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">当前启用</div>
+            <div class="summary-value" id="summaryEnabled">4</div>
+            <div class="muted">参与查询时扩展</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">覆盖词条数</div>
+            <div class="summary-value" id="summaryWords">19</div>
+            <div class="muted">词组内总词条数</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">今日召回提升</div>
+            <div class="summary-value" id="summaryBoost">+12%</div>
+            <div class="muted">示意数据，用于评审展示</div>
+          </div>
+        </div>
+
+        <div class="page-shell">
+          <div class="panel-stack">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">筛选区</div>
+                  <div class="muted">按词组内容、状态和更新时间快速筛选</div>
+                </div>
+                <div class="toolbar">
+                  <div class="btn primary" id="queryBtn">查询</div>
+                  <div class="btn ghost" id="resetBtn">重置</div>
+                </div>
+              </div>
+
+              <div class="filter-grid">
+                <div class="filter-item">
+                  <div class="filter-label">词组内容</div>
+                  <div class="chip-group" data-filter-group="content">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="人工">人工相关</span>
+                    <span class="chip" data-value="手机">手机相关</span>
+                    <span class="chip" data-value="政务">政务相关</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">状态</div>
+                  <div class="chip-group" data-filter-group="status">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="启用">启用</span>
+                    <span class="chip" data-value="停用">停用</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">更新时间</div>
+                  <div class="chip-group" data-filter-group="time">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="today">今日</span>
+                    <span class="chip" data-value="7d">近7天</span>
+                    <span class="chip" data-value="30d">近30天</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">操作区</div>
+                  <div class="muted">支持新增、批量导入和批量删除同义词组</div>
+                </div>
+                <div class="toolbar">
+                  <div class="btn primary" id="addBtn">新增词组</div>
+                  <div class="btn ghost" id="importBtn">批量导入</div>
+                  <div class="btn ghost" id="deleteBtn">批量删除</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">词组列表</div>
+                  <div class="muted">维护多词逗号分隔的同义词组，统一采用查询时扩展</div>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>复选框</th>
+                      <th>词组 ID</th>
+                      <th>词组内容</th>
+                      <th>状态</th>
+                      <th>生效方式</th>
+                      <th>创建时间</th>
+                      <th>更新时间</th>
+                      <th>备注</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">使用说明</div>
+              <div class="info-list">
+                <div class="info-item">词组内容需使用中文逗号或英文逗号分隔多个近义词。</div>
+                <div class="info-item">当前版本固定采用“查询时扩展”，避免索引侧重复维护。</div>
+                <div class="info-item">建议根据搜索日志和零结果词持续补充同义词组。</div>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">最近操作</div>
+              <div class="info-list" id="actionLogs">
+                <div class="info-item">10:48 超级管理员新增“云政务, 数字政务, 政务平台”。</div>
+                <div class="info-item">10:18 运营人员启用“人工智能, AI, AI技术”。</div>
+                <div class="info-item">09:50 系统记录同义词扩展带来召回提升。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+  <div class="modal-mask" id="editModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">新增词组</div>
+        <span class="text-link" id="closeModalBtn">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-item">
+          <div class="form-label">词组内容，多词逗号分隔</div>
+          <div class="textarea-mock" id="modalContent">人工智能, AI, AI技术</div>
+        </div>
+        <div class="form-item">
+          <div class="form-label">状态</div>
+          <div class="chip-group" id="modalStatusGroup">
+            <span class="chip active" data-status="启用">启用</span>
+            <span class="chip" data-status="停用">停用</span>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-label">生效方式</div>
+          <div class="readonly-box">查询时扩展</div>
+        </div>
+        <div class="form-item">
+          <div class="form-label">备注</div>
+          <div class="textarea-mock" id="modalRemark">默认样例，用于展示搜索召回增强。</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" id="cancelModalBtn">取消</div>
+        <div class="btn primary" id="saveModalBtn">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    (function () {
+      var groups = [
+        { id: 'SYN_001', content: '人工智能, AI, AI技术', status: '启用', effect: '查询时扩展', createdAt: '2026-05-01 09:20', updatedAt: '2026-05-11 10:18', remark: '默认样例' },
+        { id: 'SYN_002', content: '手机, 智能手机, 移动电话', status: '启用', effect: '查询时扩展', createdAt: '2026-05-02 10:30', updatedAt: '2026-05-09 17:20', remark: '终端类近义词' },
+        { id: 'SYN_003', content: '云政务, 数字政务, 政务平台', status: '启用', effect: '查询时扩展', createdAt: '2026-05-11 10:48', updatedAt: '2026-05-11 10:48', remark: '政务场景补充' },
+        { id: 'SYN_004', content: '新能源, 新能源汽车, 绿色出行', status: '启用', effect: '查询时扩展', createdAt: '2026-05-03 15:00', updatedAt: '2026-05-10 11:10', remark: '专题内容召回' },
+        { id: 'SYN_005', content: '电脑, 计算机, PC', status: '停用', effect: '查询时扩展', createdAt: '2026-04-25 14:18', updatedAt: '2026-05-05 09:10', remark: '待重新评估' },
+        { id: 'SYN_006', content: '公告, 通知, 通告', status: '停用', effect: '查询时扩展', createdAt: '2026-04-20 08:30', updatedAt: '2026-04-28 18:20', remark: '低频组' }
+      ];
+
+      var state = {
+        filters: {
+          content: 'all',
+          status: 'all',
+          time: 'all'
+        },
+        editingId: null,
+        modalStatus: '启用'
+      };
+
+      var toastTimer = null;
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+
+      function addActionLog(text) {
+        var container = document.getElementById('actionLogs');
+        var item = document.createElement('div');
+        item.className = 'info-item';
+        item.textContent = text;
+        container.prepend(item);
+      }
+
+      function nowText() {
+        var d = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function filteredGroups() {
+        return groups.filter(function (item) {
+          if (state.filters.content !== 'all' && item.content.indexOf(state.filters.content) === -1) return false;
+          if (state.filters.status !== 'all' && item.status !== state.filters.status) return false;
+          return true;
+        });
+      }
+
+      function syncSummary() {
+        var enabled = groups.filter(function (item) { return item.status === '启用'; }).length;
+        var wordCount = groups.reduce(function (sum, item) {
+          return sum + item.content.split(',').length;
+        }, 0);
+        document.getElementById('enabledCount').textContent = String(enabled);
+        document.getElementById('summaryTotal').textContent = String(groups.length);
+        document.getElementById('summaryEnabled').textContent = String(enabled);
+        document.getElementById('summaryWords').textContent = String(wordCount);
+      }
+
+      function syncFilterUI() {
+        document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+          var name = group.getAttribute('data-filter-group');
+          group.querySelectorAll('.chip').forEach(function (chip) {
+            chip.classList.toggle('active', chip.getAttribute('data-value') === state.filters[name]);
+          });
+        });
+      }
+
+      function renderTable() {
+        var body = document.getElementById('tableBody');
+        body.innerHTML = '';
+        filteredGroups().forEach(function (item) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td><input type="checkbox"></td>' +
+            '<td>' + item.id + '</td>' +
+            '<td>' + item.content + '</td>' +
+            '<td><span class="status-tag ' + (item.status === '启用' ? 'ok' : 'warn') + '">' + item.status + '</span></td>' +
+            '<td><span class="status-tag info">' + item.effect + '</span></td>' +
+            '<td>' + item.createdAt + '</td>' +
+            '<td>' + item.updatedAt + '</td>' +
+            '<td>' + item.remark + '</td>' +
+            '<td>' +
+              '<span class="text-link" data-action="edit" data-id="' + item.id + '">编辑</span> / ' +
+              '<span class="text-link danger" data-action="delete" data-id="' + item.id + '">删除</span> / ' +
+              '<span class="text-link" data-action="toggle" data-id="' + item.id + '">' + (item.status === '启用' ? '停用' : '启用') + '</span>' +
+            '</td>';
+          body.appendChild(tr);
+        });
+      }
+
+      function openModal(mode, item) {
+        state.editingId = item ? item.id : null;
+        document.getElementById('modalTitle').textContent = mode === 'add' ? '新增词组' : '编辑词组';
+        document.getElementById('modalContent').textContent = item ? item.content : '人工智能, AI, AI技术';
+        document.getElementById('modalRemark').textContent = item ? item.remark : '默认样例，用于展示搜索召回增强。';
+        state.modalStatus = item ? item.status : '启用';
+        syncModalStatus();
+        document.getElementById('editModal').classList.add('show');
+      }
+
+      function closeModal() {
+        document.getElementById('editModal').classList.remove('show');
+      }
+
+      function syncModalStatus() {
+        document.querySelectorAll('#modalStatusGroup .chip').forEach(function (chip) {
+          chip.classList.toggle('active', chip.getAttribute('data-status') === state.modalStatus);
+        });
+      }
+
+      document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+        group.addEventListener('click', function (e) {
+          var chip = e.target.closest('.chip');
+          if (!chip) return;
+          var name = group.getAttribute('data-filter-group');
+          state.filters[name] = chip.getAttribute('data-value');
+          syncFilterUI();
+        });
+      });
+
+      document.getElementById('queryBtn').addEventListener('click', function () {
+        renderTable();
+        showToast('已按当前条件筛选词组');
+        addActionLog(nowText() + ' 执行同义词组查询。');
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        state.filters = { content: 'all', status: 'all', time: 'all' };
+        syncFilterUI();
+        renderTable();
+        showToast('已恢复默认筛选');
+      });
+
+      document.getElementById('addBtn').addEventListener('click', function () {
+        openModal('add');
+      });
+
+      document.getElementById('importBtn').addEventListener('click', function () {
+        showToast('已导入 2 组同义词示意');
+        addActionLog(nowText() + ' 批量导入同义词组。');
+      });
+
+      document.getElementById('deleteBtn').addEventListener('click', function () {
+        showToast('已执行批量删除示意');
+        addActionLog(nowText() + ' 批量删除同义词组。');
+      });
+
+      document.getElementById('tableBody').addEventListener('click', function (e) {
+        var action = e.target.getAttribute('data-action');
+        var id = e.target.getAttribute('data-id');
+        if (!action || !id) return;
+        var item = groups.find(function (row) { return row.id === id; });
+        if (!item) return;
+        if (action === 'edit') {
+          openModal('edit', item);
+          addActionLog(nowText() + ' 编辑同义词组：' + item.id + '。');
+        }
+        if (action === 'delete') {
+          showToast('已删除同义词组示意');
+          addActionLog(nowText() + ' 删除同义词组：' + item.id + '。');
+        }
+        if (action === 'toggle') {
+          item.status = item.status === '启用' ? '停用' : '启用';
+          item.updatedAt = nowText();
+          renderTable();
+          syncSummary();
+          showToast('状态已更新');
+          addActionLog(nowText() + ' ' + (item.status === '启用' ? '启用' : '停用') + '同义词组：' + item.id + '。');
+        }
+      });
+
+      document.getElementById('modalStatusGroup').addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.modalStatus = chip.getAttribute('data-status');
+        syncModalStatus();
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      document.getElementById('saveModalBtn').addEventListener('click', function () {
+        showToast(state.editingId ? '词组已更新' : '词组已新增');
+        addActionLog(nowText() + ' 保存同义词组。');
+        closeModal();
+      });
+
+      syncFilterUI();
+      syncSummary();
+      renderTable();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

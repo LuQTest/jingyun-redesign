@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 搜索纠错管理 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .page-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .notice-bar {
+      border: 1px solid #d6e4ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-card {
+      border: 1px solid #efefef;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fff 0%, #fcfcff 100%);
+      padding: 12px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #262626;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .muted {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .toolbar,
+    .chip-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn.ghost {
+      background: #fafafa;
+      border-color: #e5e5e5;
+      color: #434343;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .filter-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s;
+    }
+
+    .chip.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .tab {
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      font-size: 13px;
+      padding: 6px 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tab.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      color: #595959;
+      white-space: nowrap;
+    }
+
+    .status-tag.ok {
+      border-color: #b7eb8f;
+      background: #f6ffed;
+      color: #389e0d;
+    }
+
+    .status-tag.warn {
+      border-color: #ffe58f;
+      background: #fffbe6;
+      color: #d48806;
+    }
+
+    .status-tag.info {
+      border-color: #adc6ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .text-link {
+      color: #722ed1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .text-link.danger {
+      color: #cf1322;
+    }
+
+    .side-card {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .info-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .info-item {
+      border-left: 3px solid #d9d9d9;
+      padding-left: 10px;
+      font-size: 13px;
+      color: #595959;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(640px, 100%);
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .form-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .form-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .input-mock,
+    .textarea-mock {
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fff;
+      color: #262626;
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+
+    .textarea-mock {
+      min-height: 70px;
+      line-height: 1.7;
+    }
+
+    .modal-foot {
+      padding: 12px 16px 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 1100;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(38, 38, 38, 0.92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: all 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body data-page-key="correction">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-搜索纠错管理</div>
+        <div class="notice-bar" id="noticeBar">
+          <span>当前纠错词库共启用 <strong id="enabledCount">4</strong> 条规则，近 24 小时纠错命中 <strong id="hitCount">23</strong> 次。</span>
+          <span>建议优先补充高频零结果词和常见错别字。</span>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">纠错词总数</div>
+            <div class="summary-value" id="summaryTotal">6</div>
+            <div class="muted">含启用与停用规则</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">当前启用</div>
+            <div class="summary-value" id="summaryEnabled">4</div>
+            <div class="muted">可参与前台纠错处理</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">今日命中</div>
+            <div class="summary-value" id="summaryHit">23</div>
+            <div class="muted">纠错链路调用次数</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">自动替换规则</div>
+            <div class="summary-value" id="summaryAuto">3</div>
+            <div class="muted">高频错字推荐自动处理</div>
+          </div>
+        </div>
+
+        <div class="page-shell">
+          <div class="panel-stack">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">筛选区</div>
+                  <div class="muted">按错误词、正确词、状态和处理方式筛选规则</div>
+                </div>
+                <div class="toolbar">
+                  <div class="btn primary" id="queryBtn">查询</div>
+                  <div class="btn ghost" id="resetBtn">重置</div>
+                </div>
+              </div>
+
+              <div class="filter-grid">
+                <div class="filter-item">
+                  <div class="filter-label">错误词</div>
+                  <div class="chip-group" data-filter-group="wrong">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="人工">人工相关</span>
+                    <span class="chip" data-value="电">设备相关</span>
+                    <span class="chip" data-value="新能源">新能源</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">正确词</div>
+                  <div class="chip-group" data-filter-group="right">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="人工智能">人工智能</span>
+                    <span class="chip" data-value="电脑">电脑</span>
+                    <span class="chip" data-value="新能源汽车">新能源汽车</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">状态</div>
+                  <div class="chip-group" data-filter-group="status">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="启用">启用</span>
+                    <span class="chip" data-value="停用">停用</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">处理方式</div>
+                  <div class="chip-group" data-filter-group="mode">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="自动替换后搜索">自动替换</span>
+                    <span class="chip" data-value="给出纠错提示，由用户决定">提示用户</span>
+                    <span class="chip" data-value="自动替换并展示提示文案">自动替换并提示</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">操作区</div>
+                  <div class="muted">支持新增、批量导入和批量删除纠错规则</div>
+                </div>
+                <div class="toolbar">
+                  <div class="btn primary" id="addBtn">新增纠错词</div>
+                  <div class="btn ghost" id="importBtn">批量导入</div>
+                  <div class="btn ghost" id="deleteBtn">批量删除</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="tabs" id="mainTabs">
+                <span class="tab active" data-tab="library">纠错词管理</span>
+                <span class="tab" data-tab="hits">命中日志</span>
+              </div>
+
+              <div id="libraryPanel">
+                <div class="section-head">
+                  <div>
+                    <div class="section-title">纠错词管理</div>
+                    <div class="muted">维护错别字与标准词映射关系</div>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>复选框</th>
+                        <th>错误词</th>
+                        <th>正确词</th>
+                        <th>处理方式</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>更新时间</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="libraryBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="hitsPanel" class="hidden">
+                <div class="section-head">
+                  <div>
+                    <div class="section-title">命中日志</div>
+                    <div class="muted">展示实际搜索中的纠错命中情况</div>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>原始关键词</th>
+                        <th>修正后关键词</th>
+                        <th>是否有结果</th>
+                        <th>搜索时间</th>
+                      </tr>
+                    </thead>
+                    <tbody id="hitLogBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">处理方式说明</div>
+              <div class="info-list">
+                <div class="info-item">“自动替换后搜索”适用于明确的常见错别字。</div>
+                <div class="info-item">“给出纠错提示”适用于存在歧义的词。</div>
+                <div class="info-item">“自动替换并展示提示文案”兼顾召回与用户感知。</div>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">最近操作</div>
+              <div class="info-list" id="actionLogs">
+                <div class="info-item">10:35 超级管理员新增“新能源汽車 -> 新能源汽车”。</div>
+                <div class="info-item">10:12 搜索“人工只能”命中自动替换并提示规则。</div>
+                <div class="info-item">09:42 运营人员编辑“电恼 -> 电脑”。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+  <div class="modal-mask" id="editModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">新增纠错词</div>
+        <span class="text-link" id="closeModalBtn">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-item">
+          <div class="form-label">错误词</div>
+          <div class="input-mock" id="modalWrong">人工只能</div>
+        </div>
+        <div class="form-item">
+          <div class="form-label">正确词</div>
+          <div class="input-mock" id="modalRight">人工智能</div>
+        </div>
+        <div class="form-item">
+          <div class="form-label">处理方式</div>
+          <div class="chip-group" id="modalModeGroup">
+            <span class="chip active" data-mode="自动替换后搜索">自动替换后搜索</span>
+            <span class="chip" data-mode="给出纠错提示，由用户决定">给出纠错提示，由用户决定</span>
+            <span class="chip" data-mode="自动替换并展示提示文案">自动替换并展示提示文案</span>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-label">状态</div>
+          <div class="chip-group" id="modalStatusGroup">
+            <span class="chip active" data-status="启用">启用</span>
+            <span class="chip" data-status="停用">停用</span>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-label">备注</div>
+          <div class="textarea-mock" id="modalRemark">用于高频错别字修正示意。</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" id="cancelModalBtn">取消</div>
+        <div class="btn primary" id="saveModalBtn">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    (function () {
+      var library = [
+        { id: 'C1', wrong: '人工只能', right: '人工智能', mode: '自动替换并展示提示文案', status: '启用', createdAt: '2026-05-01 10:20', updatedAt: '2026-05-10 10:12', remark: '高频错字示例' },
+        { id: 'C2', wrong: '电恼', right: '电脑', mode: '给出纠错提示，由用户决定', status: '启用', createdAt: '2026-04-28 16:10', updatedAt: '2026-05-10 09:42', remark: '存在用户选择空间' },
+        { id: 'C3', wrong: '新能源汽車', right: '新能源汽车', mode: '自动替换后搜索', status: '启用', createdAt: '2026-05-11 10:35', updatedAt: '2026-05-11 10:35', remark: '兼容繁简混写' },
+        { id: 'C4', wrong: '數字政务', right: '数字政务', mode: '自动替换后搜索', status: '停用', createdAt: '2026-04-20 09:00', updatedAt: '2026-04-22 09:30', remark: '历史测试数据' },
+        { id: 'C5', wrong: '人公智能', right: '人工智能', mode: '给出纠错提示，由用户决定', status: '启用', createdAt: '2026-05-03 14:22', updatedAt: '2026-05-08 11:50', remark: '相近错字组合' },
+        { id: 'C6', wrong: '云政務', right: '云政务', mode: '自动替换后搜索', status: '停用', createdAt: '2026-04-18 13:15', updatedAt: '2026-04-20 08:20', remark: '低频词条' }
+      ];
+
+      var hitLogs = [
+        { raw: '人工只能', right: '人工智能', result: '是', time: '2026-05-10 12:10' },
+        { raw: '新能源汽車', right: '新能源汽车', result: '是', time: '2026-05-10 11:20' },
+        { raw: '電恼', right: '电脑', result: '否', time: '2026-05-10 09:45' },
+        { raw: '人公智能', right: '人工智能', result: '是', time: '2026-05-10 08:30' }
+      ];
+
+      var state = {
+        tab: 'library',
+        filters: {
+          wrong: 'all',
+          right: 'all',
+          status: 'all',
+          mode: 'all'
+        },
+        editingId: null,
+        modalMode: '自动替换后搜索',
+        modalStatus: '启用'
+      };
+
+      var toastTimer = null;
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+
+      function addActionLog(text) {
+        var container = document.getElementById('actionLogs');
+        var item = document.createElement('div');
+        item.className = 'info-item';
+        item.textContent = text;
+        container.prepend(item);
+      }
+
+      function nowText() {
+        var d = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function statusClass(status) {
+        return status === '启用' ? 'ok' : 'warn';
+      }
+
+      function modeClass(mode) {
+        if (mode === '自动替换后搜索') return 'info';
+        if (mode === '给出纠错提示，由用户决定') return 'warn';
+        return 'ok';
+      }
+
+      function filteredLibrary() {
+        return library.filter(function (item) {
+          if (state.filters.wrong !== 'all' && item.wrong.indexOf(state.filters.wrong) === -1) return false;
+          if (state.filters.right !== 'all' && item.right !== state.filters.right) return false;
+          if (state.filters.status !== 'all' && item.status !== state.filters.status) return false;
+          if (state.filters.mode !== 'all' && item.mode !== state.filters.mode) return false;
+          return true;
+        });
+      }
+
+      function syncSummary() {
+        var enabled = library.filter(function (item) { return item.status === '启用'; }).length;
+        var auto = library.filter(function (item) { return item.mode.indexOf('自动替换') > -1; }).length;
+        document.getElementById('enabledCount').textContent = String(enabled);
+        document.getElementById('summaryEnabled').textContent = String(enabled);
+        document.getElementById('summaryTotal').textContent = String(library.length);
+        document.getElementById('summaryHit').textContent = String(hitLogs.length * 5 + 3);
+        document.getElementById('hitCount').textContent = String(hitLogs.length * 5 + 3);
+        document.getElementById('summaryAuto').textContent = String(auto);
+      }
+
+      function syncFilterUI() {
+        document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+          var groupName = group.getAttribute('data-filter-group');
+          group.querySelectorAll('.chip').forEach(function (chip) {
+            chip.classList.toggle('active', chip.getAttribute('data-value') === state.filters[groupName]);
+          });
+        });
+        document.querySelectorAll('[data-tab]').forEach(function (tab) {
+          tab.classList.toggle('active', tab.getAttribute('data-tab') === state.tab);
+        });
+        document.getElementById('libraryPanel').classList.toggle('hidden', state.tab !== 'library');
+        document.getElementById('hitsPanel').classList.toggle('hidden', state.tab !== 'hits');
+      }
+
+      function renderLibrary() {
+        var body = document.getElementById('libraryBody');
+        body.innerHTML = '';
+        filteredLibrary().forEach(function (item) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td><input type="checkbox"></td>' +
+            '<td>' + item.wrong + '</td>' +
+            '<td>' + item.right + '</td>' +
+            '<td><span class="status-tag ' + modeClass(item.mode) + '">' + item.mode + '</span></td>' +
+            '<td><span class="status-tag ' + statusClass(item.status) + '">' + item.status + '</span></td>' +
+            '<td>' + item.createdAt + '</td>' +
+            '<td>' + item.updatedAt + '</td>' +
+            '<td>' + item.remark + '</td>' +
+            '<td>' +
+              '<span class="text-link" data-action="edit" data-id="' + item.id + '">编辑</span> / ' +
+              '<span class="text-link danger" data-action="delete" data-id="' + item.id + '">删除</span> / ' +
+              '<span class="text-link" data-action="toggle" data-id="' + item.id + '">' + (item.status === '启用' ? '停用' : '启用') + '</span>' +
+            '</td>';
+          body.appendChild(tr);
+        });
+      }
+
+      function renderHitLogs() {
+        var body = document.getElementById('hitLogBody');
+        body.innerHTML = '';
+        hitLogs.forEach(function (item) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + item.raw + '</td>' +
+            '<td>' + item.right + '</td>' +
+            '<td><span class="status-tag ' + (item.result === '是' ? 'ok' : 'warn') + '">' + item.result + '</span></td>' +
+            '<td>' + item.time + '</td>';
+          body.appendChild(tr);
+        });
+      }
+
+      function openModal(mode, item) {
+        state.editingId = item ? item.id : null;
+        document.getElementById('modalTitle').textContent = mode === 'add' ? '新增纠错词' : '编辑纠错词';
+        document.getElementById('modalWrong').textContent = item ? item.wrong : '人工只能';
+        document.getElementById('modalRight').textContent = item ? item.right : '人工智能';
+        document.getElementById('modalRemark').textContent = item ? item.remark : '用于高频错别字修正示意。';
+        state.modalMode = item ? item.mode : '自动替换后搜索';
+        state.modalStatus = item ? item.status : '启用';
+        syncModalChips();
+        document.getElementById('editModal').classList.add('show');
+      }
+
+      function closeModal() {
+        document.getElementById('editModal').classList.remove('show');
+      }
+
+      function syncModalChips() {
+        document.querySelectorAll('#modalModeGroup .chip').forEach(function (chip) {
+          chip.classList.toggle('active', chip.getAttribute('data-mode') === state.modalMode);
+        });
+        document.querySelectorAll('#modalStatusGroup .chip').forEach(function (chip) {
+          chip.classList.toggle('active', chip.getAttribute('data-status') === state.modalStatus);
+        });
+      }
+
+      document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+        group.addEventListener('click', function (e) {
+          var chip = e.target.closest('.chip');
+          if (!chip) return;
+          var name = group.getAttribute('data-filter-group');
+          state.filters[name] = chip.getAttribute('data-value');
+          syncFilterUI();
+        });
+      });
+
+      document.querySelectorAll('[data-tab]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.tab = tab.getAttribute('data-tab');
+          syncFilterUI();
+        });
+      });
+
+      document.getElementById('queryBtn').addEventListener('click', function () {
+        renderLibrary();
+        showToast('已按当前条件筛选纠错词');
+        addActionLog(nowText() + ' 执行纠错词查询。');
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        state.filters = { wrong: 'all', right: 'all', status: 'all', mode: 'all' };
+        syncFilterUI();
+        renderLibrary();
+        showToast('已恢复默认筛选');
+      });
+
+      document.getElementById('addBtn').addEventListener('click', function () {
+        openModal('add');
+      });
+
+      document.getElementById('importBtn').addEventListener('click', function () {
+        showToast('已导入 3 条纠错词示意');
+        addActionLog(nowText() + ' 批量导入纠错规则。');
+      });
+
+      document.getElementById('deleteBtn').addEventListener('click', function () {
+        showToast('已执行批量删除示意');
+        addActionLog(nowText() + ' 批量删除纠错规则。');
+      });
+
+      document.getElementById('libraryBody').addEventListener('click', function (e) {
+        var action = e.target.getAttribute('data-action');
+        var id = e.target.getAttribute('data-id');
+        if (!action || !id) return;
+        var item = library.find(function (row) { return row.id === id; });
+        if (!item) return;
+        if (action === 'edit') {
+          openModal('edit', item);
+          addActionLog(nowText() + ' 编辑纠错词：' + item.wrong + '。');
+        }
+        if (action === 'delete') {
+          showToast('已删除纠错词示意');
+          addActionLog(nowText() + ' 删除纠错词：' + item.wrong + '。');
+        }
+        if (action === 'toggle') {
+          item.status = item.status === '启用' ? '停用' : '启用';
+          item.updatedAt = nowText();
+          renderLibrary();
+          syncSummary();
+          showToast('状态已更新');
+          addActionLog(nowText() + ' ' + (item.status === '启用' ? '启用' : '停用') + '纠错词：' + item.wrong + '。');
+        }
+      });
+
+      document.getElementById('modalModeGroup').addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.modalMode = chip.getAttribute('data-mode');
+        syncModalChips();
+      });
+
+      document.getElementById('modalStatusGroup').addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.modalStatus = chip.getAttribute('data-status');
+        syncModalChips();
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      document.getElementById('saveModalBtn').addEventListener('click', function () {
+        showToast(state.editingId ? '纠错词已更新' : '纠错词已新增');
+        addActionLog(nowText() + ' 保存纠错规则。');
+        closeModal();
+      });
+
+      syncFilterUI();
+      syncSummary();
+      renderLibrary();
+      renderHitLogs();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

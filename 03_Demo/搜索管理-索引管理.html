@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 索引管理 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .index-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .notice-bar {
+      border: 1px solid #ffe58f;
+      background: #fffbe6;
+      color: #ad6800;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .notice-bar strong {
+      color: #d48806;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-card {
+      border: 1px solid #efefef;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fff 0%, #fcfcff 100%);
+      padding: 12px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #262626;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .muted {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn.ghost {
+      background: #fafafa;
+      border-color: #e5e5e5;
+      color: #434343;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .status-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .status-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .status-value {
+      font-size: 14px;
+      color: #262626;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .tab {
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      font-size: 13px;
+      padding: 6px 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tab.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      color: #595959;
+      white-space: nowrap;
+    }
+
+    .status-tag.ok {
+      border-color: #b7eb8f;
+      background: #f6ffed;
+      color: #389e0d;
+    }
+
+    .status-tag.warn {
+      border-color: #ffe58f;
+      background: #fffbe6;
+      color: #d48806;
+    }
+
+    .status-tag.err {
+      border-color: #ffccc7;
+      background: #fff1f0;
+      color: #cf1322;
+    }
+
+    .status-tag.run {
+      border-color: #adc6ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+    }
+
+    .text-link {
+      color: #722ed1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .text-link.danger {
+      color: #cf1322;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .side-card {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .health-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .health-item .line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: #595959;
+      margin-bottom: 4px;
+    }
+
+    .bar {
+      height: 8px;
+      background: #f5f5f5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #722ed1 0%, #b37feb 100%);
+    }
+
+    .log-item {
+      border-left: 3px solid #d9d9d9;
+      padding-left: 10px;
+      font-size: 13px;
+      color: #595959;
+      margin-bottom: 10px;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(680px, 100%);
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .modal-foot {
+      padding: 12px 16px 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .candidate-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .candidate-item {
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .candidate-item.active {
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .input-mock {
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fff;
+      color: #262626;
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 1100;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(38, 38, 38, 0.92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: all 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body data-page-key="index-management">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-索引管理</div>
+        <div class="notice-bar" id="noticeBar">
+          <span>当前索引 <strong>cms_articles</strong> 运行正常，但近 24 小时内仍有 <strong id="noticeFailCount">12</strong> 条失败记录待处理。</span>
+          <span>建议优先处理最近失败任务，并在必要时执行单篇重建。</span>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">索引名称</div>
+            <div class="summary-value" id="summaryIndexName">cms_articles</div>
+            <div class="muted">CMS 文章主索引</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">文档总数</div>
+            <div class="summary-value" id="summaryDocCount">12836</div>
+            <div class="muted">较昨日 +128</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">最近同步</div>
+            <div class="summary-value" id="summarySyncTime">16:30</div>
+            <div class="muted">2026-05-10</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">当前状态</div>
+            <div class="summary-value" id="summaryStatusText">正常</div>
+            <div class="muted" id="summaryStatusDesc">增量同步可用</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">失败记录</div>
+            <div class="summary-value" id="summaryFailCount">12</div>
+            <div class="muted">可重试 9 条</div>
+          </div>
+        </div>
+
+        <div class="index-shell">
+          <div class="panel-stack">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">索引状态</div>
+                  <div class="muted">展示当前索引基础信息、最近同步时间和运行状态</div>
+                </div>
+                <span class="status-tag ok" id="mainStatusBadge">正常</span>
+              </div>
+              <div class="status-grid">
+                <div class="status-item">
+                  <div class="status-label">索引名称</div>
+                  <div class="status-value">cms_articles</div>
+                </div>
+                <div class="status-item">
+                  <div class="status-label">文档总数</div>
+                  <div class="status-value" id="docCountDetail">12,836</div>
+                </div>
+                <div class="status-item">
+                  <div class="status-label">最近同步时间</div>
+                  <div class="status-value" id="lastSyncDetail">2026-05-10 16:30</div>
+                </div>
+                <div class="status-item">
+                  <div class="status-label">最近重建时间</div>
+                  <div class="status-value" id="lastRebuildDetail">2026-05-08 21:00</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">操作区</div>
+                  <div class="muted">支持全量重建、单篇重建和导出失败记录</div>
+                </div>
+                <div class="toolbar">
+                  <div class="btn primary" id="fullRebuildBtn">全量重建索引</div>
+                  <div class="btn ghost" id="singleRebuildBtn">单篇重建索引</div>
+                  <div class="btn ghost" id="exportFailBtn">导出失败记录</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">同步任务列表</div>
+                  <div class="muted">展示全量/增量任务状态，支持切换任务视图与模拟重试</div>
+                </div>
+              </div>
+              <div class="tabs" id="taskTabs">
+                <span class="tab active" data-task-filter="all">全部任务</span>
+                <span class="tab" data-task-filter="running">进行中</span>
+                <span class="tab" data-task-filter="failed">有失败</span>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>任务类型</th>
+                      <th>触发方式</th>
+                      <th>处理数量</th>
+                      <th>成功数量</th>
+                      <th>失败数量</th>
+                      <th>开始时间</th>
+                      <th>结束时间</th>
+                      <th>状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="taskTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">同步失败记录</div>
+                  <div class="muted">失败原因可查看详情，支持逐条重试与批量导出</div>
+                </div>
+              </div>
+              <div class="tabs" id="failTabs">
+                <span class="tab active" data-fail-filter="all">全部失败</span>
+                <span class="tab" data-fail-filter="retryable">可重试</span>
+                <span class="tab" data-fail-filter="done">已处理</span>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>文章 ID</th>
+                      <th>文章标题</th>
+                      <th>失败原因</th>
+                      <th>失败时间</th>
+                      <th>重试状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="failTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">索引健康度</div>
+              <div class="health-list">
+                <div class="health-item">
+                  <div class="line"><span>索引完整度</span><span id="healthIndexText">96%</span></div>
+                  <div class="bar"><span id="healthIndexBar" style="width: 96%;"></span></div>
+                </div>
+                <div class="health-item">
+                  <div class="line"><span>任务成功率</span><span id="healthTaskText">92%</span></div>
+                  <div class="bar"><span id="healthTaskBar" style="width: 92%;"></span></div>
+                </div>
+                <div class="health-item">
+                  <div class="line"><span>失败处理率</span><span id="healthFailText">75%</span></div>
+                  <div class="bar"><span id="healthFailBar" style="width: 75%;"></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">联动说明</div>
+              <div class="log-item">文章编辑页保存并发布后，会触发增量同步任务。</div>
+              <div class="log-item">文章索引失败时，可在此页查看失败原因并执行重试。</div>
+              <div class="log-item">全量重建适用于字段结构调整或大批量历史数据修复。</div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">最近操作日志</div>
+              <div id="actionLogs">
+                <div class="log-item">10:12 超级管理员导出失败记录。</div>
+                <div class="log-item">09:36 系统自动执行增量同步，任务完成。</div>
+                <div class="log-item">08:55 文章 A1024 同步失败，原因：编码异常。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+  <div class="modal-mask" id="confirmModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title" id="confirmTitle">全量重建索引</div>
+        <span class="text-link" id="confirmClose">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div class="muted" id="confirmDesc">是否立即执行全量重建索引？重建期间可能出现同步任务排队。</div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" id="confirmCancel">取消</div>
+        <div class="btn primary" id="confirmSubmit">确认执行</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="singleModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title">单篇重建索引</div>
+        <span class="text-link" id="singleClose">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="muted" style="margin-bottom: 6px;">搜索文章 ID / 标题</div>
+          <div class="input-mock">请输入文章 ID 或标题关键词：新能源</div>
+        </div>
+        <div>
+          <div class="muted" style="margin-bottom: 8px;">匹配文章列表</div>
+          <div class="candidate-list" id="candidateList">
+            <div class="candidate-item active" data-article-id="A1024" data-article-title="新能源汽車政策解读">A1024 / 新能源汽車政策解读</div>
+            <div class="candidate-item" data-article-id="A1088" data-article-title="新能源车产业链观察">A1088 / 新能源车产业链观察</div>
+            <div class="candidate-item" data-article-id="A1110" data-article-title="双碳目标下的能源转型">A1110 / 双碳目标下的能源转型</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" id="singleCancel">取消</div>
+        <div class="btn primary" id="singleSubmit">确认重建</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    (function () {
+      var state = {
+        taskFilter: 'all',
+        failFilter: 'all',
+        selectedArticle: {
+          id: 'A1024',
+          title: '新能源汽車政策解读'
+        },
+        tasks: [
+          {
+            id: 'task-1',
+            type: '增量同步',
+            trigger: '发布触发',
+            total: 30,
+            success: 29,
+            fail: 1,
+            start: '2026-05-10 16:02',
+            end: '2026-05-10 16:30',
+            status: '部分失败'
+          },
+          {
+            id: 'task-2',
+            type: '全量重建',
+            trigger: '手动触发',
+            total: 12836,
+            success: 12836,
+            fail: 0,
+            start: '2026-05-08 20:10',
+            end: '2026-05-08 21:00',
+            status: '已完成'
+          },
+          {
+            id: 'task-3',
+            type: '单篇重建',
+            trigger: '失败重试',
+            total: 1,
+            success: 0,
+            fail: 0,
+            start: '2026-05-11 09:55',
+            end: '--',
+            status: '进行中'
+          }
+        ],
+        failures: [
+          {
+            id: 'A1024',
+            title: '新能源汽車政策解读',
+            reason: '内容编码异常',
+            time: '2026-05-10 11:20',
+            retryStatus: '待重试'
+          },
+          {
+            id: 'A1098',
+            title: '智能问答平台建设说明',
+            reason: '摘要字段缺失',
+            time: '2026-05-10 10:48',
+            retryStatus: '待重试'
+          },
+          {
+            id: 'A1106',
+            title: '政务 AI 模型评估报告',
+            reason: '索引模板映射冲突',
+            time: '2026-05-10 09:12',
+            retryStatus: '已重试'
+          }
+        ],
+        pendingAction: null
+      };
+
+      var toastTimer = null;
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+
+      function statusTagClass(status) {
+        if (status === '已完成') return 'ok';
+        if (status === '进行中') return 'run';
+        if (status === '部分失败' || status === '待重试') return 'warn';
+        if (status === '失败' || status === '重试失败') return 'err';
+        if (status === '已重试') return 'ok';
+        return '';
+      }
+
+      function nowText() {
+        var d = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function addLog(text) {
+        var container = document.getElementById('actionLogs');
+        var item = document.createElement('div');
+        item.className = 'log-item';
+        item.textContent = text;
+        container.prepend(item);
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('show');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('show');
+      }
+
+      function filteredTasks() {
+        if (state.taskFilter === 'running') {
+          return state.tasks.filter(function (task) { return task.status === '进行中'; });
+        }
+        if (state.taskFilter === 'failed') {
+          return state.tasks.filter(function (task) { return task.fail > 0 || task.status === '部分失败' || task.status === '失败'; });
+        }
+        return state.tasks;
+      }
+
+      function filteredFailures() {
+        if (state.failFilter === 'retryable') {
+          return state.failures.filter(function (item) { return item.retryStatus === '待重试' || item.retryStatus === '重试失败'; });
+        }
+        if (state.failFilter === 'done') {
+          return state.failures.filter(function (item) { return item.retryStatus === '已重试'; });
+        }
+        return state.failures;
+      }
+
+      function syncSummary() {
+        var failCount = state.failures.filter(function (item) { return item.retryStatus !== '已重试'; }).length;
+        document.getElementById('noticeFailCount').textContent = String(failCount);
+        document.getElementById('summaryFailCount').textContent = String(failCount);
+
+        var running = state.tasks.some(function (task) { return task.status === '进行中'; });
+        var failed = state.tasks.some(function (task) { return task.fail > 0 || task.status === '部分失败' || task.status === '失败'; });
+        var statusText = running ? '重建中' : (failed ? '异常' : '正常');
+        var statusDesc = running ? '存在进行中的重建任务' : (failed ? '需处理失败记录' : '增量同步可用');
+        document.getElementById('summaryStatusText').textContent = statusText;
+        document.getElementById('summaryStatusDesc').textContent = statusDesc;
+
+        var badge = document.getElementById('mainStatusBadge');
+        badge.textContent = statusText;
+        badge.className = 'status-tag ' + (running ? 'run' : (failed ? 'warn' : 'ok'));
+
+        var successRate = Math.max(0, 100 - failCount * 3);
+        document.getElementById('healthIndexText').textContent = Math.max(88, 100 - failCount) + '%';
+        document.getElementById('healthIndexBar').style.width = Math.max(88, 100 - failCount) + '%';
+        document.getElementById('healthTaskText').textContent = successRate + '%';
+        document.getElementById('healthTaskBar').style.width = successRate + '%';
+        var doneFails = state.failures.filter(function (item) { return item.retryStatus === '已重试'; }).length;
+        var failHandleRate = Math.round(doneFails / state.failures.length * 100);
+        document.getElementById('healthFailText').textContent = failHandleRate + '%';
+        document.getElementById('healthFailBar').style.width = failHandleRate + '%';
+      }
+
+      function renderTaskTabs() {
+        document.querySelectorAll('[data-task-filter]').forEach(function (tab) {
+          tab.classList.toggle('active', tab.getAttribute('data-task-filter') === state.taskFilter);
+        });
+      }
+
+      function renderFailTabs() {
+        document.querySelectorAll('[data-fail-filter]').forEach(function (tab) {
+          tab.classList.toggle('active', tab.getAttribute('data-fail-filter') === state.failFilter);
+        });
+      }
+
+      function renderTasks() {
+        renderTaskTabs();
+        var body = document.getElementById('taskTableBody');
+        body.innerHTML = '';
+        filteredTasks().forEach(function (task) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + task.type + '</td>' +
+            '<td>' + task.trigger + '</td>' +
+            '<td>' + task.total + '</td>' +
+            '<td>' + task.success + '</td>' +
+            '<td>' + task.fail + '</td>' +
+            '<td>' + task.start + '</td>' +
+            '<td>' + task.end + '</td>' +
+            '<td><span class="status-tag ' + statusTagClass(task.status) + '">' + task.status + '</span></td>' +
+            '<td>' +
+              '<span class="text-link" data-task-action="detail" data-task-id="' + task.id + '">查看详情</span>' +
+              (task.status === '进行中' ? ' / <span class="text-link" data-task-action="finish" data-task-id="' + task.id + '">模拟完成</span>' : '') +
+            '</td>';
+          body.appendChild(tr);
+        });
+      }
+
+      function renderFailures() {
+        renderFailTabs();
+        var body = document.getElementById('failTableBody');
+        body.innerHTML = '';
+        filteredFailures().forEach(function (item) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + item.id + '</td>' +
+            '<td>' + item.title + '</td>' +
+            '<td>' + item.reason + '</td>' +
+            '<td>' + item.time + '</td>' +
+            '<td><span class="status-tag ' + statusTagClass(item.retryStatus) + '">' + item.retryStatus + '</span></td>' +
+            '<td>' +
+              '<span class="text-link" data-fail-action="detail" data-fail-id="' + item.id + '">查看详情</span>' +
+              (item.retryStatus !== '已重试' ? ' / <span class="text-link" data-fail-action="retry" data-fail-id="' + item.id + '">重试</span>' : '') +
+            '</td>';
+          body.appendChild(tr);
+        });
+      }
+
+      function renderCandidates() {
+        document.querySelectorAll('.candidate-item').forEach(function (item) {
+          item.classList.toggle('active', item.getAttribute('data-article-id') === state.selectedArticle.id);
+        });
+      }
+
+      function render() {
+        syncSummary();
+        renderTasks();
+        renderFailures();
+        renderCandidates();
+      }
+
+      document.querySelectorAll('[data-task-filter]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.taskFilter = tab.getAttribute('data-task-filter');
+          renderTasks();
+        });
+      });
+
+      document.querySelectorAll('[data-fail-filter]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.failFilter = tab.getAttribute('data-fail-filter');
+          renderFailures();
+        });
+      });
+
+      document.getElementById('taskTableBody').addEventListener('click', function (e) {
+        var action = e.target.getAttribute('data-task-action');
+        var id = e.target.getAttribute('data-task-id');
+        if (!action || !id) return;
+        var task = state.tasks.find(function (item) { return item.id === id; });
+        if (!task) return;
+        if (action === 'detail') {
+          showToast('已展开任务详情示意');
+          addLog(nowText() + ' 查看任务详情：' + task.type + '。');
+        }
+        if (action === 'finish') {
+          task.status = task.fail > 0 ? '部分失败' : '已完成';
+          task.success = task.total - task.fail;
+          task.end = nowText();
+          document.getElementById('summarySyncTime').textContent = task.end.slice(11, 16);
+          document.getElementById('lastSyncDetail').textContent = task.end;
+          render();
+          showToast('任务状态已更新');
+          addLog(nowText() + ' 模拟完成任务：' + task.type + '。');
+        }
+      });
+
+      document.getElementById('failTableBody').addEventListener('click', function (e) {
+        var action = e.target.getAttribute('data-fail-action');
+        var id = e.target.getAttribute('data-fail-id');
+        if (!action || !id) return;
+        var item = state.failures.find(function (row) { return row.id === id; });
+        if (!item) return;
+        if (action === 'detail') {
+          showToast('失败详情：' + item.reason);
+          addLog(nowText() + ' 查看失败记录：' + item.id + '。');
+        }
+        if (action === 'retry') {
+          item.retryStatus = '已重试';
+          state.tasks.unshift({
+            id: 'task-' + Date.now(),
+            type: '单篇重建',
+            trigger: '失败重试',
+            total: 1,
+            success: 1,
+            fail: 0,
+            start: nowText(),
+            end: nowText(),
+            status: '已完成'
+          });
+          document.getElementById('summarySyncTime').textContent = nowText().slice(11, 16);
+          document.getElementById('lastSyncDetail').textContent = nowText();
+          render();
+          showToast('已发起重试并完成同步');
+          addLog(nowText() + ' 重试失败记录：' + item.id + '。');
+        }
+      });
+
+      document.getElementById('fullRebuildBtn').addEventListener('click', function () {
+        state.pendingAction = 'full-rebuild';
+        document.getElementById('confirmTitle').textContent = '全量重建索引';
+        document.getElementById('confirmDesc').textContent = '是否立即执行全量重建索引？重建期间可能出现同步任务排队。';
+        openModal('confirmModal');
+      });
+
+      document.getElementById('singleRebuildBtn').addEventListener('click', function () {
+        openModal('singleModal');
+      });
+
+      document.getElementById('exportFailBtn').addEventListener('click', function () {
+        showToast('失败记录已导出');
+        addLog(nowText() + ' 导出失败记录。');
+      });
+
+      document.querySelectorAll('.candidate-item').forEach(function (item) {
+        item.addEventListener('click', function () {
+          state.selectedArticle = {
+            id: item.getAttribute('data-article-id'),
+            title: item.getAttribute('data-article-title')
+          };
+          renderCandidates();
+        });
+      });
+
+      document.getElementById('confirmClose').addEventListener('click', function () { closeModal('confirmModal'); });
+      document.getElementById('confirmCancel').addEventListener('click', function () { closeModal('confirmModal'); });
+      document.getElementById('singleClose').addEventListener('click', function () { closeModal('singleModal'); });
+      document.getElementById('singleCancel').addEventListener('click', function () { closeModal('singleModal'); });
+
+      document.getElementById('confirmSubmit').addEventListener('click', function () {
+        if (state.pendingAction === 'full-rebuild') {
+          state.tasks.unshift({
+            id: 'task-' + Date.now(),
+            type: '全量重建',
+            trigger: '手动触发',
+            total: Number(document.getElementById('summaryDocCount').textContent),
+            success: 0,
+            fail: 0,
+            start: nowText(),
+            end: '--',
+            status: '进行中'
+          });
+          document.getElementById('lastRebuildDetail').textContent = nowText();
+          showToast('已开始全量重建');
+          addLog(nowText() + ' 发起全量重建索引。');
+          render();
+        }
+        closeModal('confirmModal');
+      });
+
+      document.getElementById('singleSubmit').addEventListener('click', function () {
+        state.tasks.unshift({
+          id: 'task-' + Date.now(),
+          type: '单篇重建',
+          trigger: '手动触发',
+          total: 1,
+          success: 0,
+          fail: 0,
+          start: nowText(),
+          end: '--',
+          status: '进行中'
+        });
+        showToast('已发起单篇重建：' + state.selectedArticle.id);
+        addLog(nowText() + ' 发起单篇重建：' + state.selectedArticle.id + ' / ' + state.selectedArticle.title + '。');
+        render();
+        closeModal('singleModal');
+      });
+
+      render();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

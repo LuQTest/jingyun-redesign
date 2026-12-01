@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内容审核</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .decide-row { display: flex; gap: 8px; justify-content: flex-end; }
+    .opinion-err { color: #ff4d4f; font-size: 12px; display: none; }
+    .opinion-err.show { display: block; }
+    .change-list { display: grid; gap: 6px; font-size: 13px; }
+    .change-list div { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding: 8px 10px; background: #fafafa; border-radius: 8px; line-height: 1.7; }
+    .change-list b { color: #8c8c8c; font-weight: 400; }
+  </style>
+</head>
+<body data-page-key="audit" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <div class="page-head">
+            <div class="seg-tabs" data-tabs="list">
+              <div class="seg-tab active" data-tab="todo">待审核<span class="count" id="todoCount"></span></div>
+              <div class="seg-tab" data-tab="done">已处理</div>
+            </div>
+          </div>
+
+          <div class="card-shell">
+            <div class="list-toolbar">
+              <div class="group">
+                <div class="btn ghost" id="batchBtn" data-pane="list:todo">批量操作 ▾</div>
+              </div>
+              <div class="group">
+                <select class="filter-select" id="fCol"><option value="">全部栏目</option><option>签证须知</option><option>常见问题</option><option>办理流程</option><option>通知公告</option><option>资料下载</option><option>首页弹窗</option></select>
+                <select class="filter-select" id="fModel"><option value="">全部模型</option><option>文章系统</option><option>下载系统</option><option>弹窗公告</option></select>
+                <select class="filter-select" id="fBy"><option value="">全部提交人</option><option>王敏</option><option>李静</option><option>陈晓</option><option>张华</option></select>
+                <select class="filter-select hidden" id="fRes"><option value="">全部审核结果</option><option>通过</option><option>通过并发布</option><option>驳回</option></select>
+                <div class="date-range"><span class="lbl">提交日期</span><input type="date" id="fFrom" value="2026-11-01"><span>→</span><input type="date" id="fTo" value="2026-11-25"></div>
+                <div class="key-search"><input class="filter-input" id="fKey" placeholder="内容标题"><div class="btn ghost" id="queryBtn">⌕</div></div>
+                <div class="btn ghost" id="resetBtn">重置</div>
+              </div>
+            </div>
+            <div class="table-wrap" data-pane="list:todo">
+              <table class="table">
+                  <thead><tr>
+                    <th style="width:36px;"><input class="select-all" type="checkbox" data-select-all="todoRows"></th>
+                    <th>内容标题</th><th>模型</th><th>所属栏目</th><th>提交人</th><th>提交时间</th><th>敏感词</th><th>操作</th>
+                  </tr></thead>
+                  <tbody id="todoRows"></tbody>
+                </table>
+            </div>
+            <div class="table-wrap hidden" data-pane="list:done">
+              <table class="table">
+                  <thead><tr>
+                    <th>内容标题</th><th>模型</th><th>所属栏目</th><th>提交人</th><th>审核结果</th><th>审核人</th><th>审核时间</th><th>审核意见</th><th>操作</th>
+                  </tr></thead>
+                  <tbody id="doneRows"></tbody>
+                </table>
+            </div>
+            <div class="pagination-bar" id="pager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 审核抽屉 -->
+  <div class="drawer-mask" id="auditDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div style="display:flex;gap:8px;align-items:center;"><span class="modal-title" id="dTitle"></span><span id="dTags"></span></div>
+        <span class="close-x" data-close>×</span>
+      </div>
+      <div class="drawer-body" id="dBody"></div>
+      <div class="drawer-foot" id="dFoot">
+        <textarea class="form-textarea" id="opinion" rows="3" maxlength="500" placeholder="审核意见，驳回时必填"></textarea>
+        <div style="display:flex;justify-content:space-between;"><div class="opinion-err" id="opinionErr">驳回时请填写审核意见</div><span class="cell-muted" style="font-size:12px;margin-left:auto;" id="opCount">0/500</span></div>
+        <div class="decide-row">
+          <div class="btn danger" id="rejectBtn">驳回</div>
+          <div class="btn ghost" id="passBtn">通过（进入待发布）</div>
+          <div class="btn primary" id="passPubBtn">通过并发布</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量审核 -->
+  <div class="modal-mask" id="batchModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="bmTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="info-grid"><dt>已选内容</dt><dd id="bmCount"></dd></div>
+        <div class="alert-bar warn" id="bmHit"></div>
+        <div class="h-form compact">
+          <div class="h-row" id="bmMode"><label>通过后</label>
+            <div class="radio-group inline"><label><input type="radio" name="bmPub" value="0" checked>进入待发布</label><label><input type="radio" name="bmPub" value="1">直接发布</label></div>
+          </div>
+          <div class="h-row"><label><span class="form-required" id="bmReq">*</span>审核意见</label>
+            <div>
+              <textarea class="form-textarea" id="bmOpinion" rows="3" maxlength="500"></textarea>
+              <div class="cell-muted" style="font-size:12px;text-align:right;" id="bmCountTxt">0/500</div>
+              <div class="opinion-err" id="bmErr">驳回时请填写审核意见</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="bmOk">确认</div></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var todo = [
+      { id: 1084, title: '学生签证常见问题汇总', kind: 'new', model: '文章系统', col: '常见问题', by: '王敏', at: '2026-11-24 16:02',
+        hits: [{ w: '最快', f: '详细内容', note: '指官方「优先服务」，原文引用官网名称。' }],
+        body: '<p>问：学生签证<mark class="hit-warn">最快</mark>多久出签？</p><p>答：标准审理周期为 15 个工作日，购买优先服务可缩短至 5 个工作日。</p><p>问：录取通知书需要原件吗？</p><p>答：需提供原件及复印件各一份。</p>',
+        info: { 推送栏目: '—', 关键字: '学生签证、X1、X2', 发布时间: '2026-11-26 09:00', 下线时间: '—', 标签: '最新' } },
+      { id: 1085, title: '关于圣诞假期签证中心营业时间调整的通知', kind: 'edit', model: '文章系统', col: '通知公告', by: '李静', at: '2026-11-24 11:20', hits: [],
+        changes: [['详细内容', '12 月 24 日至 12 月 <del class="diff-del">26</del><ins class="diff-add">27</ins> 日闭馆']],
+        body: '<p>各位申请人：</p><p>圣诞假期期间，伦敦签证中心于 12 月 24 日至 12 月 <del class="diff-del">26</del><ins class="diff-add">27</ins> 日闭馆，12 月 28 日起恢复正常办公。已预约上述日期的申请人请重新预约。</p>',
+        info: { 推送栏目: '—', 关键字: '营业时间、圣诞', 发布时间: '2026-11-20 09:30', 下线时间: '2026-12-01', 标签: '最新' } },
+      { id: 2013, title: '2027 版签证申请表（PDF）', kind: 'new', model: '下载系统', col: '资料下载', by: '陈晓', at: '2026-11-23 18:45', hits: [],
+        body: '<p>适用于 2027 年 1 月 1 日起递交的全部签证类别。</p><p>附件：visa-form-2027.pdf（412 KB）</p>',
+        info: { 示意图: 'form-cover.png', 时间: '2026-11-23', 描述: '2027 年新版申请表' } },
+      { id: 3005, title: '圣诞期间预约提醒', kind: 'new', model: '弹窗公告', col: '首页弹窗', by: '李静', at: '2026-11-23 10:30', hits: [],
+        body: '<p>12 月 24 日至 27 日闭馆，请提前预约递签。</p>',
+        info: { 开始时间: '2026-12-10 00:00', 结束时间: '2026-12-27 23:59', 弹出间隔: '1440 分钟（每 24 小时）' } },
+      { id: 1079, title: '商务签证常见拒签原因', kind: 'new', model: '文章系统', col: '常见问题', by: '张华', at: '2026-11-22 15:12',
+        hits: [{ w: '内部渠道', f: '详细内容', note: '用于提醒申请人不要相信所谓内部渠道，属于警示用语。' }],
+        body: '<p>一、邀请函信息与申请表不一致；</p><p>二、资金证明不足；</p><p>三、通过所谓<mark class="hit-warn">内部渠道</mark>递交的材料一律不予受理，请通过官方预约系统办理。</p>',
+        info: { 推送栏目: '签证须知', 关键字: '商务签证、拒签', 发布时间: '2026-11-25 09:00', 下线时间: '—', 标签: '热门' } }
+    ];
+    var done = [
+      { id: 1083, title: '短期探亲签证办理流程说明', model: '文章系统', col: '办理流程', by: '陈晓', res: '驳回', who: '周岚', at: '2026-11-23 15:20', op: '第三步缺少生物信息录入的预约链接；「内部渠道」表述不当，建议删除。' },
+      { id: 1082, title: '商务签证邀请函模板说明', model: '文章系统', col: '签证须知', by: '李静', res: '通过', who: '周岚', at: '2026-11-22 10:11', op: '' },
+      { id: 1086, title: '2026年冬季英国访问签证材料清单更新', model: '文章系统', col: '签证须知', by: '王敏', res: '通过并发布', who: '周岚', at: '2026-11-18 09:42', op: '材料清单已与官网核对。' },
+      { id: 3004, title: '签证中心地址变更公告', model: '弹窗公告', col: '首页弹窗', by: '李静', res: '通过并发布', who: '周岚', at: '2026-11-15 14:30', op: '' }
+    ];
+    done.forEach(function (r) {
+      r.kind = 'new'; r.hits = []; r.info = {}; r.sub = r.at;
+      r.body = '<p>' + r.title + '。正文内容略。</p>';
+    });
+    function future(r) { var p = r.info && r.info['发布时间']; return p && p > '2026-11-25 10:30' ? p : ''; }
+    function filt(r, isDone) {
+      var d = (isDone ? r.sub : r.at).slice(0, 10);
+      return (!fCol.value || r.col === fCol.value) && (!fModel.value || r.model === fModel.value) && (!fBy.value || r.by === fBy.value) &&
+        (!fKey.value.trim() || r.title.indexOf(fKey.value.trim()) > -1) && (!fFrom.value || d >= fFrom.value) && (!fTo.value || d <= fTo.value) &&
+        (!isDone || !fRes.value || r.res === fRes.value);
+    }
+    var RES = { '驳回': 'err', '通过': 'info', '通过并发布': 'ok' };
+    var KIND = { 'new': '<span class="mini-tag purple">新稿</span>', edit: '<span class="mini-tag orange">修改稿</span>' };
+
+    function render() {
+      todoCount.textContent = todo.length;
+      todoCount.style.display = todo.length ? '' : 'none';
+      var tl = todo.filter(function (r) { return filt(r); }), dl = done.filter(function (r) { return filt(r, true); });
+      todoRows.innerHTML = tl.length ? tl.map(function (r) {
+        var i = todo.indexOf(r);
+        return '<tr data-i="' + i + '"><td><input class="row-check" type="checkbox"></td>' +
+          '<td><div class="title-cell"><strong>' + r.title + '</strong><div class="sub">ID ' + r.id + ' ' + KIND[r.kind] + '</div></div></td>' +
+          '<td>' + r.model + '</td><td>' + r.col + '</td><td>' + r.by + '</td><td class="cell-muted">' + r.at + '</td>' +
+          '<td>' + (r.hits.length ? '<span class="status-pill warn">提示确认 ' + r.hits.length + '</span>' : '<span class="cell-muted">未命中</span>') + '</td>' +
+          '<td><span class="text-link" data-audit="' + i + '">审核</span></td></tr>';
+      }).join('') : '<tr class="empty-row"><td colspan="8"><div class="empty-state"><strong>' + (todo.length ? '没有符合条件的内容' : '暂无待审核内容') + '</strong></div></td></tr>';
+      doneRows.innerHTML = !dl.length ? '<tr class="empty-row"><td colspan="9"><div class="empty-state"><strong>没有符合条件的内容</strong></div></td></tr>' : dl.map(function (r) {
+        return '<tr><td><div class="title-cell"><strong>' + r.title + '</strong></div></td><td>' + r.model + '</td><td>' + r.col + '</td><td>' + r.by + '</td>' +
+          '<td><span class="dot-status ' + RES[r.res] + '">' + r.res + '</span></td><td>' + r.who + '</td><td class="cell-muted">' + r.at + '</td>' +
+          '<td style="max-width:260px;" class="cell-muted">' + (r.op || '—') + '</td><td><span class="text-link" data-view="' + done.indexOf(r) + '">查看</span></td></tr>';
+      }).join('');
+      UI.syncBatch('todoRows');
+      UI.pager(pager, fRes.classList.contains('hidden') ? tl.length : dl.length);
+    }
+
+    var cur = -1;
+    function openAudit(i, ro) {
+      var r = ro ? done[i] : todo[i]; cur = ro ? -1 : i;
+      dTitle.textContent = r.title;
+      dTags.innerHTML = KIND[r.kind] + ' <span class="mini-tag">' + r.model + '</span>' + (!ro && future(r) ? ' <span class="mini-tag purple">定时发布 ' + future(r) + '</span>' : '');
+      dFoot.style.display = ro ? 'none' : '';
+      var html = '';
+      if (ro) html += '<div class="alert-bar ' + (r.res === '驳回' ? 'err' : 'info') + '"><div><strong>' + r.res + '</strong>　' + r.who + ' · ' + r.at + (r.op ? '<br>' + UI.esc(r.op) : '') + '</div></div>';
+      if (r.hits.length) {
+        html += '<div><div class="block-title">敏感词命中 <span class="status-pill warn">提示确认 ' + r.hits.length + '</span></div><div class="hit-list">' +
+          r.hits.map(function (h) {
+            return '<div class="hit-item warn"><div class="hit-head"><span class="hit-word">' + h.w + '</span><span class="mini-tag orange">提示确认</span><span class="mini-tag">' + h.f + '</span></div>' +
+              '<div class="hit-note"><span class="cell-muted">保留说明：</span>' + h.note + '</div></div>';
+          }).join('') + '</div></div>';
+      }
+      if (r.changes) {
+        html += '<div><div class="block-title">本次修改</div><div class="change-list">' +
+          r.changes.map(function (c) { return '<div><b>' + c[0] + '</b><span>' + c[1] + '</span></div>'; }).join('') + '</div></div>';
+      }
+      html += '<div><div class="block-title">基本信息</div><dl class="info-grid"><dt>ID</dt><dd>' + r.id + '</dd><dt>所属栏目</dt><dd>' + r.col + '</dd>' +
+        Object.keys(r.info).map(function (k) { return '<dt>' + k + '</dt><dd>' + r.info[k] + '</dd>'; }).join('') + '</dl></div>';
+      html += '<div><div class="block-title">内容</div><div class="article-preview"><h3>' + r.title + '</h3><div class="meta">' + r.by + ' · 提交于 ' + r.at + '</div>' + r.body + '</div></div>';
+      html += '<div><div class="block-title">审核记录</div><div class="timeline">' +
+        (r.kind === 'edit' ? '<div class="tl-item"><div class="tl-dot info"></div><div class="tl-main"><div class="tl-line"><span class="tl-action">提交修改稿</span><span>' + r.by + '</span><span class="mini-tag">v3</span><span class="tl-time">' + r.at + '</span></div></div></div>' +
+          '<div class="tl-item"><div class="tl-dot ok"></div><div class="tl-main"><div class="tl-line"><span class="tl-action">发布</span><span>周岚</span><span class="mini-tag">v2</span><span class="tl-time">2026-11-20 09:30</span></div></div></div>' +
+          '<div class="tl-item"><div class="tl-dot ok"></div><div class="tl-main"><div class="tl-line"><span class="tl-action">通过</span><span>周岚</span><span class="mini-tag">v2</span><span class="tl-time">2026-11-20 09:28</span></div></div></div>'
+          : '<div class="tl-item"><div class="tl-dot info"></div><div class="tl-main"><div class="tl-line"><span class="tl-action">提交审核</span><span>' + r.by + '</span><span class="mini-tag">v1</span><span class="tl-time">' + r.at + '</span></div></div></div>') +
+        '</div></div>';
+      dBody.innerHTML = html;
+      opinion.value = ''; opCount.textContent = '0/500'; opinion.classList.remove('field-error'); opinionErr.classList.remove('show');
+      UI.open('auditDrawer');
+    }
+    todoRows.addEventListener('click', function (e) { var a = e.target.closest('[data-audit]'); if (a) openAudit(+a.getAttribute('data-audit')); });
+    doneRows.addEventListener('click', function (e) { var a = e.target.closest('[data-view]'); if (a) openAudit(+a.getAttribute('data-view'), true); });
+
+    function finish(list, res, op) {
+      list.forEach(function (r) {
+        todo.splice(todo.indexOf(r), 1);
+        done.unshift(Object.assign({}, r, { sub: r.at, res: res, who: '周岚', at: '2026-11-25 10:30', op: op }));
+      });
+      render();
+    }
+    rejectBtn.onclick = function () {
+      if (!opinion.value.trim()) { opinion.classList.add('field-error'); opinionErr.classList.add('show'); opinion.focus(); return; }
+      finish([todo[cur]], '驳回', opinion.value.trim()); UI.close('auditDrawer'); UI.toast('已驳回，已通知提交人');
+    };
+    passBtn.onclick = function () { finish([todo[cur]], '通过', opinion.value.trim()); UI.close('auditDrawer'); UI.toast('已通过，进入待发布'); };
+    passPubBtn.onclick = function () {
+      var r = todo[cur], f = future(r);
+      finish([r], '通过并发布', opinion.value.trim()); UI.close('auditDrawer');
+      UI.toast(f ? '已通过，将于 ' + f + ' 定时发布' : '已通过并发布');
+    };
+    opinion.addEventListener('input', function () { opCount.textContent = opinion.value.length + '/500'; opinion.classList.remove('field-error'); opinionErr.classList.remove('show'); });
+    bmOpinion.addEventListener('input', function () { bmCountTxt.textContent = bmOpinion.value.length + '/500'; bmOpinion.classList.remove('field-error'); bmErr.classList.remove('show'); });
+    queryBtn.onclick = render;
+    fKey.addEventListener('keydown', function (e) { if (e.key === 'Enter') render(); });
+    [fCol, fModel, fBy, fRes, fFrom, fTo].forEach(function (el) { el.addEventListener('change', render); });
+    resetBtn.onclick = function () {
+      fCol.value = fModel.value = fBy.value = fRes.value = fKey.value = ''; fFrom.value = '2026-11-01'; fTo.value = '2026-11-25'; render();
+    };
+    document.addEventListener('tabchange', function (e) { if (e.detail.group === 'list') { fRes.classList.toggle('hidden', e.detail.tab !== 'done'); render(); } });
+
+    var bmType = '';
+    function openBatch(type) {
+      var s = UI.checked('todoRows');
+      bmType = type;
+      bmTitle.textContent = type === 'pass' ? '批量通过' : '批量驳回';
+      bmCount.textContent = s.length + ' 条';
+      var hit = s.filter(function (c) { return todo[+c.closest('tr').getAttribute('data-i')].hits.length; }).length;
+      bmHit.style.display = type === 'pass' && hit ? '' : 'none';
+      bmHit.innerHTML = '其中 <b>' + hit + '</b> 条命中提示确认类敏感词，建议逐条查看保留说明后再通过。';
+      bmCountTxt.textContent = '0/500';
+      bmMode.style.display = type === 'pass' ? '' : 'none';
+      bmReq.style.display = type === 'pass' ? 'none' : '';
+      bmOpinion.value = ''; bmOpinion.placeholder = type === 'pass' ? '选填' : '驳回原因将同步给每位提交人';
+      bmErr.classList.remove('show'); bmOpinion.classList.remove('field-error');
+      UI.open('batchModal');
+    }
+    UI.batchMenu(batchBtn, 'todoRows', [['pass', '批量通过'], ['reject', '批量驳回', 'danger']], openBatch);
+    bmOk.onclick = function () {
+      var list = UI.checked('todoRows').map(function (c) { return todo[+c.closest('tr').getAttribute('data-i')]; });
+      if (bmType === 'reject' && !bmOpinion.value.trim()) { bmOpinion.classList.add('field-error'); bmErr.classList.add('show'); return; }
+      var pub = document.querySelector('input[name=bmPub]:checked').value === '1';
+      var sch = pub && bmType === 'pass' ? list.filter(future).length : 0;
+      finish(list, bmType === 'reject' ? '驳回' : pub ? '通过并发布' : '通过', bmOpinion.value.trim());
+      UI.close('batchModal'); UI.toast((bmType === 'reject' ? '已驳回 ' : '已通过 ') + list.length + ' 条' + (sch ? '，其中 ' + sch + ' 条将按发布时间定时上线' : ''));
+    };
+    render();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文章管理 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .tip-bar {
+      border: 1px solid #d6e4ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tip-bar a {
+      color: #1d39c4;
+      font-weight: 600;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+
+    .kpi-name {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+      color: #262626;
+    }
+
+    .split {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn.ghost {
+      background: #fafafa;
+      border-color: #e5e5e5;
+      color: #434343;
+    }
+
+    .select-hint {
+      background: #fffbe6;
+      border: 1px solid #ffe58f;
+      color: #ad6800;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .table th {
+      white-space: nowrap;
+    }
+
+    .table td {
+      vertical-align: top;
+    }
+
+    .title-cell strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .muted {
+      color: #8c8c8c;
+      font-size: 12px;
+    }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      border: 1px solid #d9d9d9;
+      color: #595959;
+      background: #fff;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .pill.green {
+      border-color: #b7eb8f;
+      color: #389e0d;
+      background: #f6ffed;
+    }
+
+    .pill.blue {
+      border-color: #adc6ff;
+      color: #1d39c4;
+      background: #f0f5ff;
+    }
+
+    .pill.red {
+      border-color: #ffccc7;
+      color: #cf1322;
+      background: #fff1f0;
+    }
+
+    .pill.orange {
+      border-color: #ffe58f;
+      color: #d48806;
+      background: #fffbe6;
+    }
+
+    .ops {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .text-link {
+      color: #722ed1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .text-link.danger {
+      color: #cf1322;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      border-radius: 6px;
+      font-size: 13px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .page-btn.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .grid-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .modal-mock {
+      border: 1px dashed #d9d9d9;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fcfcfc;
+    }
+  </style>
+</head>
+<body data-page-key="article-list">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 内容管理 / 文章管理-列表</div>
+        <div class="tip-bar">
+          <span>当前有 <strong>12</strong> 篇文章索引同步失败，其中 <strong>9</strong> 篇可直接重试。</span>
+          <a href="搜索管理-索引管理.html">去索引管理处理</a>
+        </div>
+
+<div class="card">
+  <div class="card-title">发布与搜索概览</div>
+  <div class="kpi-grid">
+    <div class="kpi-item">
+      <div class="kpi-name">文章总数</div>
+      <div class="kpi-value">128</div>
+    </div>
+    <div class="kpi-item">
+      <div class="kpi-name">已发布</div>
+      <div class="kpi-value">102</div>
+    </div>
+    <div class="kpi-item">
+      <div class="kpi-name">参与搜索</div>
+      <div class="kpi-value">87</div>
+    </div>
+    <div class="kpi-item">
+      <div class="kpi-name">同步失败</div>
+      <div class="kpi-value">12</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">筛选区</div>
+  <div class="filter-row">
+    <div class="field">文章标题：请输入关键词</div>
+    <div class="field">所属栏目：全部</div>
+    <div class="field">置顶：全部</div>
+    <div class="field">状态：全部</div>
+    <div class="field">是否参与搜索：全部</div>
+    <div class="field">搜索索引状态：全部</div>
+    <div class="field">标签：全部</div>
+    <div class="field">发布时间：近30天</div>
+    <div class="btn primary">查询</div>
+    <div class="btn ghost">重置</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="split">
+    <div class="card-title">批量操作区</div>
+    <a class="btn primary" href="文章管理-新增编辑.html">新增文章</a>
+  </div>
+  <div class="select-hint">已选 3 篇文章，可执行批量发布、批量移出搜索、批量重建索引。</div>
+  <div class="toolbar">
+    <div class="btn ghost">批量发布</div>
+    <div class="btn ghost">批量下线</div>
+    <div class="btn ghost">批量置顶</div>
+    <div class="btn ghost">取消置顶</div>
+    <div class="btn ghost">批量删除</div>
+    <div class="btn ghost">重置排序</div>
+    <div class="btn ghost">标记标签</div>
+    <div class="btn ghost">移动文章</div>
+    <div class="btn ghost">批量加入搜索</div>
+    <div class="btn ghost">批量移出搜索</div>
+    <div class="btn ghost">批量重建索引</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">文章列表</div>
+  <div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th><input type="checkbox" checked></th>
+        <th>文章标题</th>
+        <th>所属栏目</th>
+        <th>置顶</th>
+        <th>排序</th>
+        <th>调用码</th>
+        <th>标签</th>
+        <th>状态</th>
+        <th>是否参与搜索</th>
+        <th>搜索索引状态</th>
+        <th>浏览量</th>
+        <th>创建人</th>
+        <th>发布时间</th>
+        <th>最近索引同步时间</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><input type="checkbox" checked></td>
+        <td class="title-cell">
+          <strong>AI 技术在政务中的应用实践</strong>
+          <span class="muted">摘要命中：围绕审批效率与数据治理的实践经验...</span>
+        </td>
+        <td>新闻中心</td>
+        <td><span class="pill orange">置顶</span></td>
+        <td>1</td>
+        <td>ART_10021</td>
+        <td>AI, 政务</td>
+        <td><span class="pill green">已发布</span></td>
+        <td><span class="pill green">参与</span></td>
+        <td><span class="pill blue">已入索引</span></td>
+        <td>9,821</td>
+        <td>王编辑</td>
+        <td>2026-05-08 10:20</td>
+        <td>2026-05-10 15:32</td>
+        <td>
+          <div class="ops">
+            <a class="text-link" href="文章管理-新增编辑.html">查看</a>
+            <a class="text-link" href="文章管理-新增编辑.html">编辑</a>
+            <span class="text-link danger">移出搜索</span>
+            <span class="text-link">重建索引</span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td><input type="checkbox" checked></td>
+        <td class="title-cell">
+          <strong>新能源汽車政策解读</strong>
+          <span class="muted">正文命中：政策窗口期与补贴变化说明...</span>
+        </td>
+        <td>行业观察</td>
+        <td><span class="pill">否</span></td>
+        <td>8</td>
+        <td>ART_10018</td>
+        <td>新能源, 产业</td>
+        <td><span class="pill green">已发布</span></td>
+        <td><span class="pill green">参与</span></td>
+        <td><span class="pill red">同步失败</span></td>
+        <td>4,230</td>
+        <td>李运营</td>
+        <td>2026-05-07 14:08</td>
+        <td>2026-05-10 11:20</td>
+        <td>
+          <div class="ops">
+            <a class="text-link" href="文章管理-新增编辑.html">编辑</a>
+            <span class="text-link">失败原因</span>
+            <span class="text-link">重建索引</span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td><input type="checkbox"></td>
+        <td class="title-cell">
+          <strong>旧版系统升级说明</strong>
+          <span class="muted">下线文章，不参与搜索</span>
+        </td>
+        <td>帮助中心</td>
+        <td><span class="pill">否</span></td>
+        <td>22</td>
+        <td>ART_09997</td>
+        <td>升级, 通知</td>
+        <td><span class="pill orange">已下线</span></td>
+        <td><span class="pill">不参与</span></td>
+        <td><span class="pill">未入索引</span></td>
+        <td>1,110</td>
+        <td>赵管理员</td>
+        <td>2026-04-29 09:30</td>
+        <td>--</td>
+        <td>
+          <div class="ops">
+            <a class="text-link" href="文章管理-新增编辑.html">查看</a>
+            <span class="text-link">加入搜索</span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td><input type="checkbox" checked></td>
+        <td class="title-cell">
+          <strong>数字化转型路线图</strong>
+          <span class="muted">标题命中：企业数字化转型实施路径</span>
+        </td>
+        <td>产品动态</td>
+        <td><span class="pill">否</span></td>
+        <td>12</td>
+        <td>ART_10035</td>
+        <td>数字化, 产品</td>
+        <td><span class="pill green">已发布</span></td>
+        <td><span class="pill green">参与</span></td>
+        <td><span class="pill orange">同步中</span></td>
+        <td>2,908</td>
+        <td>周编辑</td>
+        <td>2026-05-09 19:15</td>
+        <td>2026-05-10 16:02</td>
+        <td>
+          <div class="ops">
+            <a class="text-link" href="文章管理-新增编辑.html">编辑</a>
+            <span class="text-link">查看同步</span>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="pagination">
+    <button class="page-btn">上一页</button>
+    <button class="page-btn active">1</button>
+    <button class="page-btn">2</button>
+    <button class="page-btn">3</button>
+    <button class="page-btn">下一页</button>
+    <span class="muted">共 128 条</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">关键弹窗演示</div>
+  <div class="grid-row">
+    <div class="modal-mock">
+      <div><strong>移出搜索确认</strong></div>
+      <div class="muted" style="margin: 6px 0;">移出后，该文章将不再出现在站内搜索结果中，是否继续？</div>
+      <div class="toolbar"><div class="btn ghost">取消</div><div class="btn primary">确认移出</div></div>
+    </div>
+    <div class="modal-mock">
+      <div><strong>同步失败原因</strong></div>
+      <div class="muted" style="margin: 6px 0;">文章标题：新能源汽車政策解读 / 原因：内容编码异常</div>
+      <div class="toolbar"><div class="btn ghost">关闭</div><div class="btn primary">重试</div></div>
+    </div>
+  </div>
+</div>
+
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

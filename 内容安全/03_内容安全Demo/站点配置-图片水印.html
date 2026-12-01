@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>站点配置 · 图片水印</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .h-form { gap: 16px; }
+    .h-row { grid-template-columns: 100px minmax(0, 1fr); }
+    .h-row > label { font-size: 14px; line-height: 38px; }
+    .h-form .form-input { max-width: 340px; font-size: 14px; }
+    .radio-group, .check-line, .alert-bar { font-size: 14px; }
+    .field-hint, .cell-muted { font-size: 13px; }
+    .panel-title { font-size: 15px; }
+    .inherit-opt strong { font-size: 15px; }
+    .inherit-opt span { font-size: 13px; }
+    .locked-form { opacity: 0.55; pointer-events: none; }
+    .logo-slot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px; border: 1px solid transparent; border-radius: 10px; margin: -6px; }
+    .logo-slot.field-error { border-color: #ff4d4f; background: #fffafa; }
+    .logo-slot .thumb { width: 72px; height: 42px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #8c8c8c; border: 1px solid #f0f0f0; }
+    .logo-slot .thumb.has-logo { color: #722ed1; font-weight: 800; border-color: #d3adf7; }
+    .h-form.off .h-row:not(:first-child) { opacity: .55; }
+    .wm-notes { margin-top: 12px; display: grid; gap: 6px; font-size: 13px; color: #8c8c8c; line-height: 1.65; }
+    .scope-box { border: 1px solid #f0f0f0; border-radius: 10px; overflow: hidden; max-width: 520px; background: #fff; }
+    .scope-box.field-error { border-color: #ff4d4f; }
+    .scope-group { padding: 12px 16px; display: grid; gap: 10px; }
+    .scope-group + .scope-group { border-top: 1px solid #f5f5f5; }
+    .scope-parent { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #262626; cursor: pointer; }
+    .scope-parent input, .scope-child input { accent-color: #722ed1; width: 15px; height: 15px; }
+    .scope-parent .sub { font-size: 12px; font-weight: 400; color: #8c8c8c; }
+    .scope-children { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-left: 22px; }
+    .scope-child { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: #434343; cursor: pointer; }
+    .color-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-height: 38px; }
+    .color-custom { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px 0 6px; border: 1px solid #dde1e7; border-radius: 10px; background: #fff; }
+    .color-custom:focus-within { border-color: #722ed1; box-shadow: 0 0 0 2px rgba(114, 46, 209, 0.08); }
+    .color-custom input[type=color] { width: 22px; height: 22px; border: none; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+    .color-custom input[type=text] { width: 72px; border: none; outline: none; font-size: 14px; font-family: 'SF Mono', Menlo, Consolas, monospace; color: #262626; text-transform: uppercase; }
+    .var-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: #8c8c8c; }
+    .var-pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px; border: 1px dashed #d3adf7; background: #fcf9ff; color: #722ed1; font-size: 12px; cursor: pointer; user-select: none; transition: all 0.15s; }
+    .var-pill:hover { background: #f9f0ff; border-color: #722ed1; }
+    .preview-meta { font-size: 13px; font-weight: 400; color: #8c8c8c; }
+    #tileChip { font-size: 13px !important; padding: 7px 14px !important; }
+    .wm-mark { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wm-tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body data-page-key="site-watermark" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <div class="inherit-card" id="inheritBlock">
+            <div class="inherit-opt active" data-inherit="1"><strong>跟随平台默认</strong><span>在系统管理中修改开关或样式后，本站自动同步（动态变量自动替换为本站信息）</span></div>
+            <div class="inherit-opt" data-inherit="0"><strong>本站自定义</strong><span>独立控制本站水印开关与样式，不受平台默认影响</span></div>
+          </div>
+
+          <div class="wm-layout">
+            <div class="card-shell">
+              <div class="h-form" id="wmForm">
+                  <div class="h-row"><label>启用水印</label><div class="inline"><span class="switch on" id="swOn"></span></div></div>
+                  <div class="h-row"><label>应用于</label><div>
+                    <div class="scope-box" id="applyTo">
+                      <div class="scope-group" data-group="content">
+                        <label class="scope-parent"><input type="checkbox" data-group-all="content">内容管理<span class="sub">读取自「模型管理」全部模型</span></label>
+                        <div class="scope-children">
+                          <label class="scope-child"><input type="checkbox" data-model="article" checked>文章系统</label>
+                          <label class="scope-child"><input type="checkbox" data-model="download" checked>下载系统</label>
+                          <label class="scope-child"><input type="checkbox" data-model="popup" checked>弹窗公告</label>
+                        </div>
+                      </div>
+                      <div class="scope-group" data-group="site">
+                        <label class="scope-parent"><input type="checkbox" data-group-all="site">站点功能</label>
+                        <div class="scope-children">
+                          <label class="scope-child"><input type="checkbox" data-module="column" checked>栏目管理</label>
+                          <label class="scope-child"><input type="checkbox" data-module="resource" checked>资源库</label>
+                          <label class="scope-child"><input type="checkbox" data-module="links">友情链接</label>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="field-hint">勾选的模型或模块上传图片（含图片字段与富文本插图，不含附件）时自动加水印，未勾选自动豁免；「模型管理」新增模型默认启用</div>
+                  </div></div>
+                  <div class="h-row"><label>水印类型</label>
+                    <div class="radio-group inline"><label><input type="radio" name="wmType" value="text" checked>文字</label><label><input type="radio" name="wmType" value="img">图片</label></div>
+                  </div>
+                  <div class="h-row" data-type="text"><label><span class="form-required">*</span>水印文字</label><div>
+                    <input class="form-input" id="wmText" maxlength="30" value="{站点标题}">
+                    <div class="var-bar" id="varBar">
+                      <span>插入变量：</span>
+                      <span class="var-pill" data-var="{站点标题}">{站点标题}</span>
+                      <span class="var-pill" data-var="{站点名称}">{站点名称}</span>
+                    </div>
+                    <div class="field-hint">变量自动替换为本站信息，超长自动缩小并截断</div>
+                  </div></div>
+                  <div class="h-row" data-type="text"><label>文字颜色</label>
+                    <div class="color-row" id="colors">
+                      <span class="color-dot active" data-c="#ffffff" style="background:#ffffff;" title="白色"></span>
+                      <span class="color-dot" data-c="#d9d9d9" style="background:#d9d9d9;" title="浅灰"></span>
+                      <span class="color-dot" data-c="#8c8c8c" style="background:#8c8c8c;" title="中灰"></span>
+                      <span class="color-dot" data-c="#262626" style="background:#262626;" title="深黑"></span>
+                      <span class="color-dot" data-c="#722ed1" style="background:#722ed1;" title="品牌紫"></span>
+                      <span class="color-dot" data-c="#1677ff" style="background:#1677ff;" title="商务蓝"></span>
+                      <span class="color-dot" data-c="#cf1322" style="background:#cf1322;" title="政务红"></span>
+                      <span class="color-dot" data-c="#d48806" style="background:#d48806;" title="暖金"></span>
+                      <span class="color-custom" title="自定义颜色">
+                        <input type="color" id="customColor" value="#ffffff">
+                        <input type="text" id="colorHex" value="#FFFFFF" maxlength="7" aria-label="自定义色值">
+                      </span>
+                    </div>
+                  </div>
+                  <div class="h-row" data-type="img" hidden><label><span class="form-required">*</span>水印图片</label><div>
+                    <div class="logo-slot" id="logoSlot">
+                      <div class="thumb" id="logoThumb">未选择</div>
+                      <div class="btn ghost small" id="uploadLogoBtn">上传 PNG</div>
+                      <div class="btn ghost small" id="pickLogoBtn">从资源库选择</div>
+                      <span class="text-link danger hidden" id="clearLogoBtn">移除</span>
+                    </div>
+                    <div class="field-hint">透明背景 PNG；上传固定豁免，从资源库仅可选未加水印的 PNG</div>
+                  </div></div>
+                  <div class="h-row"><label>水印大小</label>
+                    <div class="radio-group inline"><label><input type="radio" name="wmSize" value="s">小</label><label><input type="radio" name="wmSize" value="m" checked>中</label><label><input type="radio" name="wmSize" value="l">大</label></div>
+                  </div>
+                  <div class="h-row"><label>位置</label>
+                    <div class="pos-wrap">
+                      <div class="pos-grid" id="posGrid"></div>
+                      <span class="chip" id="tileChip" style="cursor:pointer;padding:6px 12px;border:1px solid #e5e7eb;border-radius:999px;font-size:12px;">全图平铺</span>
+                    </div>
+                  </div>
+                  <div class="h-row"><label>透明度</label><div>
+                    <div class="range-line" style="max-width:320px;width:100%;min-height:36px;">
+                      <input type="range" min="10" max="80" value="30" id="opacity">
+                      <div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
+                        <input class="form-input" type="number" min="10" max="80" value="30" id="opInput" style="width:80px;">
+                        <span class="cell-muted">%</span>
+                      </div>
+                    </div>
+                    <div class="field-hint">支持 10%–80%</div>
+                  </div></div>
+                  <div class="h-row"><label><span class="form-required">*</span>最小尺寸</label><div>
+                    <div style="display:flex;align-items:center;gap:8px;"><input class="form-input" type="number" min="0" step="1" id="minSize" value="300" style="width:120px;"><span class="cell-muted">px</span></div>
+                    <div class="field-hint">宽或高小于此值不加（须为不小于 0 的整数）</div></div>
+                  </div>
+                </div>
+              <div class="edit-foot"><div class="btn primary" id="saveBtn">保存</div><div class="btn ghost" id="resetBtn">恢复为平台默认</div></div>
+            </div>
+
+            <div class="side-sticky">
+              <div class="card-shell">
+                <div class="panel-title"><span>预览</span><span class="preview-meta" id="previewSample">当前站点：英国伦敦中文站-新</span></div>
+                <div class="card-body">
+                  <div class="wm-stage" id="stage">
+                    <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+                      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb3d9"/><stop offset="1" stop-color="#f3d9b1"/></linearGradient></defs>
+                      <rect width="400" height="300" fill="url(#sky)"/>
+                      <circle cx="310" cy="70" r="26" fill="#fff4d6" opacity="0.9"/>
+                      <path d="M0 210 Q80 190 160 205 T400 200 V300 H0Z" fill="#6c8aa8" opacity="0.5"/>
+                      <g fill="#3d4f66">
+                        <rect x="40" y="170" width="46" height="90"/><rect x="92" y="190" width="34" height="70"/>
+                        <rect x="150" y="96" width="26" height="164"/><polygon points="150,96 163,64 176,96"/><rect x="155" y="112" width="16" height="16" fill="#f3d9b1"/>
+                        <rect x="186" y="180" width="60" height="80"/><rect x="252" y="160" width="40" height="100"/><rect x="298" y="195" width="62" height="65"/>
+                      </g>
+                      <rect y="255" width="400" height="45" fill="#2b3a4d"/>
+                      <path d="M0 268 H400" stroke="#56708f" stroke-width="2" stroke-dasharray="18 12"/>
+                    </svg>
+                    <div id="markLayer"></div>
+                  </div>
+                  <div class="wm-notes">
+                    <div>· 仅对新上传图片生效，功能开启前及水印关闭期间上传的图片不补加</div>
+                    <div>· 选用公共资源库的图片时沿用其水印，不受本站配置影响</div>
+                    <div>· GIF、SVG、动态 WebP 始终跳过；有权限人员在资源库上传时可手动勾选「跳过水印」</div>
+                    <div>· 广告管理、国家城市、登录页面、系统公告、标签图标及水印 Logo 上传固定豁免</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var ALL_MODELS = ['article', 'download', 'popup'];
+    var state = { type: 'text', size: 'm', color: '#ffffff', pos: 8, tile: false, op: 30, logo: '' };
+    var POS = [
+      { top: '6%', left: '6%' }, { top: '6%', left: '50%', tx: '-50%' }, { top: '6%', right: '6%' },
+      { top: '50%', left: '6%', ty: '-50%' }, { top: '50%', left: '50%', tx: '-50%', ty: '-50%' }, { top: '50%', right: '6%', ty: '-50%' },
+      { bottom: '6%', left: '6%' }, { bottom: '6%', left: '50%', tx: '-50%' }, { bottom: '6%', right: '6%' }
+    ];
+    posGrid.innerHTML = POS.map(function (_, i) { return '<span class="pos-cell" data-p="' + i + '"></span>'; }).join('');
+
+    function resolveVars(tpl) {
+      var map = { '{站点标题}': '中国签证申请服务中心', '{站点名称}': '英国伦敦中文站-新' };
+      var out = String(tpl || '').replace(/\{(站点标题|站点名称)\}/g, function (m) { return map[m]; });
+      out = out.replace(/(?:\s*[·•\-/|]\s*){2,}/g, ' · ').replace(/^[\s·•\-/|]+|[\s·•\-/|]+$/g, '');
+      return out;
+    }
+
+    function syncGroupParents() {
+      applyTo.querySelectorAll('.scope-group').forEach(function (g) {
+        var parent = g.querySelector('[data-group-all]');
+        var kids = Array.prototype.slice.call(g.querySelectorAll('[data-model],[data-module]'));
+        var n = kids.filter(function (k) { return k.checked; }).length;
+        parent.checked = n > 0 && n === kids.length;
+        parent.indeterminate = n > 0 && n < kids.length;
+      });
+    }
+    applyTo.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.hasAttribute('data-group-all')) {
+        var g = t.closest('.scope-group');
+        g.querySelectorAll('[data-model],[data-module]').forEach(function (k) { k.checked = t.checked; });
+      }
+      applyTo.classList.remove('field-error');
+      syncGroupParents();
+    });
+    function setScope(scope) {
+      var excl = scope.excludedModelIds || [];
+      var mods = scope.modules || {};
+      applyTo.querySelectorAll('[data-model]').forEach(function (c) { c.checked = excl.indexOf(c.getAttribute('data-model')) < 0; });
+      applyTo.querySelectorAll('[data-module]').forEach(function (c) { c.checked = !!mods[c.getAttribute('data-module')]; });
+      syncGroupParents();
+    }
+    function getScope() {
+      var excludedModelIds = [];
+      var modules = {};
+      applyTo.querySelectorAll('[data-model]').forEach(function (c) {
+        if (!c.checked) excludedModelIds.push(c.getAttribute('data-model'));
+      });
+      applyTo.querySelectorAll('[data-module]').forEach(function (c) {
+        modules[c.getAttribute('data-module')] = c.checked;
+      });
+      return { excludedModelIds: excludedModelIds, modules: modules };
+    }
+    function enabledScopeCount(sc) {
+      var mOn = ALL_MODELS.length - sc.excludedModelIds.length;
+      var modOn = Object.keys(sc.modules).filter(function (k) { return sc.modules[k]; }).length;
+      return mOn + modOn;
+    }
+
+    function renderLogoSlot() {
+      var has = !!state.logo;
+      logoThumb.textContent = has ? 'LOGO' : '未选择';
+      logoThumb.classList.toggle('has-logo', has);
+      clearLogoBtn.classList.toggle('hidden', !has);
+      logoSlot.classList.remove('field-error');
+    }
+    uploadLogoBtn.onclick = function () { state.logo = 'london-watermark.png'; renderLogoSlot(); draw(); UI.toast('已上传透明 PNG 水印图（上传固定豁免）'); };
+    pickLogoBtn.onclick = function () { state.logo = 'site-logo-raw.png'; renderLogoSlot(); draw(); UI.toast('已从资源库选择未加水印 PNG：site-logo-raw.png'); };
+    clearLogoBtn.onclick = function () { state.logo = ''; renderLogoSlot(); draw(); };
+
+    varBar.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-var]'); if (!p) return;
+      var v = p.getAttribute('data-var');
+      var start = wmText.selectionStart != null ? wmText.selectionStart : wmText.value.length;
+      var end = wmText.selectionEnd != null ? wmText.selectionEnd : wmText.value.length;
+      var next = wmText.value.slice(0, start) + v + wmText.value.slice(end);
+      if (next.length > 30) return UI.toast('水印文字模板最多 30 个字符', 'warning');
+      wmText.value = next;
+      wmText.classList.remove('field-error');
+      wmText.focus();
+      wmText.setSelectionRange(start + v.length, start + v.length);
+      draw();
+    });
+
+    function resolvedPreviewText() { return resolveVars(wmText.value); }
+    // 水印大小：文字字号 / 图片宽度占底图宽的比例
+    var WM_SIZE = { s: { text: 0.03, img: 0.1 }, m: { text: 0.04, img: 0.15 }, l: { text: 0.05, img: 0.2 } };
+    function logoHTML(boxW, size) {
+      var w = Math.round(boxW * WM_SIZE[size].img);
+      return '<span style="display:block;box-sizing:border-box;width:' + w + 'px;line-height:' + Math.round(w * 0.36) + 'px;font-size:' + Math.round(w * 0.22) + 'px;letter-spacing:0;text-align:center;border:2px solid currentColor;border-radius:6px;font-weight:800;">LOGO</span>';
+    }
+    function markHTML(stageW) {
+      if (state.type !== 'text') {
+        return state.logo ? logoHTML(stageW, state.size) : '';
+      }
+      return UI.esc(resolvedPreviewText());
+    }
+    // 上限底图宽 60%，初始字号按水印大小档位，下限 2.5%
+    function fitPreviewFont(el, stageW) {
+      var maxW = Math.floor(stageW * 0.6);
+      var size = Math.max(10, Math.round(stageW * WM_SIZE[state.size].text));
+      var minSizePx = Math.max(9.5, +(stageW * 0.025).toFixed(1));
+      el.style.maxWidth = maxW + 'px';
+      el.style.fontSize = size + 'px';
+      while (size > minSizePx && el.scrollWidth > maxW) {
+        size = +(Math.max(minSizePx, size - 0.5)).toFixed(1);
+        el.style.fontSize = size + 'px';
+      }
+    }
+    function draw() {
+      var on = isOn();
+      var hasVar = state.type === 'text' && /\{(站点标题|站点名称)\}/.test(wmText.value);
+      previewSample.textContent = hasVar ? '变量已按本站替换' : '当前站点：英国伦敦中文站-新';
+      posGrid.querySelectorAll('.pos-cell').forEach(function (c, i) { c.classList.toggle('active', !state.tile && i === state.pos); });
+      tileChip.classList.toggle('active', state.tile);
+      tileChip.style.color = state.tile ? '#722ed1' : ''; tileChip.style.borderColor = state.tile ? '#d3adf7' : ''; tileChip.style.background = state.tile ? '#f9f0ff' : '';
+      var color = state.type === 'img' ? '#ffffff' : state.color;
+      var stageW = stage.clientWidth || 386;
+      var html = markHTML(stageW);
+      if (!on || !html) { markLayer.innerHTML = ''; return; }
+      var maxW = Math.floor(stageW * 0.6);
+      if (state.tile) {
+        var s = ''; for (var i = 0; i < 40; i++) s += '<span style="color:' + color + ';max-width:' + maxW + 'px;">' + html + '</span>';
+        markLayer.innerHTML = '<div class="wm-tile" style="opacity:' + state.op / 100 + '">' + s + '</div>';
+        var first = markLayer.querySelector('.wm-tile span');
+        if (first && state.type === 'text') {
+          fitPreviewFont(first, stageW);
+          var fs = first.style.fontSize;
+          markLayer.querySelectorAll('.wm-tile span').forEach(function (sp) { sp.style.fontSize = fs; });
+        }
+      } else {
+        var p = POS[state.pos], st = 'opacity:' + state.op / 100 + ';color:' + color + ';max-width:' + maxW + 'px;';
+        ['top', 'left', 'right', 'bottom'].forEach(function (k) { if (p[k]) st += k + ':' + p[k] + ';'; });
+        st += 'transform:translate(' + (p.tx || 0) + ',' + (p.ty || 0) + ');';
+        markLayer.innerHTML = '<div class="wm-mark" style="' + st + '">' + html + '</div>';
+        var mk = markLayer.querySelector('.wm-mark');
+        if (mk && state.type === 'text') fitPreviewFont(mk, stageW);
+      }
+    }
+    posGrid.addEventListener('click', function (e) { var c = e.target.closest('.pos-cell'); if (!c) return; state.pos = +c.getAttribute('data-p'); state.tile = false; draw(); });
+    tileChip.onclick = function () { state.tile = !state.tile; draw(); };
+    opacity.oninput = function () { state.op = +opacity.value; opInput.value = state.op; draw(); };
+    opInput.oninput = function () {
+      var v = parseInt(opInput.value, 10);
+      if (!isNaN(v) && v >= 10 && v <= 80) { state.op = v; opacity.value = v; draw(); }
+    };
+    function clampOp() {
+      var v = parseInt(opInput.value, 10);
+      if (isNaN(v)) v = state.op;
+      v = Math.max(10, Math.min(80, v));
+      state.op = v; opacity.value = v; opInput.value = v; draw();
+    }
+    opInput.onblur = clampOp;
+    opInput.onchange = clampOp;
+    wmText.oninput = function () { wmText.classList.remove('field-error'); draw(); };
+    minSize.oninput = function () { minSize.classList.remove('field-error'); };
+    function setColor(hex) {
+      var c = String(hex || '#ffffff').toLowerCase();
+      state.color = c;
+      colors.querySelectorAll('.color-dot').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-c') === c); });
+      customColor.value = c;
+      colorHex.value = c.toUpperCase();
+      draw();
+    }
+    colors.addEventListener('click', function (e) { var d = e.target.closest('.color-dot'); if (d) setColor(d.getAttribute('data-c')); });
+    customColor.oninput = function () { setColor(customColor.value); };
+    colorHex.oninput = function () { var v = colorHex.value.trim(); if (/^#[0-9a-fA-F]{6}$/.test(v)) setColor(v); };
+    colorHex.onblur = function () { colorHex.value = state.color.toUpperCase(); };
+    document.querySelectorAll('input[name=wmType]').forEach(function (r) {
+      r.onchange = function () {
+        state.type = r.value;
+        document.querySelectorAll('[data-type]').forEach(function (row) { row.hidden = row.getAttribute('data-type') !== state.type; });
+        draw();
+      };
+    });
+
+    document.querySelectorAll('input[name=wmSize]').forEach(function (r) {
+      r.onchange = function () { state.size = r.value; draw(); };
+    });
+
+    function isOn() { return swOn.classList.contains('on'); }
+    document.addEventListener('switch', function () { wmForm.classList.toggle('off', !isOn()); draw(); });
+
+    var DEFAULT_SNAP = {
+      on: true,
+      excludedModelIds: [],
+      modules: { column: true, resource: true, links: false },
+      type: 'text', size: 'm', text: '{站点标题}', color: '#ffffff', pos: 8, tile: false, op: 30, minSize: 300, logo: ''
+    };
+    var siteSnap = {
+      on: true,
+      excludedModelIds: [],
+      modules: { column: true, resource: true, links: false },
+      type: 'text', size: 'm', text: '中国签证申请服务中心 · 伦敦', color: '#ffffff', pos: 8, tile: false, op: 30, minSize: 300, logo: '',
+      closedBy: null, version: 1
+    };
+    var inherit = false;
+
+    // 载入时仅读取已保存状态，不覆盖 localStorage
+    function loadSavedState() {
+      try {
+        var raw = localStorage.getItem('jy_wm_site_full_state');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.siteSnap) siteSnap = Object.assign({}, siteSnap, parsed.siteSnap);
+          inherit = !!parsed.inherit;
+        }
+      } catch (e) {}
+    }
+
+    function applySnapshot(snap) {
+      state = { type: snap.type, size: snap.size, color: snap.color, pos: snap.pos, tile: snap.tile, op: snap.op, logo: snap.logo || '' };
+      swOn.classList.toggle('on', snap.on); wmForm.classList.toggle('off', !snap.on);
+      setScope({ excludedModelIds: snap.excludedModelIds, modules: snap.modules });
+      document.querySelector('input[name=wmType][value=' + snap.type + ']').checked = true;
+      document.querySelector('input[name=wmSize][value=' + snap.size + ']').checked = true;
+      document.querySelectorAll('[data-type]').forEach(function (row) { row.hidden = row.getAttribute('data-type') !== snap.type; });
+      wmText.value = snap.text;
+      wmText.classList.remove('field-error'); minSize.classList.remove('field-error');
+      opacity.value = snap.op; opInput.value = snap.op; minSize.value = snap.minSize;
+      renderLogoSlot();
+      setColor(snap.color);
+    }
+    function captureSnapshot() {
+      var sc = getScope();
+      return {
+        on: isOn(),
+        excludedModelIds: sc.excludedModelIds.slice(),
+        modules: Object.assign({}, sc.modules),
+        type: state.type, size: state.size, text: wmText.value, color: state.color,
+        pos: state.pos, tile: state.tile, op: state.op, minSize: minSize.value, logo: state.logo,
+        closedBy: siteSnap.closedBy || null, version: siteSnap.version || 1
+      };
+    }
+
+    function setInherit(v) {
+      if (!inherit && v === '1') siteSnap = captureSnapshot();
+      inheritBlock.querySelectorAll('.inherit-opt').forEach(function (o) { o.classList.toggle('active', o.getAttribute('data-inherit') === v); });
+      inherit = v === '1';
+      wmForm.classList.toggle('locked-form', inherit);
+      resetBtn.classList.toggle('hidden', inherit);
+      applySnapshot(inherit ? DEFAULT_SNAP : (siteSnap || DEFAULT_SNAP));
+    }
+    inheritBlock.addEventListener('click', function (e) { var o = e.target.closest('.inherit-opt'); if (o) setInherit(o.getAttribute('data-inherit')); });
+
+    // 无论开关状态均校验文字/图片/最小尺寸；「至少选一项」仅启用时校验
+    function validateForm() {
+      wmText.classList.remove('field-error');
+      minSize.classList.remove('field-error');
+      logoSlot.classList.remove('field-error');
+      applyTo.classList.remove('field-error');
+      if (inherit) return true;
+      if (state.type === 'text') {
+        if (!wmText.value.trim() || !resolvedPreviewText()) {
+          wmText.classList.add('field-error');
+          wmText.focus();
+          UI.toast('请填写有效的水印文字', 'warning');
+          return false;
+        }
+      } else {
+        if (!state.logo) {
+          logoSlot.classList.add('field-error');
+          UI.toast('请上传或选择未加水印的 PNG 水印图片', 'warning');
+          return false;
+        }
+      }
+      var msRaw = String(minSize.value).trim();
+      if (!/^\d+$/.test(msRaw)) {
+        minSize.classList.add('field-error');
+        minSize.focus();
+        UI.toast('最小尺寸须为不小于 0 的整数', 'warning');
+        return false;
+      }
+      if (isOn()) {
+        var sc = getScope();
+        if (!enabledScopeCount(sc)) {
+          applyTo.classList.add('field-error');
+          UI.toast('请至少勾选一个应用的模块或模型', 'warning');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    // 仅在点击「保存」时写入 localStorage
+    function persistOnSave() {
+      try {
+        localStorage.setItem('jy_wm_site_full_state', JSON.stringify({ inherit: inherit, siteSnap: siteSnap }));
+        var eff = inherit ? DEFAULT_SNAP : siteSnap;
+        localStorage.setItem('jy_wm_site_config', JSON.stringify({
+          enabled: !!eff.on,
+          modules: Object.assign({}, eff.modules),
+          excludedModelIds: (eff.excludedModelIds || []).slice(),
+          resourceEnabled: !!(eff.modules && eff.modules.resource),
+          minSize: parseInt(eff.minSize, 10) || 0,
+          type: eff.type,
+          size: eff.size,
+          text: eff.type === 'text' ? resolveVars(eff.text) : 'LOGO',
+          color: eff.color,
+          pos: eff.pos,
+          tile: !!eff.tile,
+          op: eff.op
+        }));
+      } catch (e) {}
+    }
+
+    // 已保存的实际开关，用于判断是否由开变关
+    var savedOn;
+    function saveSite() {
+      if (!inherit) {
+        var prevOn = !!siteSnap.on;
+        var prevClosedBy = siteSnap.closedBy;
+        siteSnap = captureSnapshot();
+        if (siteSnap.on) siteSnap.closedBy = null;
+        else siteSnap.closedBy = (prevOn || !prevClosedBy) ? 'manual' : prevClosedBy;
+        siteSnap.version = (siteSnap.version || 1) + 1;
+      } else {
+        siteSnap.closedBy = null;
+        siteSnap.version = (siteSnap.version || 1) + 1;
+      }
+      persistOnSave();
+      UI.toast(inherit ? '已保存，本站跟随平台默认配置' : isOn() ? '已保存，本站新上传图片按此配置加水印' : '已保存，本站新上传图片不加水印');
+      savedOn = isOn();
+    }
+    saveBtn.onclick = function () {
+      if (!validateForm()) return;
+      if (savedOn && !isOn()) return UI.confirm('关闭水印', '确认关闭本站图片水印？关闭期间上传的图片，重新开启后不会补加水印。', saveSite, { ok: '确认关闭' });
+      saveSite();
+    };
+
+    // 仅切换视图并保留草稿，不提前写入 localStorage（保存后生效）
+    resetBtn.onclick = function () {
+      setInherit('1');
+      UI.toast('已切回「跟随平台默认」（原自定义配置已保留为草稿，保存后生效）');
+    };
+
+    loadSavedState();
+    inheritBlock.querySelectorAll('.inherit-opt').forEach(function (o) { o.classList.toggle('active', o.getAttribute('data-inherit') === (inherit ? '1' : '0')); });
+    wmForm.classList.toggle('locked-form', inherit);
+    resetBtn.classList.toggle('hidden', inherit);
+    applySnapshot(inherit ? DEFAULT_SNAP : siteSnap);
+    savedOn = isOn();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

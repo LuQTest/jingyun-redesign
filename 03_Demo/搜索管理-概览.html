@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 概览 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .overview-shell {
+      display: grid;
+      gap: 14px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .stat-title {
+      font-size: 13px;
+      color: #595959;
+    }
+
+    .stat-value {
+      margin-top: 8px;
+      font-size: 24px;
+      color: #722ed1;
+      font-weight: 700;
+    }
+
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .quick-entry {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .quick-btn {
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fff;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quick-btn:hover {
+      border-color: #722ed1;
+      color: #722ed1;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .top-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .top-list td {
+      padding: 8px 4px;
+      border-bottom: 1px dashed #f0f0f0;
+    }
+
+    .top-list td:first-child {
+      width: 30px;
+      color: #8c8c8c;
+      text-align: center;
+    }
+
+    .rank-num {
+      display: inline-flex;
+      width: 20px;
+      height: 20px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f5f5f5;
+      color: #595959;
+    }
+
+    .rank-1 {
+      background: #fff1f0;
+      color: #cf1322;
+    }
+
+    .rank-2 {
+      background: #fff7e6;
+      color: #d48806;
+    }
+
+    .rank-3 {
+      background: #f0f5ff;
+      color: #0958d9;
+    }
+
+    .exception-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: #cf1322;
+    }
+
+    .status-ok { color: #389e0d; }
+    .status-err { color: #cf1322; }
+    .status-warn { color: #d48806; }
+  </style>
+</head>
+<body data-page-key="search-overview">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+        <a class="menu-item" href="原型首页.html">原型首页</a>
+        <div class="menu-group">内容管理</div>
+        <a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+        <a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+        <a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+        <a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+        <div class="menu-group">搜索管理</div>
+        <a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+        <a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+        <a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+        <a class="menu-item" data-nav-key="sensitive-words" href="平台级-敏感词规则中心.html">平台级-敏感词规则中心</a>
+        <a class="menu-item" data-nav-key="sensitive-logs" href="平台级-内容敏感词命中日志.html">平台级-内容敏感词命中日志</a>
+        <a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+        <a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+        <a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+        <a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+        <a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+        <div class="menu-group">前台页面</div>
+        <a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-概览</div>
+
+        <div class="overview-shell">
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-title">索引中文章数</div>
+              <div class="stat-value">2,846</div>
+              <div class="stat-sub">较昨日 +12</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">今日搜索次数</div>
+              <div class="stat-value">1,532</div>
+              <div class="stat-sub">较昨日 +8.3%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">零结果词数量</div>
+              <div class="stat-value">23</div>
+              <div class="stat-sub status-warn">较昨日 +3</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">同步失败数</div>
+              <div class="stat-value status-err">7</div>
+              <div class="stat-sub">需及时处理</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-title">搜索敏感词命中数</div>
+              <div class="stat-value">46</div>
+              <div class="stat-sub">今日累计</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <div class="section-title">快捷入口</div>
+                <div class="muted">快速跳转到搜索管理核心功能页</div>
+              </div>
+            </div>
+            <div class="quick-entry">
+              <a class="quick-btn" href="搜索管理-搜索配置.html">去搜索配置</a>
+              <a class="quick-btn" href="搜索管理-索引管理.html">去索引管理</a>
+              <a class="quick-btn" href="平台级-敏感词规则中心.html">去敏感词规则中心</a>
+              <a class="quick-btn" href="搜索管理-同义词管理.html">去同义词管理</a>
+              <a class="quick-btn" href="搜索管理-搜索纠错管理.html">去纠错管理</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <div class="section-title">最近异常</div>
+                <div class="muted">索引同步与搜索链路中的异常记录</div>
+              </div>
+              <span class="exception-count">7 条待处理</span>
+            </div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>对象</th>
+                  <th>异常说明</th>
+                  <th>时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="pill red">同步失败</span></td>
+                  <td>文章 #1024</td>
+                  <td>ES 连接超时，索引写入失败</td>
+                  <td>2026-05-15 09:23</td>
+                  <td><div class="ops"><a href="搜索管理-索引管理.html" class="text-link">查看详情</a></div></td>
+                </tr>
+                <tr>
+                  <td><span class="pill red">同步失败</span></td>
+                  <td>文章 #1087</td>
+                  <td>字段映射异常，数组类型不匹配</td>
+                  <td>2026-05-15 08:56</td>
+                  <td><div class="ops"><a href="搜索管理-索引管理.html" class="text-link">查看详情</a></div></td>
+                </tr>
+                <tr>
+                  <td><span class="pill orange">索引重建</span></td>
+                  <td>全量索引</td>
+                  <td>上周全量重建耗时 14 分钟</td>
+                  <td>2026-05-12 02:00</td>
+                  <td><div class="ops"><a href="搜索管理-索引管理.html" class="text-link">查看</a></div></td>
+                </tr>
+                <tr>
+                  <td><span class="pill orange">连接异常</span></td>
+                  <td>ES 服务</td>
+                  <td>ES 节点临时不可用，持续约 3 分钟</td>
+                  <td>2026-05-11 14:12</td>
+                  <td><div class="ops"><a href="搜索管理-搜索配置.html" class="text-link">查看配置</a></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">热门搜索词 Top 5</div>
+                  <div class="muted">按搜索次数降序排列</div>
+                </div>
+                <a href="搜索管理-热门搜索词.html" class="text-link">查看全部</a>
+              </div>
+              <table class="top-list">
+                <tr><td><span class="rank-num rank-1">1</span></td><td>人工智能</td><td style="text-align:right;color:#595959;">286 次</td></tr>
+                <tr><td><span class="rank-num rank-2">2</span></td><td>新能源汽车</td><td style="text-align:right;color:#595959;">194 次</td></tr>
+                <tr><td><span class="rank-num rank-3">3</span></td><td>数字化转型</td><td style="text-align:right;color:#595959;">153 次</td></tr>
+                <tr><td><span class="rank-num">4</span></td><td>数据安全</td><td style="text-align:right;color:#595959;">127 次</td></tr>
+                <tr><td><span class="rank-num">5</span></td><td>低代码平台</td><td style="text-align:right;color:#595959;">98 次</td></tr>
+              </table>
+            </div>
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">零结果词 Top 5</div>
+                  <div class="muted">搜索无结果的关键词</div>
+                </div>
+                <a href="搜索管理-零结果统计.html" class="text-link">查看全部</a>
+              </div>
+              <table class="top-list">
+                <tr><td><span class="rank-num rank-1">1</span></td><td>人工只能</td><td style="text-align:right;color:#595959;">32 次</td></tr>
+                <tr><td><span class="rank-num rank-2">2</span></td><td>区块链金融</td><td style="text-align:right;color:#595959;">18 次</td></tr>
+                <tr><td><span class="rank-num rank-3">3</span></td><td>电恼维修</td><td style="text-align:right;color:#595959;">12 次</td></tr>
+                <tr><td><span class="rank-num">4</span></td><td>元宇宙技术</td><td style="text-align:right;color:#595959;">9 次</td></tr>
+                <tr><td><span class="rank-num">5</span></td><td>数据中台建设</td><td style="text-align:right;color:#595959;">7 次</td></tr>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

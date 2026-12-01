@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 搜索日志 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .log-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .notice-bar {
+      border: 1px solid #d6e4ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-card {
+      border: 1px solid #efefef;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fff 0%, #fcfcff 100%);
+      padding: 12px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #262626;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .muted {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .toolbar,
+    .filter-grid,
+    .chip-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn.ghost {
+      background: #fafafa;
+      border-color: #e5e5e5;
+      color: #434343;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .filter-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .chip.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .input-mock {
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fff;
+      color: #262626;
+      font-size: 13px;
+      padding: 9px 10px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .tab {
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      font-size: 13px;
+      padding: 6px 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tab.active {
+      color: #722ed1;
+      border-color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      color: #595959;
+      white-space: nowrap;
+    }
+
+    .status-tag.ok {
+      border-color: #b7eb8f;
+      background: #f6ffed;
+      color: #389e0d;
+    }
+
+    .status-tag.warn {
+      border-color: #ffe58f;
+      background: #fffbe6;
+      color: #d48806;
+    }
+
+    .status-tag.err {
+      border-color: #ffccc7;
+      background: #fff1f0;
+      color: #cf1322;
+    }
+
+    .status-tag.info {
+      border-color: #adc6ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+    }
+
+    .text-link {
+      color: #722ed1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .text-link.danger {
+      color: #cf1322;
+    }
+
+    .side-card {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .preview-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .preview-item {
+      border-left: 3px solid #d9d9d9;
+      padding-left: 10px;
+      font-size: 13px;
+      color: #595959;
+    }
+
+    .mini-card {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .mini-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #262626;
+      margin-bottom: 6px;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(720px, 100%);
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .detail-item {
+      border: 1px solid #f0f0f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+
+    .detail-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      color: #8c8c8c;
+      margin-bottom: 6px;
+    }
+
+    .detail-value {
+      font-size: 13px;
+      color: #262626;
+      line-height: 1.7;
+    }
+
+    .modal-foot {
+      padding: 12px 16px 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 1100;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(38, 38, 38, 0.92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: all 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body data-page-key="search-logs">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-搜索日志</div>
+        <div class="notice-bar" id="noticeBar">
+          <span>当前日志用于支撑搜索调优、规则补充与异常排查。近 24 小时内共有 <strong id="noticeTotal">286</strong> 次搜索行为记录。</span>
+          <span>可通过查看详情，将高频日志快速转入纠错词或同义词管理。</span>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">今日搜索次数</div>
+            <div class="summary-value" id="summaryTotal">286</div>
+            <div class="muted">较昨日 +18</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">零结果占比</div>
+            <div class="summary-value" id="summaryZero">14%</div>
+            <div class="muted">重点关注高频零结果词</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">命中纠错</div>
+            <div class="summary-value" id="summaryCorrection">23</div>
+            <div class="muted">常见错词可沉淀为规则</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">命中敏感词</div>
+            <div class="summary-value" id="summarySensitive">9</div>
+            <div class="muted">敏感词处理需持续观察</div>
+          </div>
+        </div>
+
+        <div class="log-shell">
+          <div class="panel-stack">
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">筛选区</div>
+                  <div class="muted">按关键词命中状态和时间范围快速定位日志</div>
+                </div>
+                <div class="toolbar">
+                  <div class="btn primary" id="queryBtn">查询</div>
+                  <div class="btn ghost" id="exportBtn">导出</div>
+                  <div class="btn ghost" id="resetBtn">重置</div>
+                </div>
+              </div>
+
+              <div class="filter-grid">
+                <div class="filter-item">
+                  <div class="filter-label">原始关键词</div>
+                  <div class="chip-group" data-filter-group="keyword">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="人工">人工相关</span>
+                    <span class="chip" data-value="新能源">新能源</span>
+                    <span class="chip" data-value="非法">敏感示例</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">是否零结果</div>
+                  <div class="chip-group" data-filter-group="zero">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="yes">是</span>
+                    <span class="chip" data-value="no">否</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">是否命中敏感词</div>
+                  <div class="chip-group" data-filter-group="sensitive">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="yes">是</span>
+                    <span class="chip" data-value="no">否</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">是否命中纠错</div>
+                  <div class="chip-group" data-filter-group="correction">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="yes">是</span>
+                    <span class="chip" data-value="no">否</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">是否命中同义词</div>
+                  <div class="chip-group" data-filter-group="synonym">
+                    <span class="chip active" data-value="all">全部</span>
+                    <span class="chip" data-value="yes">是</span>
+                    <span class="chip" data-value="no">否</span>
+                  </div>
+                </div>
+                <div class="filter-item">
+                  <div class="filter-label">时间范围</div>
+                  <div class="chip-group" data-filter-group="time">
+                    <span class="chip active" data-value="today">今日</span>
+                    <span class="chip" data-value="7d">近7天</span>
+                    <span class="chip" data-value="30d">近30天</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">搜索日志表格</div>
+                  <div class="muted">支持详情查看、加入纠错词、加入同义词等操作</div>
+                </div>
+              </div>
+
+              <div class="tabs" id="logTabs">
+                <span class="tab active" data-tab="all">全部日志</span>
+                <span class="tab" data-tab="zero">零结果日志</span>
+                <span class="tab" data-tab="sensitive">敏感词日志</span>
+                <span class="tab" data-tab="correction">纠错日志</span>
+              </div>
+
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>原始关键词</th>
+                      <th>处理后关键词</th>
+                      <th>命中敏感词</th>
+                      <th>命中纠错</th>
+                      <th>命中同义词</th>
+                      <th>返回结果数</th>
+                      <th>搜索时间</th>
+                      <th>用户标识</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="logTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">当前筛选摘要</div>
+              <div class="mini-card">
+                <div class="mini-title" id="filterSummaryTitle">全部日志</div>
+                <div class="muted" id="filterSummaryText">展示今日全部搜索记录，便于进行搜索调优分析。</div>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">推荐处理动作</div>
+              <div class="preview-list">
+                <div class="preview-item">高频零结果词优先补充为纠错词或同义词。</div>
+                <div class="preview-item">敏感词命中需要持续观察误伤情况。</div>
+                <div class="preview-item">纠错命中但无结果时，建议进一步补充内容或同义词。</div>
+              </div>
+            </div>
+
+            <div class="side-card">
+              <div class="section-title" style="margin-bottom: 10px;">最近操作日志</div>
+              <div id="actionLogs">
+                <div class="preview-item">10:25 超级管理员查看“人工只能”搜索详情。</div>
+                <div class="preview-item">09:58 运营人员导出搜索日志。</div>
+                <div class="preview-item">09:36 系统记录“非法词示例1”命中敏感词规则。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+  <div class="modal-mask" id="detailModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title">搜索日志详情</div>
+        <span class="text-link" id="closeDetailModal">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">原始关键词</div>
+            <div class="detail-value" id="detailRawKeyword">人工只能</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">处理后关键词</div>
+            <div class="detail-value" id="detailProcessedKeyword">人工智能</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">返回结果数</div>
+            <div class="detail-value" id="detailResultCount">42</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">搜索时间</div>
+            <div class="detail-value" id="detailSearchTime">2026-05-10 12:10</div>
+          </div>
+          <div class="detail-item full">
+            <div class="detail-label">命中规则链路</div>
+            <div class="detail-value" id="detailRuleChain">用户输入关键词 -> 纠错处理 -> ES 查询 -> 返回结果 -> 记录日志</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" id="detailAddCorrectionBtn">加入纠错词</div>
+        <div class="btn primary" id="detailAddSynonymBtn">加入同义词</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    (function () {
+      var logs = [
+        {
+          id: 'L001',
+          raw: '人工只能',
+          processed: '人工智能',
+          sensitive: false,
+          correction: true,
+          synonym: false,
+          count: 42,
+          time: '2026-05-10 12:10',
+          user: 'U_1088',
+          chain: '用户输入关键词 -> 纠错处理 -> ES 查询 -> 返回结果 -> 记录日志'
+        },
+        {
+          id: 'L002',
+          raw: '非法词示例1',
+          processed: '非法词示例1',
+          sensitive: true,
+          correction: false,
+          synonym: false,
+          count: 0,
+          time: '2026-05-10 09:40',
+          user: 'U_7788',
+          chain: '用户输入关键词 -> 敏感词校验 -> 拦截搜索并提示 -> 记录日志'
+        },
+        {
+          id: 'L003',
+          raw: '新能源汽車',
+          processed: '新能源汽车',
+          sensitive: false,
+          correction: true,
+          synonym: true,
+          count: 18,
+          time: '2026-05-10 08:32',
+          user: 'U_5532',
+          chain: '用户输入关键词 -> 纠错处理 -> 同义词扩展 -> ES 查询 -> 返回结果 -> 记录日志'
+        },
+        {
+          id: 'L004',
+          raw: '云政务平台下载',
+          processed: '云政务平台下载',
+          sensitive: false,
+          correction: false,
+          synonym: false,
+          count: 0,
+          time: '2026-05-10 07:48',
+          user: 'U_2201',
+          chain: '用户输入关键词 -> ES 查询 -> 返回零结果 -> 记录日志'
+        },
+        {
+          id: 'L005',
+          raw: 'AI技术',
+          processed: '人工智能',
+          sensitive: false,
+          correction: false,
+          synonym: true,
+          count: 56,
+          time: '2026-05-10 06:30',
+          user: 'U_4100',
+          chain: '用户输入关键词 -> 同义词扩展 -> ES 查询 -> 返回结果 -> 记录日志'
+        }
+      ];
+
+      var state = {
+        tab: 'all',
+        filters: {
+          keyword: 'all',
+          zero: 'all',
+          sensitive: 'all',
+          correction: 'all',
+          synonym: 'all',
+          time: 'today'
+        },
+        currentLogId: 'L001'
+      };
+
+      var toastTimer = null;
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+
+      function addActionLog(text) {
+        var container = document.getElementById('actionLogs');
+        var item = document.createElement('div');
+        item.className = 'preview-item';
+        item.textContent = text;
+        container.prepend(item);
+      }
+
+      function nowText() {
+        var d = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function statusTag(flag, yesText, noText, type) {
+        if (flag === true) return '<span class="status-tag ' + (type || 'ok') + '">' + yesText + '</span>';
+        return '<span class="status-tag">' + noText + '</span>';
+      }
+
+      function matchesKeyword(raw) {
+        if (state.filters.keyword === 'all') return true;
+        if (state.filters.keyword === '人工') return raw.indexOf('人工') > -1 || raw.indexOf('AI') > -1;
+        if (state.filters.keyword === '新能源') return raw.indexOf('新能源') > -1;
+        if (state.filters.keyword === '非法') return raw.indexOf('非法') > -1;
+        return true;
+      }
+
+      function matchesBool(filterValue, actual) {
+        if (filterValue === 'all') return true;
+        if (filterValue === 'yes') return actual === true;
+        if (filterValue === 'no') return actual === false;
+        return true;
+      }
+
+      function filteredLogs() {
+        return logs.filter(function (log) {
+          if (state.tab === 'zero' && log.count !== 0) return false;
+          if (state.tab === 'sensitive' && !log.sensitive) return false;
+          if (state.tab === 'correction' && !log.correction) return false;
+          if (!matchesKeyword(log.raw)) return false;
+          if (!matchesBool(state.filters.zero, log.count === 0)) return false;
+          if (!matchesBool(state.filters.sensitive, log.sensitive)) return false;
+          if (!matchesBool(state.filters.correction, log.correction)) return false;
+          if (!matchesBool(state.filters.synonym, log.synonym)) return false;
+          return true;
+        });
+      }
+
+      function syncSummary(list) {
+        var total = list.length;
+        var zeroCount = list.filter(function (item) { return item.count === 0; }).length;
+        var correctionCount = list.filter(function (item) { return item.correction; }).length;
+        var sensitiveCount = list.filter(function (item) { return item.sensitive; }).length;
+        document.getElementById('summaryTotal').textContent = String(total);
+        document.getElementById('summaryZero').textContent = total ? Math.round(zeroCount / total * 100) + '%' : '0%';
+        document.getElementById('summaryCorrection').textContent = String(correctionCount);
+        document.getElementById('summarySensitive').textContent = String(sensitiveCount);
+        document.getElementById('noticeTotal').textContent = String(total);
+      }
+
+      function syncFilterUI() {
+        document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+          var groupName = group.getAttribute('data-filter-group');
+          group.querySelectorAll('.chip').forEach(function (chip) {
+            chip.classList.toggle('active', chip.getAttribute('data-value') === state.filters[groupName]);
+          });
+        });
+        document.querySelectorAll('[data-tab]').forEach(function (tab) {
+          tab.classList.toggle('active', tab.getAttribute('data-tab') === state.tab);
+        });
+      }
+
+      function syncFilterSummary() {
+        var titleMap = {
+          all: '全部日志',
+          zero: '零结果日志',
+          sensitive: '敏感词日志',
+          correction: '纠错日志'
+        };
+        document.getElementById('filterSummaryTitle').textContent = titleMap[state.tab];
+        var texts = [];
+        if (state.filters.keyword !== 'all') texts.push('关键词：' + state.filters.keyword);
+        if (state.filters.zero !== 'all') texts.push('零结果：' + (state.filters.zero === 'yes' ? '是' : '否'));
+        if (state.filters.sensitive !== 'all') texts.push('命中敏感词：' + (state.filters.sensitive === 'yes' ? '是' : '否'));
+        if (state.filters.correction !== 'all') texts.push('命中纠错：' + (state.filters.correction === 'yes' ? '是' : '否'));
+        if (state.filters.synonym !== 'all') texts.push('命中同义词：' + (state.filters.synonym === 'yes' ? '是' : '否'));
+        texts.push('时间：' + ({ today: '今日', '7d': '近7天', '30d': '近30天' }[state.filters.time]));
+        document.getElementById('filterSummaryText').textContent = texts.join(' / ');
+      }
+
+      function renderTable() {
+        var list = filteredLogs();
+        var body = document.getElementById('logTableBody');
+        body.innerHTML = '';
+        list.forEach(function (log) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + log.raw + '</td>' +
+            '<td>' + log.processed + '</td>' +
+            '<td>' + statusTag(log.sensitive, '是', '否', log.sensitive ? 'err' : '') + '</td>' +
+            '<td>' + statusTag(log.correction, '是', '否', log.correction ? 'ok' : '') + '</td>' +
+            '<td>' + statusTag(log.synonym, '是', '否', log.synonym ? 'info' : '') + '</td>' +
+            '<td>' + log.count + '</td>' +
+            '<td>' + log.time + '</td>' +
+            '<td>' + log.user + '</td>' +
+            '<td>' +
+              '<span class="text-link" data-action="detail" data-id="' + log.id + '">查看详情</span>' +
+              (log.correction ? ' / <span class="text-link" data-action="synonym" data-id="' + log.id + '">加入同义词</span>' : '') +
+              (log.count === 0 ? ' / <span class="text-link danger" data-action="correction" data-id="' + log.id + '">加入纠错词</span>' : '') +
+            '</td>';
+          body.appendChild(tr);
+        });
+        syncSummary(list);
+      }
+
+      function openDetail(logId) {
+        state.currentLogId = logId;
+        var log = logs.find(function (item) { return item.id === logId; });
+        if (!log) return;
+        document.getElementById('detailRawKeyword').textContent = log.raw;
+        document.getElementById('detailProcessedKeyword').textContent = log.processed;
+        document.getElementById('detailResultCount').textContent = String(log.count);
+        document.getElementById('detailSearchTime').textContent = log.time;
+        document.getElementById('detailRuleChain').textContent = log.chain;
+        document.getElementById('detailModal').classList.add('show');
+      }
+
+      function closeDetail() {
+        document.getElementById('detailModal').classList.remove('show');
+      }
+
+      document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+        group.addEventListener('click', function (e) {
+          var chip = e.target.closest('.chip');
+          if (!chip) return;
+          var groupName = group.getAttribute('data-filter-group');
+          state.filters[groupName] = chip.getAttribute('data-value');
+          syncFilterUI();
+          syncFilterSummary();
+        });
+      });
+
+      document.querySelectorAll('[data-tab]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.tab = tab.getAttribute('data-tab');
+          syncFilterUI();
+          syncFilterSummary();
+          renderTable();
+        });
+      });
+
+      document.getElementById('queryBtn').addEventListener('click', function () {
+        renderTable();
+        showToast('已按当前条件筛选日志');
+        addActionLog(nowText() + ' 执行日志查询。');
+      });
+
+      document.getElementById('exportBtn').addEventListener('click', function () {
+        showToast('搜索日志已导出');
+        addActionLog(nowText() + ' 导出搜索日志。');
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        state.tab = 'all';
+        state.filters = {
+          keyword: 'all',
+          zero: 'all',
+          sensitive: 'all',
+          correction: 'all',
+          synonym: 'all',
+          time: 'today'
+        };
+        syncFilterUI();
+        syncFilterSummary();
+        renderTable();
+        showToast('已恢复默认筛选');
+      });
+
+      document.getElementById('logTableBody').addEventListener('click', function (e) {
+        var action = e.target.getAttribute('data-action');
+        var id = e.target.getAttribute('data-id');
+        if (!action || !id) return;
+        var log = logs.find(function (item) { return item.id === id; });
+        if (!log) return;
+
+        if (action === 'detail') {
+          openDetail(id);
+          addActionLog(nowText() + ' 查看日志详情：' + log.raw + '。');
+        }
+
+        if (action === 'synonym') {
+          showToast('已加入同义词管理示意');
+          addActionLog(nowText() + ' 将“' + log.processed + '”加入同义词管理。');
+        }
+
+        if (action === 'correction') {
+          showToast('已加入纠错词管理示意');
+          addActionLog(nowText() + ' 将“' + log.raw + '”加入纠错词管理。');
+        }
+      });
+
+      document.getElementById('closeDetailModal').addEventListener('click', closeDetail);
+      document.getElementById('detailAddCorrectionBtn').addEventListener('click', function () {
+        var log = logs.find(function (item) { return item.id === state.currentLogId; });
+        if (!log) return;
+        showToast('已从详情加入纠错词');
+        addActionLog(nowText() + ' 从详情将“' + log.raw + '”加入纠错词管理。');
+        closeDetail();
+      });
+      document.getElementById('detailAddSynonymBtn').addEventListener('click', function () {
+        var log = logs.find(function (item) { return item.id === state.currentLogId; });
+        if (!log) return;
+        showToast('已从详情加入同义词');
+        addActionLog(nowText() + ' 从详情将“' + log.processed + '”加入同义词管理。');
+        closeDetail();
+      });
+
+      syncFilterUI();
+      syncFilterSummary();
+      renderTable();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

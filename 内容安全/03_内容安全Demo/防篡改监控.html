@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>防篡改监控</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+</head>
+<body data-page-key="tamper" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <section class="summary-grid" style="margin-bottom:0;grid-template-columns:repeat(5,minmax(0,1fr));">
+            <div class="metric-card"><div class="metric-label">受保护站点</div><div class="metric-value">12</div></div>
+            <div class="metric-card info"><div class="metric-label">受保护文件</div><div class="metric-value">3,412</div></div>
+            <div class="metric-card info"><div class="metric-label">受保护内容</div><div class="metric-value">15,024</div></div>
+            <div class="metric-card"><div class="metric-label">最近巡检</div><div class="metric-value" id="lastScan">10:20</div><div class="metric-meta">CMS 巡检 · 每 10 分钟</div></div>
+            <div class="metric-card err"><div class="metric-label">未处理异常</div><div class="metric-value" id="openCount"></div></div>
+          </section>
+
+          <div class="page-head">
+            <div class="seg-tabs" data-tabs="t">
+              <div class="seg-tab active" data-tab="ev">异常记录</div>
+              <div class="seg-tab" data-tab="base">站点基线</div>
+            </div>
+          </div>
+
+          <div class="card-shell" data-pane="t:ev">
+            <div class="list-toolbar">
+              <div class="group"><div class="btn ghost" id="scanBtn">立即巡检</div></div>
+              <div class="group">
+                <select class="filter-select" id="fSite"><option value="">全部站点</option><option>英国伦敦中文站-新</option><option>法国巴黎中文站</option><option>德国柏林中文站</option></select>
+                <select class="filter-select" id="fObj"><option value="">全部对象</option><option>文件</option><option>内容</option></select>
+                <select class="filter-select" id="fType"><option value="">全部异常类型</option><option>被修改</option><option>非法新增</option><option>缺失</option></select>
+                <select class="filter-select" id="fState"><option value="">全部处理状态</option><option>待处理</option><option>已恢复</option><option>已删除</option><option>已下线</option><option>已人工确认</option></select>
+                <div class="date-range"><span class="lbl">发现日期</span><input type="date" id="fFrom" value="2026-11-18"><span>→</span><input type="date" id="fTo" value="2026-11-25"></div>
+                <div class="btn ghost" id="resetBtn">重置</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>发现时间</th><th>站点</th><th>文件 / 内容</th><th>异常类型</th><th>处理状态</th><th>处理记录</th><th>操作</th></tr></thead>
+                <tbody id="evRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="evPager"></div>
+          </div>
+
+          <div class="card-shell hidden" data-pane="t:base">
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>站点</th><th>站点目录</th><th>文件数</th><th>内容数</th><th>基线更新时间</th><th>最近巡检</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody id="baseRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="basePager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="diffModal">
+    <div class="modal-panel" style="width:min(980px,100%);">
+      <div class="modal-head"><div class="modal-title" id="dTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <dl class="info-grid" id="dInfo"></dl>
+        <div class="diff-wrap" id="dDiff"></div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>关闭</div><div class="btn ghost" id="dMark">人工确认</div><div class="btn primary" id="dRestore"></div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="markModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title">人工确认</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="h-form compact">
+          <div class="h-row"><label><span class="form-required">*</span>处理说明</label><textarea class="form-textarea" id="markNote" rows="3" placeholder="例如：运维热修复，已确认来源"></textarea></div>
+          <div class="h-row"><label>基线</label><div class="inline"><label class="check-line"><input type="checkbox" id="markBase">将当前线上文件设为新基线</label></div></div>
+        </div>
+        <div class="alert-bar warn" style="margin-top:10px;">不更新基线时，下次巡检仍会对该文件告警。</div>
+      </div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="markOk">确认</div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="restoreModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title" id="rTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body"><div class="modal-confirm-text" id="rText"></div></div>
+      <div class="modal-foot"><div class="btn ghost" data-close>取消</div><div class="btn primary" id="rOk">确认</div></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    var BASE_HTML = [
+      '<!doctype html>', '<html lang="zh-CN">', '<head>', '  <meta charset="utf-8">', '  <title>{$site.title}</title>',
+      '  <link rel="stylesheet" href="/LON4_ZH/css/site.css">', '</head>', '<body>', '  <header class="site-header">', '    <form id="site-search"><input name="q"></form>'
+    ];
+    var EV = [
+      { at: '2026-11-25 10:20', site: '英国伦敦中文站-新', kind: '内容', id: 1086, path: '2026年冬季英国访问签证材料清单更新', type: '被修改', state: '待处理', who: '',
+        base: ['标题：2026年冬季英国访问签证材料清单更新', '正文：请通过签证中心官网预约递交材料。', '跳转链接：无'], cur: ['标题：2026年冬季英国访问签证材料清单更新', '正文：请联系代办人员并支付加急费用。', '跳转链接：https://fast-visa.example.net'], add: [2, 3], hb: '4be1…90da', hc: 'd83c…27f5' },
+      { at: '2026-11-25 10:20', site: '英国伦敦中文站-新', kind: '内容', id: 1192, path: '签证代办加急通道', type: '非法新增', state: '待处理', who: '',
+        cur: ['标题：签证代办加急通道', '正文：添加联系方式即可加急办理。'], add: [1, 2], hc: '62fa…e804' },
+      { at: '2026-11-25 10:20', site: '英国伦敦中文站-新', path: '/LON4_ZH/_includes/header.tp', type: '被修改', state: '待处理', who: '',
+        base: BASE_HTML, cur: BASE_HTML.slice(0, 5).concat(['  <script src="https://cdn-stat.example.net/t.js"><\/script>']).concat(BASE_HTML.slice(5)), add: [6],
+        hb: '9f2c…a41e', hc: '51d0…7c93' },
+      { at: '2026-11-25 10:20', site: '英国伦敦中文站-新', path: '/LON4_ZH/upload/shell.php', type: '非法新增', state: '待处理', who: '',
+        cur: ['<?php', '@eval($_POST["x"]);', '?>'], add: [1, 2, 3], hc: 'e07a…19bd' },
+      { at: '2026-11-24 22:10', site: '法国巴黎中文站', path: '/PAR1_ZH/search.tp', type: '缺失', state: '待处理', who: '',
+        base: ['<!doctype html>', '<html lang="zh-CN">', '<head>', '  <title>{$site.title}</title>'], hb: '3b77…0f12' },
+      { at: '2026-11-22 03:40', site: '德国柏林中文站', path: '/BER2_ZH/js/site.js', type: '被修改', state: '已恢复', who: '赵磊 · 2026-11-22 08:15', note: '恢复为基线版本',
+        base: ['(function () {', '  initNav();', '})();'], cur: ['(function () {', '  initNav();', '  document.write(atob("PHNjcmlwdD4..."));', '})();'], add: [3], hb: '77aa…c210', hc: '0b9e…f4a1' },
+      { at: '2026-11-20 14:02', site: '英国伦敦中文站-新', path: '/LON4_ZH/robots.txt', type: '被修改', state: '已人工确认', who: '赵磊 · 2026-11-20 15:30', note: '运维调整搜索引擎抓取规则 · 已更新基线',
+        base: ['User-agent: *', 'Disallow: /cms/'], cur: ['User-agent: *', 'Disallow: /cms/', 'Disallow: /search'], add: [3], hb: 'a1c3…9d02', hc: 'c4f0…11ab' }
+    ];
+    var SITES = [
+      ['英国伦敦中文站-新', '/LON4_ZH/', '312', '1,872', '2026-11-25 09:30', '2026-11-25 10:20'],
+      ['法国巴黎中文站', '/PAR1_ZH/', '298', '1,608', '2026-11-24 17:05', '2026-11-25 10:20'],
+      ['德国柏林中文站', '/BER2_ZH/', '286', '1,236', '2026-11-23 11:40', '2026-11-25 10:20'],
+      ['意大利罗马中文站', '/ROM1_ZH/', '274', '1,103', '2026-11-21 15:10', '2026-11-25 10:20'],
+      ['西班牙马德里中文站', '/MAD1_ZH/', '265', '975', '2026-11-20 09:55', '2026-11-25 10:20']
+    ];
+    var TYPE = { '被修改': 'err', '非法新增': 'err', '缺失': 'warn' };
+    var STATE = { '待处理': 'err', '已恢复': 'ok', '已删除': 'ok', '已下线': 'ok', '已人工确认': 'muted' };
+
+    function objHTML(e) { return e.kind ? UI.esc(e.path) + '<div class="cell-muted">文章系统 · ID ' + e.id + '</div>' : '<span class="mono">' + e.path + '</span>'; }
+    function act(e) { return e.type === '非法新增' ? (e.kind ? '下线内容' : '删除文件') : (e.kind ? '恢复为已发布版本' : '恢复为基线版本'); }
+
+    function render() {
+      var s = fSite.value, t = fType.value, st = fState.value, o = fObj.value;
+      var list = EV.filter(function (e) {
+        var d = e.at.slice(0, 10);
+        return (!s || e.site === s) && (!o || (e.kind || '文件') === o) && (!t || e.type === t) && (!st || e.state === st) && (!fFrom.value || d >= fFrom.value) && (!fTo.value || d <= fTo.value);
+      });
+      evRows.innerHTML = !list.length ? '<tr class="empty-row"><td colspan="7"><div class="empty-state"><strong>没有符合条件的异常记录</strong></div></td></tr>' : list.map(function (e) {
+        var i = EV.indexOf(e), open = e.state === '待处理';
+        return '<tr><td class="cell-muted">' + e.at + '</td><td>' + e.site + '</td><td>' + objHTML(e) + '</td>' +
+          '<td><span class="status-pill ' + TYPE[e.type] + '">' + e.type + '</span></td>' +
+          '<td><span class="dot-status ' + STATE[e.state] + '">' + e.state + '</span></td>' +
+          '<td class="cell-muted">' + (e.who ? e.who + '<div>' + UI.esc(e.note) + '</div>' : '—') + '</td>' +
+          '<td><div class="table-actions"><span class="text-link" data-diff="' + i + '">' + (e.type === '被修改' ? '查看差异' : e.kind ? '查看内容' : '查看文件') + '</span>' +
+          (open ? '<span class="text-link" data-restore="' + i + '">' + (e.type === '非法新增' ? act(e) : '恢复') + '</span>' + (e.kind ? '' : '<span class="text-link muted-link" data-mark="' + i + '">人工确认</span>') : '') +
+          '</div></td></tr>';
+      }).join('');
+      UI.pager(evPager, list.length);
+      openCount.textContent = EV.filter(function (e) { return e.state === '待处理'; }).length;
+      baseRows.innerHTML = SITES.map(function (x) {
+        var n = EV.filter(function (e) { return e.site === x[0] && e.state === '待处理'; }).length;
+        return '<tr><td>' + x[0] + '</td><td class="mono">' + x[1] + '</td><td>' + x[2] + '</td><td>' + x[3] + '</td><td class="cell-muted">' + x[4] + '</td><td class="cell-muted">' + x[5] + '</td>' +
+          '<td>' + (n ? '<span class="dot-status err">异常 ' + n + '</span>' : '<span class="dot-status ok">一致</span>') + '</td>' +
+          '<td><div class="table-actions"><span class="text-link" data-scan="' + x[0] + '">巡检</span></div></td></tr>';
+      }).join('');
+      UI.pager(basePager, SITES.length);
+    }
+    function code(lines, add) {
+      return '<div class="code">' + lines.map(function (l, i) {
+        return '<div class="' + (add && add.indexOf(i + 1) > -1 ? 'add' : '') + '"><span class="ln">' + (i + 1) + '</span>' + UI.esc(l) + '</div>';
+      }).join('') + '</div>';
+    }
+    var cur = -1;
+    function openDiff(i) {
+      cur = i; var e = EV[i];
+      dTitle.textContent = e.path;
+      dInfo.innerHTML = '<dt>站点</dt><dd>' + e.site + '</dd><dt>异常类型</dt><dd><span class="status-pill ' + TYPE[e.type] + '">' + e.type + '</span></dd><dt>发现时间</dt><dd>' + e.at + '</dd>';
+      var cols = '', obj = e.kind || '文件', baseName = e.kind ? '已发布版本' : '基线版本';
+      if (e.base) cols += '<div class="diff-col"><div class="head"><span>' + baseName + '</span><span class="mono">SHA-256 ' + e.hb + '</span></div>' + code(e.base) + '</div>';
+      else cols += '<div class="diff-col"><div class="head"><span>' + baseName + '</span></div><div class="empty-state"><strong>' + (e.kind ? '无发布记录' : '基线中无此文件') + '</strong></div></div>';
+      if (e.cur) cols += '<div class="diff-col"><div class="head"><span>线上' + obj + '</span><span class="mono">SHA-256 ' + e.hc + '</span></div>' + code(e.cur, e.add) + '</div>';
+      else cols += '<div class="diff-col"><div class="head"><span>线上' + obj + '</span></div><div class="empty-state"><strong>' + obj + '已不存在</strong></div></div>';
+      dDiff.innerHTML = cols;
+      var open = e.state === '待处理';
+      dRestore.style.display = open ? '' : 'none';
+      dMark.style.display = open && !e.kind ? '' : 'none';
+      dRestore.textContent = act(e);
+      UI.open('diffModal');
+    }
+    function askRestore(i) {
+      cur = i; var e = EV[i];
+      rTitle.textContent = act(e);
+      rText.innerHTML = (e.kind ? (e.type === '非法新增' ? '从前台下线' : '用已发布版本恢复') + '「' + UI.esc(e.path) + '」' : (e.type === '非法新增' ? '从线上目录删除 ' : '用基线版本覆盖 ') + '<span class="mono">' + e.path + '</span>') + '？操作将写入管理日志。';
+      var del = e.type === '非法新增';
+      rOk.className = 'btn ' + (del ? 'danger' : 'primary'); rOk.textContent = del ? (e.kind ? '确认下线' : '确认删除') : '确认恢复';
+      UI.open('restoreModal');
+    }
+    rOk.onclick = function () {
+      var e = EV[cur], del = e.type === '非法新增';
+      e.state = del ? (e.kind ? '已下线' : '已删除') : '已恢复'; e.who = '超级管理员 · 2026-11-25 10:32'; e.note = del ? (e.kind ? '已从前台下线' : '已从线上目录删除') : act(e);
+      UI.close('restoreModal'); UI.close('diffModal'); render(); UI.toast(del ? e.state : '已恢复，校验一致');
+    };
+    dRestore.onclick = function () { askRestore(cur); };
+    dMark.onclick = function () { markNote.value = ''; markBase.checked = false; UI.open('markModal'); };
+    markOk.onclick = function () {
+      if (!markNote.value.trim()) { markNote.classList.add('field-error'); return UI.toast('请填写处理说明', 'warning'); }
+      var e = EV[cur]; e.state = '已人工确认'; e.who = '超级管理员 · 2026-11-25 10:32'; e.note = markNote.value.trim() + (markBase.checked ? ' · 已更新基线' : '');
+      UI.close('markModal'); UI.close('diffModal'); render(); UI.toast(markBase.checked ? '已确认，基线已更新' : '已确认');
+    };
+    evRows.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-diff],[data-restore],[data-mark]'); if (!t) return;
+      if (t.hasAttribute('data-diff')) openDiff(+t.getAttribute('data-diff'));
+      if (t.hasAttribute('data-restore')) askRestore(+t.getAttribute('data-restore'));
+      if (t.hasAttribute('data-mark')) { cur = +t.getAttribute('data-mark'); markNote.value = ''; markBase.checked = false; UI.open('markModal'); }
+    });
+    baseRows.addEventListener('click', function (ev) { var t = ev.target.closest('[data-scan]'); if (t) UI.toast('「' + t.getAttribute('data-scan') + '」巡检完成，未发现新异常'); });
+    scanBtn.onclick = function () { lastScan.textContent = '10:32'; UI.toast('巡检完成，未发现新异常'); };
+    markNote.addEventListener('input', function () { markNote.classList.remove('field-error'); });
+    [fSite, fObj, fType, fState, fFrom, fTo].forEach(function (el) { el.addEventListener('change', render); });
+    resetBtn.onclick = function () { fSite.value = fObj.value = fType.value = fState.value = ''; fFrom.value = '2026-11-18'; fTo.value = '2026-11-25'; render(); };
+    render();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

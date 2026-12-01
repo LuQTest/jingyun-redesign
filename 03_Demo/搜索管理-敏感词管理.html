@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索管理 - 敏感词管理 - ES 搜索改版原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .page-bg {
+      background:
+        radial-gradient(circle at top right, rgba(114, 46, 209, 0.08), transparent 28%),
+        linear-gradient(180deg, #f7f8fc 0%, #f3f5fa 100%);
+    }
+
+    .sensitive-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 14px;
+    }
+
+    .toolbar,
+    .chip-group,
+    .tab-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-card {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #ececf2;
+      border-radius: 12px;
+      background: #fff;
+      padding: 12px 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, #722ed1, #b37feb);
+    }
+
+    .metric-card.warn::before {
+      background: linear-gradient(90deg, #faad14, #ffd666);
+    }
+
+    .metric-card.err::before {
+      background: linear-gradient(90deg, #ff4d4f, #ff9c6e);
+    }
+
+    .metric-card.info::before {
+      background: linear-gradient(90deg, #1677ff, #69b1ff);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: #8c8c8c;
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      color: #262626;
+      margin-bottom: 4px;
+    }
+
+    .metric-meta {
+      font-size: 11px;
+      color: #8c8c8c;
+      line-height: 1.4;
+    }
+
+    .card-shell {
+      border: 1px solid #ececf2;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 18px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .card-head.compact {
+      align-items: center;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #262626;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      color: #8c8c8c;
+      line-height: 1.6;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      background: #722ed1;
+      color: #fff;
+      box-shadow: 0 10px 18px rgba(114, 46, 209, 0.18);
+    }
+
+    .btn.ghost {
+      background: #fff;
+      color: #434343;
+      border-color: #e5e7eb;
+    }
+
+    .btn.light {
+      background: rgba(114, 46, 209, 0.06);
+      color: #722ed1;
+      border-color: rgba(114, 46, 209, 0.12);
+    }
+
+    .filter-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: nowrap;
+      align-items: center;
+      overflow-x: auto;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: nowrap;
+      align-items: center;
+      width: 100%;
+    }
+
+    .filter-input,
+    .filter-select {
+      min-width: 112px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+      color: #262626;
+    }
+
+    .filter-date-type {
+      width: 100px;
+      min-width: 100px;
+    }
+
+    .filter-date {
+      width: 132px;
+      min-width: 132px;
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+      border-color: #722ed1;
+      box-shadow: 0 0 0 2px rgba(114, 46, 209, 0.08);
+    }
+
+    .filter-sep {
+      font-size: 13px;
+      color: #8c8c8c;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 999px;
+      background: #fff;
+      color: #595959;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .chip.active {
+      color: #722ed1;
+      border-color: rgba(114, 46, 209, 0.28);
+      background: #f9f0ff;
+      box-shadow: inset 0 0 0 1px rgba(114, 46, 209, 0.02);
+    }
+
+    .tab-group {
+      padding: 4px;
+      border-radius: 12px;
+      background: #f5f5f8;
+    }
+
+    .tab {
+      min-height: 34px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 0;
+      background: transparent;
+      color: #595959;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab.active {
+      background: #fff;
+      color: #722ed1;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .table-meta {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .panel-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 16px 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .table td,
+    .table th {
+      vertical-align: middle;
+    }
+
+    .table thead th {
+      background: #fafafe;
+      color: #595959;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .table tbody tr:hover {
+      background: #fcfcff;
+    }
+
+    .empty-row td {
+      padding: 0;
+      background: #fff;
+    }
+
+    .empty-state {
+      display: grid;
+      place-items: center;
+      gap: 8px;
+      min-height: 180px;
+      padding: 24px 16px;
+      color: #8c8c8c;
+      text-align: center;
+    }
+
+    .empty-state strong {
+      font-size: 14px;
+      color: #595959;
+      font-weight: 600;
+    }
+
+    .empty-state span {
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .word-cell strong {
+      display: block;
+      font-size: 14px;
+      color: #262626;
+      margin-bottom: 4px;
+    }
+
+    .word-cell span {
+      display: block;
+      font-size: 12px;
+      color: #8c8c8c;
+      line-height: 1.6;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #d9d9d9;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .status-pill.ok {
+      border-color: #b7eb8f;
+      background: #f6ffed;
+      color: #389e0d;
+    }
+
+    .status-pill.warn {
+      border-color: #ffe58f;
+      background: #fffbe6;
+      color: #d48806;
+    }
+
+    .status-pill.err {
+      border-color: #ffccc7;
+      background: #fff1f0;
+      color: #cf1322;
+    }
+
+    .status-pill.info {
+      border-color: #adc6ff;
+      background: #f0f5ff;
+      color: #1d39c4;
+    }
+
+    .text-link {
+      color: #722ed1;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .text-link.danger {
+      color: #cf1322;
+    }
+
+    .table-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+      min-height: 22px;
+      line-height: 1;
+    }
+
+    .select-all {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px 16px;
+      border-top: 1px solid #f0f0f0;
+      background: #fff;
+    }
+
+    .pagination-info {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .pagination-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pagination-size {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .pagination-size select {
+      height: 32px;
+      border: 1px solid #d9d9d9;
+      border-radius: 8px;
+      padding: 0 10px;
+      background: #fff;
+      color: #262626;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .page-btn {
+      min-width: 32px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #fff;
+      color: #434343;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .page-btn.active {
+      border-color: #722ed1;
+      color: #722ed1;
+      background: #f9f0ff;
+    }
+
+    .page-btn:disabled {
+      cursor: not-allowed;
+      color: #bfbfbf;
+      background: #fafafa;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(680px, 100%);
+      border-radius: 18px;
+      background: #fff;
+      overflow: hidden;
+      box-shadow: 0 20px 64px rgba(15, 23, 42, 0.24);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      background: linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #262626;
+    }
+
+    .modal-body {
+      display: grid;
+      gap: 12px;
+      padding: 18px;
+    }
+
+    .modal-form {
+      display: grid;
+      gap: 14px;
+    }
+
+    .modal-field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    .input-mock,
+    .textarea-mock,
+    .form-input,
+    .form-select {
+      border: 1px solid #dde1e7;
+      border-radius: 10px;
+      background: #fff;
+      color: #262626;
+      font-size: 13px;
+      padding: 10px 12px;
+      width: 100%;
+    }
+
+    .textarea-mock {
+      min-height: 96px;
+      line-height: 1.7;
+      resize: vertical;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 18px 18px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 1100;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(38, 38, 38, 0.92);
+      color: #fff;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body data-page-key="sensitive-words" class="page-bg">
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">景</div>
+        <div>
+          <div class="logo-text-cn">景云信息发布系统</div>
+          <div class="logo-text-en">East Cloud Information</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="原型首页.html">原型导航</a>
+        <span>系统管理</span>
+        <span>超级管理员</span>
+      </div>
+    </header>
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="menu-group">导航</div>
+<a class="menu-item" href="原型首页.html">原型首页</a>
+<div class="menu-group">内容管理</div>
+<a class="menu-item" data-nav-key="category-list" href="栏目管理-列表.html">栏目管理-列表</a>
+<a class="menu-item" data-nav-key="category-form" href="栏目管理-新增编辑.html">栏目管理-新增编辑</a>
+<a class="menu-item" data-nav-key="article-list" href="文章管理-列表.html">文章管理-列表</a>
+<a class="menu-item" data-nav-key="article-form" href="文章管理-新增编辑.html">文章管理-新增编辑</a>
+<div class="menu-group">搜索管理</div>
+<a class="menu-item" data-nav-key="search-overview" href="搜索管理-概览.html">搜索管理-概览</a>
+<a class="menu-item" data-nav-key="search-config" href="搜索管理-搜索配置.html">搜索管理-搜索配置</a>
+<a class="menu-item" data-nav-key="index-management" href="搜索管理-索引管理.html">搜索管理-索引管理</a>
+<a class="menu-item" data-nav-key="sensitive-words" href="搜索管理-敏感词管理.html">搜索管理-敏感词管理</a>
+<a class="menu-item" data-nav-key="synonyms" href="搜索管理-同义词管理.html">搜索管理-同义词管理</a>
+<a class="menu-item" data-nav-key="correction" href="搜索管理-搜索纠错管理.html">搜索管理-搜索纠错管理</a>
+<a class="menu-item" data-nav-key="search-logs" href="搜索管理-搜索日志.html">搜索管理-搜索日志</a>
+<a class="menu-item" data-nav-key="zero-result" href="搜索管理-零结果统计.html">搜索管理-零结果统计</a>
+<a class="menu-item" data-nav-key="hot-words" href="搜索管理-热门搜索词.html">搜索管理-热门搜索词</a>
+<div class="menu-group">前台页面</div>
+<a class="menu-item" data-nav-key="frontend-search" href="前台-搜索结果页.html">前台-搜索结果页</a>
+      </aside>
+      <main class="main-content">
+        <div class="breadcrumb">系统管理 / 搜索管理 / 搜索管理-敏感词管理</div>
+
+        <section class="summary-grid">
+          <div class="metric-card">
+            <div class="metric-label">规则总数</div>
+            <div class="metric-value" id="summaryTotal">6</div>
+            <div class="metric-meta">包含启用、停用与观察中规则</div>
+          </div>
+          <div class="metric-card warn">
+            <div class="metric-label">启用规则</div>
+            <div class="metric-value" id="summaryEnabled">4</div>
+            <div class="metric-meta">当前参与搜索处理的规则数量</div>
+          </div>
+          <div class="metric-card err">
+            <div class="metric-label">今日命中</div>
+            <div class="metric-value" id="summaryHits">19</div>
+            <div class="metric-meta">含拦截和替换策略命中记录</div>
+          </div>
+        </section>
+
+        <div class="sensitive-shell">
+          <div class="workspace">
+            <section class="card-shell">
+              <div class="card-body">
+                <div class="filter-toolbar">
+                  <div class="filter-row">
+                    <select id="statusFilter" class="filter-select">
+                      <option value="">状态</option>
+                      <option value="启用">启用</option>
+                      <option value="停用">停用</option>
+                    </select>
+                    <select id="riskFilter" class="filter-select">
+                      <option value="">风险等级</option>
+                      <option value="高风险">高风险</option>
+                      <option value="中风险">中风险</option>
+                      <option value="低风险">低风险</option>
+                    </select>
+                    <select id="modeFilter" class="filter-select">
+                      <option value="">处理方式</option>
+                      <option value="拦截搜索并提示">拦截搜索并提示</option>
+                      <option value="替换后继续搜索">替换后继续搜索</option>
+                      <option value="仅记录不拦截">仅记录不拦截</option>
+                    </select>
+                    <select id="dateTypeFilter" class="filter-select filter-date-type">
+                      <option value="updatedAt">更新时间</option>
+                      <option value="createdAt">创建时间</option>
+                    </select>
+                    <input id="dateStartFilter" class="filter-input filter-date" type="date">
+                    <span class="filter-sep">至</span>
+                    <input id="dateEndFilter" class="filter-input filter-date" type="date">
+                    <div class="btn primary" id="queryBtn">查询</div>
+                    <div class="btn ghost" id="resetBtn">重置</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card-shell">
+              <div class="panel-toolbar">
+                <div class="tab-group">
+                  <button class="tab active" data-tab="library">词库规则</button>
+                  <button class="tab" data-tab="hits">命中日志</button>
+                </div>
+                <div class="toolbar">
+                  <div class="btn ghost hidden" id="exportHitBtn">导出</div>
+                  <div class="btn primary" id="addBtn">新增敏感词</div>
+                  <div class="btn ghost" id="importBtn">批量导入</div>
+                  <div class="btn ghost" id="deleteBtn">批量删除</div>
+                </div>
+              </div>
+
+              <div id="libraryPanel">
+                <div class="card-body">
+                  <div class="table-wrap">
+                    <table class="table">
+                      <thead>
+                        <tr>
+                          <th><input class="select-all" type="checkbox" id="selectAllLibrary" aria-label="全选"></th>
+                          <th>敏感词</th>
+                          <th>风险等级</th>
+                          <th>处理方式</th>
+                          <th>状态</th>
+                          <th>命中次数</th>
+                          <th>更新时间</th>
+                          <th>备注</th>
+                          <th>操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="libraryBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="pagination-bar">
+                  <div class="pagination-info" id="libraryPaginationInfo">共 0 条，第 1 / 1 页</div>
+                  <div class="pagination-actions">
+                    <div class="pagination-size">
+                      <span>每页</span>
+                      <select id="libraryPageSize">
+                        <option value="10">10 条</option>
+                        <option value="20" selected>20 条</option>
+                        <option value="50">50 条</option>
+                        <option value="100">100 条</option>
+                      </select>
+                    </div>
+                    <button class="page-btn" id="libraryPrevBtn">上一页</button>
+                    <div id="libraryPageNumbers" class="pagination-actions"></div>
+                    <button class="page-btn" id="libraryNextBtn">下一页</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="hitsPanel" class="hidden">
+                <div class="card-body">
+                  <div class="table-wrap">
+                    <table class="table">
+                      <thead>
+                        <tr>
+                          <th>原始搜索词</th>
+                          <th>命中的敏感词</th>
+                          <th>处理方式</th>
+                          <th>结果</th>
+                          <th>搜索时间</th>
+                          <th>用户标识</th>
+                          <th>IP</th>
+                        </tr>
+                      </thead>
+                      <tbody id="hitLogBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="pagination-bar">
+                  <div class="pagination-info" id="hitPaginationInfo">共 0 条，第 1 / 1 页</div>
+                  <div class="pagination-actions">
+                    <div class="pagination-size">
+                      <span>每页</span>
+                      <select id="hitPageSize">
+                        <option value="10">10 条</option>
+                        <option value="20" selected>20 条</option>
+                        <option value="50">50 条</option>
+                        <option value="100">100 条</option>
+                      </select>
+                    </div>
+                    <button class="page-btn" id="hitPrevBtn">上一页</button>
+                    <div id="hitPageNumbers" class="pagination-actions"></div>
+                    <button class="page-btn" id="hitNextBtn">下一页</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="editModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">新增敏感词</div>
+        <span class="text-link" id="closeModalBtn">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div class="modal-form">
+          <div class="modal-field">
+            <div class="form-label">敏感词</div>
+            <input class="form-input" id="modalKeyword" value="违规内容示例">
+          </div>
+          <div class="modal-field">
+            <div class="form-label">风险等级</div>
+            <select class="form-select" id="modalRiskSelect">
+              <option value="高风险">高风险</option>
+              <option value="中风险">中风险</option>
+              <option value="低风险">低风险</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <div class="form-label">处理方式</div>
+            <select class="form-select" id="modalModeSelect">
+              <option value="拦截搜索并提示">拦截搜索并提示</option>
+              <option value="替换后继续搜索">替换后继续搜索</option>
+              <option value="仅记录不拦截">仅记录不拦截</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <div class="form-label">状态</div>
+            <select class="form-select" id="modalStatusSelect">
+              <option value="启用">启用</option>
+              <option value="停用">停用</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <div class="form-label">备注</div>
+            <textarea class="textarea-mock" id="modalRemark">用于高风险内容拦截示意。</textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" id="cancelModalBtn">取消</div>
+        <div class="btn primary" id="saveModalBtn">保存</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="deleteModal">
+    <div class="modal-panel" style="width: min(420px, 100%);">
+      <div class="modal-head">
+        <div class="modal-title">删除确认</div>
+        <span class="text-link" id="closeDeleteModalBtn">关闭</span>
+      </div>
+      <div class="modal-body">
+        <div style="font-size: 14px; color: #262626; line-height: 1.8;">
+          确认删除该敏感词规则吗？删除后该规则将不再参与搜索处理。
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="btn ghost" id="cancelDeleteBtn">取消</div>
+        <div class="btn primary" id="confirmDeleteBtn">确认删除</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    (function () {
+      var library = [
+        { id: 'S1', keyword: '非法词示例1', risk: '高风险', mode: '拦截搜索并提示', status: '启用', creator: '超级管理员', createdAt: '2026-05-01 10:20', updatedAt: '2026-05-10 09:42', hits: 8, remark: '默认拦截规则，适用于明确违规词。', latestHit: '2 分钟前' },
+        { id: 'S2', keyword: '广告引流词', risk: '中风险', mode: '仅记录不拦截', status: '停用', creator: '运营专员', createdAt: '2026-04-28 16:10', updatedAt: '2026-05-10 09:10', hits: 3, remark: '观察阶段词条，需要继续评估误伤。', latestHit: '32 分钟前' },
+        { id: 'S3', keyword: '违规内容示例', risk: '高风险', mode: '拦截搜索并提示', status: '启用', creator: '超级管理员', createdAt: '2026-05-11 10:18', updatedAt: '2026-05-11 10:18', hits: 6, remark: '新增高风险规则，需观察是否存在误伤。', latestHit: '8 分钟前' },
+        { id: 'S4', keyword: '夸大宣传词', risk: '中风险', mode: '替换后继续搜索', status: '启用', creator: '审核专员', createdAt: '2026-05-03 14:22', updatedAt: '2026-05-08 11:50', hits: 4, remark: '引导替换后继续搜索，减少拦截感知。', latestHit: '16 分钟前' },
+        { id: 'S5', keyword: '测试屏蔽词', risk: '低风险', mode: '仅记录不拦截', status: '停用', creator: '测试账号', createdAt: '2026-04-20 09:00', updatedAt: '2026-04-22 09:30', hits: 1, remark: '历史测试数据。', latestHit: '昨天' },
+        { id: 'S6', keyword: '违规营销词', risk: '高风险', mode: '拦截搜索并提示', status: '启用', creator: '超级管理员', createdAt: '2026-05-08 09:40', updatedAt: '2026-05-11 09:12', hits: 5, remark: '与营销导流内容相关，优先拦截。', latestHit: '11 分钟前' }
+      ];
+
+      var hitLogs = [
+        { raw: '非法词示例1', keyword: '非法词示例1', mode: '拦截搜索并提示', result: '已拦截', time: '2026-05-11 10:26', user: 'U_7788', ip: '10.12.8.21' },
+        { raw: '违规内容示例', keyword: '违规内容示例', mode: '拦截搜索并提示', result: '已拦截', time: '2026-05-11 10:21', user: 'U_8831', ip: '10.12.9.10' },
+        { raw: '夸大宣传词', keyword: '夸大宣传词', mode: '替换后继续搜索', result: '已替换', time: '2026-05-11 10:18', user: 'U_6630', ip: '10.12.6.55' },
+        { raw: '违规营销词', keyword: '违规营销词', mode: '拦截搜索并提示', result: '已拦截', time: '2026-05-11 10:15', user: 'U_9032', ip: '10.12.5.61' },
+        { raw: '广告引流词', keyword: '广告引流词', mode: '仅记录不拦截', result: '已记录', time: '2026-05-11 09:54', user: 'U_6091', ip: '10.12.7.17' },
+        { raw: '非法词示例1', keyword: '非法词示例1', mode: '拦截搜索并提示', result: '已拦截', time: '2026-05-11 09:38', user: 'U_7133', ip: '10.12.8.64' },
+        { raw: '违规内容示例', keyword: '违规内容示例', mode: '拦截搜索并提示', result: '已拦截', time: '2026-05-11 09:12', user: 'U_1290', ip: '10.12.2.31' },
+        { raw: '测试屏蔽词', keyword: '测试屏蔽词', mode: '仅记录不拦截', result: '已记录', time: '2026-05-11 08:46', user: 'U_4501', ip: '10.12.3.22' },
+        { raw: '夸大宣传词', keyword: '夸大宣传词', mode: '替换后继续搜索', result: '已替换', time: '2026-05-11 08:14', user: 'U_5018', ip: '10.12.6.41' },
+        { raw: '违规营销词', keyword: '违规营销词', mode: '拦截搜索并提示', result: '已拦截', time: '2026-05-11 08:03', user: 'U_8823', ip: '10.12.5.70' },
+        { raw: '广告引流词', keyword: '广告引流词', mode: '仅记录不拦截', result: '已记录', time: '2026-05-10 18:20', user: 'U_2291', ip: '10.12.7.33' },
+        { raw: '非法词示例1', keyword: '非法词示例1', mode: '拦截搜索并提示', result: '已拦截', time: '2026-05-10 17:42', user: 'U_3188', ip: '10.12.8.72' }
+      ];
+
+      var state = {
+        tab: 'library',
+        libraryPage: 1,
+        libraryPageSize: 20,
+        hitPage: 1,
+        hitPageSize: 20,
+        filters: {
+          status: '',
+          risk: '',
+          mode: '',
+          dateType: 'updatedAt',
+          start: '',
+          end: ''
+        },
+        editingId: null,
+        deletingId: null
+      };
+
+      var toastTimer = null;
+
+      function showToast(message) {
+        var toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+
+      function addActionLog(text) {
+        return text;
+      }
+
+      function nowText() {
+        var d = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        return pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      function riskClass(risk) {
+        if (risk === '高风险') return 'err';
+        if (risk === '中风险') return 'warn';
+        return 'info';
+      }
+
+      function statusClass(status) {
+        return status === '启用' ? 'ok' : 'warn';
+      }
+
+      function modeClass(mode) {
+        if (mode === '拦截搜索并提示') return 'err';
+        if (mode === '替换后继续搜索') return 'info';
+        return 'warn';
+      }
+
+      function normalizeDate(dateText) {
+        return (dateText || '').slice(0, 10);
+      }
+
+      function inRange(dateText, start, end) {
+        var current = normalizeDate(dateText);
+        if (!current) return true;
+        if (start && current < start) return false;
+        if (end && current > end) return false;
+        return true;
+      }
+
+      function filteredLibrary() {
+        return library.filter(function (item) {
+          if (state.filters.status && item.status !== state.filters.status) return false;
+          if (state.filters.risk && item.risk !== state.filters.risk) return false;
+          if (state.filters.mode && item.mode !== state.filters.mode) return false;
+          if (!inRange(item[state.filters.dateType], state.filters.start, state.filters.end)) return false;
+          return true;
+        });
+      }
+
+      function filteredHits() {
+        return hitLogs;
+      }
+
+      function pagedLibrary() {
+        var list = filteredLibrary();
+        var total = list.length;
+        var totalPages = Math.max(1, Math.ceil(total / state.libraryPageSize));
+        if (state.libraryPage > totalPages) state.libraryPage = totalPages;
+        var start = (state.libraryPage - 1) * state.libraryPageSize;
+        return {
+          total: total,
+          totalPages: totalPages,
+          page: state.libraryPage,
+          list: list.slice(start, start + state.libraryPageSize)
+        };
+      }
+
+      function pagedHits() {
+        var list = filteredHits();
+        var total = list.length;
+        var totalPages = Math.max(1, Math.ceil(total / state.hitPageSize));
+        if (state.hitPage > totalPages) state.hitPage = totalPages;
+        var start = (state.hitPage - 1) * state.hitPageSize;
+        return {
+          total: total,
+          totalPages: totalPages,
+          page: state.hitPage,
+          list: list.slice(start, start + state.hitPageSize)
+        };
+      }
+
+      function syncSummary() {
+        var enabled = library.filter(function (item) { return item.status === '启用'; }).length;
+        var totalHits = library.reduce(function (sum, item) { return sum + item.hits; }, 0);
+        document.getElementById('summaryTotal').textContent = String(library.length);
+        document.getElementById('summaryEnabled').textContent = String(enabled);
+        document.getElementById('summaryHits').textContent = String(totalHits);
+      }
+
+      function syncFilters() {
+        document.querySelectorAll('[data-tab]').forEach(function (tab) {
+          tab.classList.toggle('active', tab.getAttribute('data-tab') === state.tab);
+        });
+        document.getElementById('libraryPanel').classList.toggle('hidden', state.tab !== 'library');
+        document.getElementById('hitsPanel').classList.toggle('hidden', state.tab !== 'hits');
+        document.getElementById('exportHitBtn').classList.toggle('hidden', state.tab !== 'hits');
+      }
+
+      function renderLibrary() {
+        var pageData = pagedLibrary();
+        var list = pageData.list;
+        var body = document.getElementById('libraryBody');
+        body.innerHTML = '';
+        if (!list.length) {
+          body.innerHTML =
+            '<tr class="empty-row"><td colspan="9">' +
+              '<div class="empty-state">' +
+                '<strong>暂无符合条件的敏感词规则</strong>' +
+                '<span>请调整筛选条件后重试，或新增敏感词规则。</span>' +
+              '</div>' +
+            '</td></tr>';
+          document.getElementById('libraryPaginationInfo').textContent = '共 ' + pageData.total + ' 条，第 ' + pageData.page + ' / ' + pageData.totalPages + ' 页';
+          renderPagination('library', pageData.totalPages, pageData.page);
+          syncSelectAllState();
+          return;
+        }
+        list.forEach(function (item) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td><input type="checkbox" class="library-checkbox"></td>' +
+            '<td class="word-cell"><strong>' + item.keyword + '</strong><span>创建人：' + item.creator + ' / 创建时间：' + item.createdAt + '</span></td>' +
+            '<td><span class="status-pill ' + riskClass(item.risk) + '">' + item.risk + '</span></td>' +
+            '<td><span class="status-pill ' + modeClass(item.mode) + '">' + item.mode + '</span></td>' +
+            '<td><span class="status-pill ' + statusClass(item.status) + '">' + item.status + '</span></td>' +
+            '<td><span class="text-link" data-action="select" data-id="' + item.id + '">' + item.hits + '</span></td>' +
+            '<td>' + item.updatedAt + '</td>' +
+            '<td>' + item.remark + '</td>' +
+            '<td><div class="table-actions">' +
+              '<span class="text-link" data-action="select" data-id="' + item.id + '">查看命中</span>' +
+              '<span class="text-link" data-action="edit" data-id="' + item.id + '">编辑</span>' +
+              '<span class="text-link danger" data-action="delete" data-id="' + item.id + '">删除</span>' +
+              '<span class="text-link danger" data-action="toggle" data-id="' + item.id + '">' + (item.status === '启用' ? '停用' : '启用') + '</span>' +
+            '</div>' +
+            '</td>';
+          body.appendChild(tr);
+        });
+        document.getElementById('libraryPaginationInfo').textContent = '共 ' + pageData.total + ' 条，第 ' + pageData.page + ' / ' + pageData.totalPages + ' 页';
+        renderPagination('library', pageData.totalPages, pageData.page);
+        syncSelectAllState();
+      }
+
+      function readFiltersFromForm() {
+        state.filters.status = document.getElementById('statusFilter').value.trim();
+        state.filters.risk = document.getElementById('riskFilter').value.trim();
+        state.filters.mode = document.getElementById('modeFilter').value.trim();
+        state.filters.dateType = document.getElementById('dateTypeFilter').value;
+        state.filters.start = document.getElementById('dateStartFilter').value;
+        state.filters.end = document.getElementById('dateEndFilter').value;
+      }
+
+      function resetFilterForm() {
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('riskFilter').value = '';
+        document.getElementById('modeFilter').value = '';
+        document.getElementById('dateTypeFilter').value = 'updatedAt';
+        document.getElementById('dateStartFilter').value = '';
+        document.getElementById('dateEndFilter').value = '';
+      }
+
+      function renderHitLogs() {
+        var pageData = pagedHits();
+        var list = pageData.list;
+        var body = document.getElementById('hitLogBody');
+        document.getElementById('hitPaginationInfo').textContent = '共 ' + pageData.total + ' 条，第 ' + pageData.page + ' / ' + pageData.totalPages + ' 页';
+        body.innerHTML = '';
+        if (!list.length) {
+          body.innerHTML =
+            '<tr class="empty-row"><td colspan="7">' +
+              '<div class="empty-state">' +
+                '<strong>暂无命中日志</strong>' +
+                '<span>当前条件下没有命中记录，可切换词库规则继续查看。</span>' +
+              '</div>' +
+            '</td></tr>';
+          renderPagination('hit', pageData.totalPages, pageData.page);
+          return;
+        }
+        list.forEach(function (item) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + item.raw + '</td>' +
+            '<td>' + item.keyword + '</td>' +
+            '<td><span class="status-pill ' + modeClass(item.mode) + '">' + item.mode + '</span></td>' +
+            '<td><span class="status-pill ' + (item.result === '已拦截' ? 'err' : item.result === '已替换' ? 'info' : 'warn') + '">' + item.result + '</span></td>' +
+            '<td>' + item.time + '</td>' +
+            '<td>' + item.user + '</td>' +
+            '<td>' + item.ip + '</td>';
+          body.appendChild(tr);
+        });
+        renderPagination('hit', pageData.totalPages, pageData.page);
+      }
+
+      function renderPagination(prefix, totalPages, currentPage) {
+        var pageNumbers = document.getElementById(prefix + 'PageNumbers');
+        pageNumbers.innerHTML = '';
+        for (var i = 1; i <= totalPages; i += 1) {
+          var btn = document.createElement('button');
+          btn.className = 'page-btn' + (i === currentPage ? ' active' : '');
+          btn.textContent = String(i);
+          btn.setAttribute('data-page', String(i));
+          pageNumbers.appendChild(btn);
+        }
+        document.getElementById(prefix + 'PrevBtn').disabled = currentPage <= 1;
+        document.getElementById(prefix + 'NextBtn').disabled = currentPage >= totalPages;
+      }
+
+      function syncSelectAllState() {
+        var master = document.getElementById('selectAllLibrary');
+        var checkboxes = Array.prototype.slice.call(document.querySelectorAll('.library-checkbox'));
+        if (!checkboxes.length) {
+          master.checked = false;
+          master.indeterminate = false;
+          return;
+        }
+        var checkedCount = checkboxes.filter(function (item) { return item.checked; }).length;
+        master.checked = checkedCount === checkboxes.length;
+        master.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+      }
+
+      function openModal(mode, item) {
+        state.editingId = item ? item.id : null;
+        document.getElementById('modalTitle').textContent = mode === 'add' ? '新增敏感词' : '编辑敏感词';
+        document.getElementById('modalKeyword').value = item ? item.keyword : '违规内容示例';
+        document.getElementById('modalRemark').value = item ? item.remark : '用于高风险内容拦截示意。';
+        document.getElementById('modalModeSelect').value = item ? item.mode : '拦截搜索并提示';
+        document.getElementById('modalStatusSelect').value = item ? item.status : '启用';
+        document.getElementById('modalRiskSelect').value = item ? item.risk : '高风险';
+        document.getElementById('editModal').classList.add('show');
+      }
+
+      function closeModal() {
+        document.getElementById('editModal').classList.remove('show');
+      }
+
+      function openDeleteModal(item) {
+        state.deletingId = item ? item.id : null;
+        document.getElementById('deleteModal').classList.add('show');
+      }
+
+      function closeDeleteModal() {
+        state.deletingId = null;
+        document.getElementById('deleteModal').classList.remove('show');
+      }
+
+      document.querySelectorAll('[data-tab]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.tab = tab.getAttribute('data-tab');
+          syncFilters();
+          renderHitLogs();
+        });
+      });
+
+      document.getElementById('queryBtn').addEventListener('click', function () {
+        readFiltersFromForm();
+        state.libraryPage = 1;
+        state.hitPage = 1;
+        renderLibrary();
+        renderHitLogs();
+        showToast('已按当前条件筛选敏感词');
+        addActionLog(nowText() + ' 执行敏感词查询。');
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        state.filters = { status: '', risk: '', mode: '', dateType: 'updatedAt', start: '', end: '' };
+        state.libraryPage = 1;
+        state.hitPage = 1;
+        resetFilterForm();
+        syncFilters();
+        renderLibrary();
+        renderHitLogs();
+        showToast('已恢复默认筛选');
+      });
+
+      document.getElementById('addBtn').addEventListener('click', function () {
+        openModal('add');
+      });
+
+      document.getElementById('importBtn').addEventListener('click', function () {
+        showToast('已导入 2 条敏感词示意');
+        addActionLog(nowText() + ' 批量导入敏感词规则。');
+      });
+
+      document.getElementById('deleteBtn').addEventListener('click', function () {
+        showToast('已执行批量删除示意');
+        addActionLog(nowText() + ' 批量删除敏感词规则。');
+      });
+
+      document.getElementById('exportHitBtn').addEventListener('click', function () {
+        showToast('命中日志已导出');
+        addActionLog(nowText() + ' 导出敏感词命中日志。');
+      });
+
+      document.getElementById('selectAllLibrary').addEventListener('change', function (e) {
+        document.querySelectorAll('.library-checkbox').forEach(function (item) {
+          item.checked = e.target.checked;
+        });
+        syncSelectAllState();
+      });
+
+      document.getElementById('libraryBody').addEventListener('change', function (e) {
+        if (e.target.classList.contains('library-checkbox')) {
+          syncSelectAllState();
+        }
+      });
+
+      document.getElementById('libraryBody').addEventListener('click', function (e) {
+        var action = e.target.getAttribute('data-action');
+        var id = e.target.getAttribute('data-id');
+        if (!action || !id) return;
+        var item = library.find(function (row) { return row.id === id; });
+        if (!item) return;
+
+        if (action === 'select') {
+          state.tab = 'hits';
+          syncFilters();
+          renderHitLogs();
+          showToast('已查看相关命中记录');
+          return;
+        }
+
+        if (action === 'edit') {
+          openModal('edit', item);
+          addActionLog(nowText() + ' 编辑敏感词：' + item.keyword + '。');
+          return;
+        }
+
+        if (action === 'delete') {
+          openDeleteModal(item);
+          return;
+        }
+
+        if (action === 'toggle') {
+          item.status = item.status === '启用' ? '停用' : '启用';
+          item.updatedAt = '2026-05-11 ' + nowText();
+          syncSummary();
+          renderLibrary();
+          showToast('状态已更新');
+          addActionLog(nowText() + ' ' + (item.status === '启用' ? '启用' : '停用') + '敏感词：' + item.keyword + '。');
+        }
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      document.getElementById('closeDeleteModalBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
+        if (!state.deletingId) return;
+        var index = library.findIndex(function (item) { return item.id === state.deletingId; });
+        if (index > -1) {
+          var removed = library.splice(index, 1)[0];
+          syncSummary();
+          renderLibrary();
+          renderHitLogs();
+          showToast('敏感词已删除');
+          addActionLog(nowText() + ' 删除敏感词：' + removed.keyword + '。');
+        }
+        closeDeleteModal();
+      });
+      document.getElementById('libraryPrevBtn').addEventListener('click', function () {
+        if (state.libraryPage <= 1) return;
+        state.libraryPage -= 1;
+        renderLibrary();
+      });
+      document.getElementById('libraryNextBtn').addEventListener('click', function () {
+        var totalPages = Math.max(1, Math.ceil(filteredLibrary().length / state.libraryPageSize));
+        if (state.libraryPage >= totalPages) return;
+        state.libraryPage += 1;
+        renderLibrary();
+      });
+      document.getElementById('libraryPageNumbers').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-page]');
+        if (!btn) return;
+        state.libraryPage = Number(btn.getAttribute('data-page')) || 1;
+        renderLibrary();
+      });
+      document.getElementById('libraryPageSize').addEventListener('change', function (e) {
+        state.libraryPageSize = Number(e.target.value) || 20;
+        state.libraryPage = 1;
+        renderLibrary();
+      });
+      document.getElementById('hitPrevBtn').addEventListener('click', function () {
+        if (state.hitPage <= 1) return;
+        state.hitPage -= 1;
+        renderHitLogs();
+      });
+      document.getElementById('hitNextBtn').addEventListener('click', function () {
+        var totalPages = Math.max(1, Math.ceil(filteredHits().length / state.hitPageSize));
+        if (state.hitPage >= totalPages) return;
+        state.hitPage += 1;
+        renderHitLogs();
+      });
+      document.getElementById('hitPageNumbers').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-page]');
+        if (!btn) return;
+        state.hitPage = Number(btn.getAttribute('data-page')) || 1;
+        renderHitLogs();
+      });
+      document.getElementById('hitPageSize').addEventListener('change', function (e) {
+        state.hitPageSize = Number(e.target.value) || 20;
+        state.hitPage = 1;
+        renderHitLogs();
+      });
+      document.getElementById('saveModalBtn').addEventListener('click', function () {
+        showToast(state.editingId ? '敏感词已更新' : '敏感词已新增');
+        addActionLog(nowText() + ' 保存敏感词规则。');
+        closeModal();
+      });
+
+      syncSummary();
+      resetFilterForm();
+      document.getElementById('libraryPageSize').value = '20';
+      document.getElementById('hitPageSize').value = '20';
+      syncFilters();
+      renderLibrary();
+      renderHitLogs();
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

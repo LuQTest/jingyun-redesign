@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>栏目编辑</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .h-form .form-input, .h-form .form-select { max-width: 440px; }
+    .input-with-btn { display: flex; gap: 8px; align-items: center; max-width: 440px; }
+    .input-with-btn .form-input { flex: 1; }
+    .gallery-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 12px; }
+    .gallery-card { border: 1px solid #ececf2; border-radius: 12px; padding: 10px; background: #fff; display: grid; gap: 8px; align-content: start; }
+    .gallery-card .crop-thumb { width: 100% !important; height: 170px !important; }
+    .gallery-name { font-size: 13px; font-weight: 600; color: #262626; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gallery-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .gallery-ops { display: flex; gap: 10px; align-items: center; padding-top: 6px; border-top: 1px solid #f5f5f5; font-size: 12px; }
+    .gallery-ops .sort-ops { margin-left: auto; display: inline-flex; gap: 6px; color: #8c8c8c; }
+    .gallery-ops .sort-ops span { cursor: pointer; padding: 0 3px; }
+    .gallery-ops .sort-ops span:hover { color: #722ed1; }
+    .editor { border: 1px solid #dde1e7; border-radius: 10px; overflow: hidden; background: #fff; max-width: 780px; }
+    .editor-tools { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 14px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #434343; }
+    .editor textarea { width: 100%; min-height: 140px; border: none; outline: none; padding: 14px 16px; font-size: 14px; line-height: 1.8; resize: vertical; font-family: inherit; }
+  </style>
+</head>
+<body data-page-key="column-form" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <div class="edit-head">
+            <div class="page-title">编辑栏目</div>
+            <span class="mini-tag blue">文章系统</span>
+          </div>
+
+          <div class="card-shell">
+            <div class="h-form">
+              <div class="h-row"><label><span class="form-required">*</span>栏目名称</label>
+                <input class="form-input" id="cName" value="签证办理指南">
+              </div>
+              <div class="h-row"><label><span class="form-required">*</span>绑定模型</label>
+                <select class="form-select" id="cModel">
+                  <option selected>文章系统</option>
+                  <option>下载系统</option>
+                  <option>弹窗公告</option>
+                </select>
+              </div>
+              <div class="h-row"><label>父栏目</label>
+                <select class="form-select" id="cParent">
+                  <option>顶级栏目</option>
+                  <option selected>签证服务</option>
+                  <option>新闻公告</option>
+                </select>
+              </div>
+              <div class="h-row"><label>跳转地址</label>
+                <input class="form-input" id="cJump" placeholder="选填，如 https://">
+              </div>
+              <div class="h-row"><label><span class="form-required">*</span>访问入口</label>
+                <div class="input-with-btn">
+                  <input class="form-input" id="cSlug" value="visa-guide">
+                  <div class="btn ghost small" id="genSlugBtn">生成</div>
+                </div>
+              </div>
+              <div class="h-row"><label>栏目视图</label>
+                <div class="input-with-btn">
+                  <input class="form-input" id="cColTpl" value="/column/visa_guide.tp" readonly>
+                  <div class="btn ghost small" data-demo="已打开本站模板选择器（栏目视图）">选择</div>
+                </div>
+              </div>
+              <div class="h-row"><label>内容视图</label>
+                <div class="input-with-btn">
+                  <input class="form-input" id="cArtTpl" value="/content/article_detail.tp" readonly>
+                  <div class="btn ghost small" data-demo="已打开本站模板选择器（内容视图）">选择</div>
+                </div>
+              </div>
+              <div class="h-row"><label>关键词</label>
+                <input class="form-input" id="cKeywords" value="签证办理, 递签预约, 申请指南">
+              </div>
+
+              <!-- 组图（重点演示逐图裁剪、来源与水印状态） -->
+              <div class="h-row"><label>组图</label>
+                <div>
+                  <div class="gallery-tools">
+                    <div class="btn primary small" id="galUploadBtn">上传图片</div>
+                    <div class="btn ghost small" id="galPickBtn">从资源库选择</div>
+                  </div>
+                  <div class="gallery-grid" id="galleryGrid"></div>
+                </div>
+              </div>
+
+              <div class="h-row"><label>描述</label>
+                <textarea class="form-textarea" id="cDesc" rows="2" style="max-width:640px;">伦敦中国签证申请服务中心办理流程、材料清单与常见问题汇总。</textarea>
+              </div>
+              <div class="h-row"><label>导航显示</label>
+                <div class="inline"><span class="switch on" id="cNav"></span></div>
+              </div>
+              <div class="h-row"><label>编辑器宽度</label>
+                <div style="display:flex;align-items:center;gap:8px;"><input class="form-input" id="cEdWidth" value="860" style="width:120px;"><span class="cell-muted">px</span></div>
+              </div>
+              <div class="h-row"><label>详细内容</label>
+                <div>
+                  <div class="editor">
+                    <div class="editor-tools"><span>段落 ▾</span><b>B</b><i>I</i><u>U</u><span>🔗</span><span>表格</span><span>图片</span></div>
+                    <textarea id="cContent">欢迎查阅伦敦中国签证申请服务中心办理指南。请提前在线填写申请表并预约递签时间。</textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="edit-foot">
+              <div class="btn primary" id="saveColBtn">保存</div>
+              <a class="btn ghost" href="原型首页.html">返回</a>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="cropper.js"></script>
+  <script>
+    // 预置 4 张有代表性的栏目组图：站点已加水印(已裁剪)、公共资源库已加水印(整图)、站点未加水印、GIF(不可裁剪)
+    var gallery = [
+      Object.assign({}, Cropper.LIBRARY.site[0], { crop: { x: 240, y: 160, w: 1280, h: 720 } }),
+      Object.assign({}, Cropper.LIBRARY.system[0], { crop: null }),
+      Object.assign({}, Cropper.LIBRARY.site[2], { crop: null }),
+      Object.assign({}, Cropper.LIBRARY.site[4], { crop: null })
+    ];
+
+    function renderGallery() {
+      if (!gallery.length) {
+        galleryGrid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;border:1px dashed #e5e7eb;border-radius:12px;padding:24px;"><strong>暂无组图</strong><span>点击上方「上传图片」或「从资源库选择」添加</span></div>';
+        return;
+      }
+      galleryGrid.innerHTML = gallery.map(function (item, idx) {
+        var eff = Cropper.effectiveWm(item);
+        var wmTag = eff.wm === 'on'
+          ? '<span class="mini-tag green">已加水印</span>'
+          : eff.belowMin
+            ? '<span class="mini-tag orange">小于 ' + eff.minSize + 'px，不加水印</span>'
+            : item.wm === 'off'
+              ? '<span class="mini-tag">未加水印</span>'
+              : '<span class="mini-tag" style="color:#bfbfbf;">' + UI.esc(item.wmReason || '不适用') + '</span>';
+        var libTag = item.lib === 'system' ? '<span class="mini-tag blue">公共资源库</span>' : '';
+        var dimTag = item.crop
+          ? '<span class="mini-tag purple">已裁剪 ' + item.crop.w + '×' + item.crop.h + '</span>'
+          : '<span class="cell-muted">整图 ' + item.natW + '×' + item.natH + '</span>';
+        return '<div class="gallery-card" data-gi="' + idx + '">' +
+          Cropper.renderThumb(item, 192, 118) +
+          '<div class="gallery-name" title="' + UI.esc(item.name) + '">' + UI.esc(item.name) + '</div>' +
+          '<div class="gallery-tags">' + libTag + wmTag + dimTag + '</div>' +
+          '<div class="gallery-ops">' +
+            (Cropper.canCrop(item) ? '<span class="text-link" data-crop="' + idx + '">裁剪</span>' : '') +
+            '<span class="text-link danger" data-rm="' + idx + '">移除</span>' +
+            '<span class="sort-ops">' +
+              (idx > 0 ? '<span data-move="-1" title="前移">←</span>' : '') +
+              (idx < gallery.length - 1 ? '<span data-move="1" title="后移">→</span>' : '') +
+            '</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    galUploadBtn.onclick = function () {
+      var up = Cropper.simulateUpload('column');
+      gallery.push(up);
+      renderGallery();
+      UI.toast('已上传本地图片至组图（原图已入库）');
+    };
+    galPickBtn.onclick = function () {
+      Cropper.pickResource(function (asset) {
+        gallery.push(asset);
+        renderGallery();
+        UI.toast('已添加「' + asset.name + '」到组图');
+      });
+    };
+
+    galleryGrid.addEventListener('click', function (e) {
+      var cropBtn = e.target.closest('[data-crop]');
+      if (cropBtn) {
+        var idx = +cropBtn.getAttribute('data-crop');
+        Cropper.open(gallery[idx], function (crop) {
+          gallery[idx].crop = crop;
+          renderGallery();
+          UI.toast(crop ? '已更新组图裁剪区域（' + crop.w + '×' + crop.h + '）' : '已恢复整图');
+        });
+        return;
+      }
+      var rmBtn = e.target.closest('[data-rm]');
+      if (rmBtn) {
+        gallery.splice(+rmBtn.getAttribute('data-rm'), 1);
+        renderGallery();
+        return;
+      }
+      var mv = e.target.closest('[data-move]');
+      if (mv) {
+        var card = mv.closest('[data-gi]');
+        var i = +card.getAttribute('data-gi');
+        var j = i + (+mv.getAttribute('data-move'));
+        if (j >= 0 && j < gallery.length) {
+          var tmp = gallery[i]; gallery[i] = gallery[j]; gallery[j] = tmp;
+          renderGallery();
+        }
+      }
+    });
+
+    genSlugBtn.onclick = function () {
+      cSlug.value = 'col-' + Math.floor(1000 + Math.random() * 9000);
+      UI.toast('已生成访问入口');
+    };
+    saveColBtn.onclick = function () {
+      cName.classList.remove('field-error');
+      cSlug.classList.remove('field-error');
+      if (!cName.value.trim()) { cName.classList.add('field-error'); cName.focus(); return UI.toast('请填写栏目名称', 'warning'); }
+      if (!cSlug.value.trim()) { cSlug.classList.add('field-error'); cSlug.focus(); return UI.toast('请填写访问入口', 'warning'); }
+      var cropped = gallery.filter(function (g) { return !!g.crop; }).length;
+      UI.toast('已保存栏目配置（共 ' + gallery.length + ' 张组图，其中 ' + cropped + ' 张含裁剪参数）');
+    };
+
+    renderGallery();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

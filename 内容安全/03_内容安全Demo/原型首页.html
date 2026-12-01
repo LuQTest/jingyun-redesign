@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内容安全原型导航</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+</head>
+<body class="page-bg">
+  <div class="container">
+    <header class="header" style="padding:0 24px;">
+      <div class="header-left">
+        <div class="logo" style="color:#fff;font-weight:800;">景</div>
+        <div class="logo-text"><span class="logo-text-cn">景云 · 内容安全原型</span><span class="logo-text-en">2026-11-25</span></div>
+      </div>
+    </header>
+    <main class="main-content" style="padding:28px 24px;">
+      <div class="home-wrap">
+        <div class="home-cols">
+          <div class="home-card">
+            <h3>审核与内容治理 · 站点后台</h3>
+            <a href="文章系统-列表.html">文章系统<span>状态流转 · 批量下线 / 迁移</span></a>
+            <a href="文章系统-新增编辑.html">文章编辑 · 新建<span>空白草稿</span></a>
+            <a href="文章系统-新增编辑.html?id=1083&state=rejected">文章编辑 · 被驳回<span>敏感词检测 · 驳回意见</span></a>
+            <a href="文章系统-新增编辑.html?id=1086&state=published">文章编辑 · 已发布再编辑<span>修改稿送审</span></a>
+            <a href="内容审核.html">内容审核<span>审核意见 · 通过并发布</span></a>
+          </div>
+          <div class="home-card">
+            <h3>审核与内容治理 · 系统管理</h3>
+            <a href="敏感词库管理.html">敏感词库管理<span>两档策略 · 导入</span></a>
+            <a href="敏感词命中日志.html">敏感词命中日志<span>只读 · 导出</span></a>
+            <a href="管理角色.html">管理角色<span>提交审核 / 审核 / 发布</span></a>
+          </div>
+          <div class="home-card">
+            <h3>安全防护</h3>
+            <a href="防篡改监控.html">防篡改监控<span>差异 · 恢复</span></a>
+            <a href="告警设置.html">告警设置<span>巡检方式 · 接收人</span></a>
+            <a href="基础防刷.html">基础防刷<span>策略 · UA · 白名单 · 标记</span></a>
+            <a href="系统配置-图片水印.html">图片水印（平台默认）<span>预览</span></a>
+            <a href="站点配置-图片水印.html">图片水印（站点）<span>跟随 / 自定义</span></a>
+            <a href="资源库.html">资源库（站点）<span>水印状态 · 跳过水印</span></a>
+            <a href="资源库.html?scope=system">公共资源库<span>各站共用 · 跨站引用</span></a>
+            <a href="栏目管理-新增编辑.html">栏目管理 · 栏目编辑<span>栏目组图 · 逐图裁剪</span></a>
+          </div>
+        </div>
+        <div class="home-card">
+          <h3>非页面类安全约束</h3>
+          <div class="rule-list">
+            <div><b>评论与互动</b>前台不提供评论、留言、点赞等入口；「线上反馈」仅后台可见，提交接口接入防刷频控和接口签名。</div>
+            <div><b>接口签名校验（研发项）</b>前台数据接口携带 timestamp、nonce、sign（HMAC-SHA256），验签失败返回 403 并记入异常日志。</div>
+            <div><b>主机防篡改前置条件（运维）</b>受保护目录写保护，仅模板发布与部署进程可写；上传目录禁止执行脚本；已有 FIM 时由其监控文件，CMS 接入告警并巡检已发布内容。</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

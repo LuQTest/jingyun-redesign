@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理角色</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+  <style>
+    .perm-row .ops-check label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+    .perm-row .ops-check input, .perm-head input { accent-color: #722ed1; }
+    .perm-row .ops-check label.key, .key-legend { color: #722ed1; font-weight: 600; }
+  </style>
+</head>
+<body data-page-key="roles" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="role-layout">
+          <div class="card-shell">
+            <div class="panel-title"><span>角色</span><div class="btn ghost small" id="addRole">新增角色</div></div>
+            <div class="role-list" id="roleList"></div>
+          </div>
+          <div class="card-shell">
+            <div class="h-form">
+              <div class="h-row"><label><span class="form-required">*</span>角色名称</label><input class="form-input" id="rName" style="max-width:420px;"></div>
+              <div class="h-row"><label>角色说明</label><input class="form-input" id="rDesc" style="max-width:420px;"></div>
+              <div class="h-row"><label>权限</label>
+                <div style="display:grid;gap:12px;">
+                  <div class="alert-bar info"><span><b class="key-legend">紫色加粗</b>为内容安全核心权限；内容管理类权限需叠加账户的「栏目授权」共同生效。</span></div>
+                  <div id="permBox"></div>
+                </div>
+              </div>
+            </div>
+            <div class="edit-foot"><div class="btn primary" id="saveBtn">保存</div><div class="btn ghost danger-text" id="delRole" style="margin-left:auto;">删除角色</div></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    var FLOW = ['查看', '新增', '编辑', '删除', '提交审核', '撤回', '发布', '下线', '批量迁移栏目'];
+    var KEY = ['提交审核', '审核', '发布', '跳过水印'];
+    var TREE = [
+      { g: '站点后台 · 内容管理', items: [['文章系统', FLOW], ['下载系统', FLOW], ['弹窗公告', FLOW], ['内容审核', ['查看', '审核']]] },
+      { g: '站点后台 · 站点配置', items: [['图片水印', ['查看', '编辑']]] },
+      { g: '站点后台 · 资源库', items: [['资源库', ['查看', '上传', '删除', '跳过水印', '下载原图']]] },
+      { g: '系统管理 · 内容安全', items: [['敏感词库管理', ['查看', '编辑', '导入导出']], ['敏感词命中日志', ['查看', '导出']], ['防篡改监控', ['查看', '恢复与清理', '人工确认']], ['告警设置', ['查看', '编辑']]] },
+      { g: '系统管理 · 人员架构', items: [['管理角色', ['查看', '编辑']]] },
+      { g: '系统管理 · 统计与日志', items: [['基础防刷', ['查看', '编辑策略', '处置标记']]] },
+      { g: '系统管理 · 系统配置', items: [['图片水印默认配置', ['查看', '编辑']]] },
+      { g: '系统管理 · 信息发布', items: [['公共资源库', ['查看', '上传', '删除', '跳过水印', '下载原图']]] }
+    ];
+    function all() { var s = {}; TREE.forEach(function (g) { g.items.forEach(function (it) { it[1].forEach(function (o) { s[it[0] + ':' + o] = 1; }); }); }); return s; }
+    function pick(map) { var s = {}; Object.keys(map).forEach(function (m) { map[m].forEach(function (o) { s[m + ':' + o] = 1; }); }); return s; }
+    var CONTENT = ['文章系统', '下载系统', '弹窗公告'];
+    function forContent(ops) { var m = {}; CONTENT.forEach(function (c) { m[c] = ops; }); return m; }
+    var roles = [
+      { name: '超级管理员', desc: '全部权限', perms: all(), sys: true, users: 2 },
+      { name: '内容编辑', desc: '撰写内容并提交审核', users: 6, perms: pick(Object.assign(forContent(['查看', '新增', '编辑', '删除', '提交审核', '撤回']), { 资源库: ['查看', '上传'] })) },
+      { name: '内容审核员', desc: '审核待审内容，不能修改正文', users: 2, perms: pick(Object.assign(forContent(['查看']), { 内容审核: ['查看', '审核'], 敏感词命中日志: ['查看'] })) },
+      { name: '内容发布员', desc: '发布、下线和迁移已审核内容', users: 0, perms: pick(Object.assign(forContent(['查看', '发布', '下线', '批量迁移栏目']), { 内容审核: ['查看'] })) },
+      { name: '安全运维', desc: '防篡改、防刷与告警', users: 1, perms: pick({ 防篡改监控: ['查看', '恢复与清理', '人工确认'], 告警设置: ['查看', '编辑'], 基础防刷: ['查看', '编辑策略', '处置标记'], 敏感词命中日志: ['查看', '导出'] }) }
+    ];
+    var cur = 1, draft = null;
+    function copy(r) { return { name: r.name, desc: r.desc, perms: Object.assign({}, r.perms) }; }
+    function dirty() {
+      var r = roles[cur]; if (!draft || r.sys) return false;
+      var a = Object.keys(r.perms).sort().join(), b = Object.keys(draft.perms).sort().join();
+      return a !== b || rName.value.trim() !== r.name || rDesc.value.trim() !== r.desc;
+    }
+    function select(i) { cur = i; draft = copy(roles[cur]); renderRoles(); renderPerms(true); }
+    function renderRoles() {
+      roleList.innerHTML = roles.map(function (r, i) {
+        return '<div class="role-item' + (i === cur ? ' active' : '') + '" data-i="' + i + '"><strong>' + r.name + '</strong><span>' + r.desc + '</span></div>';
+      }).join('');
+    }
+    function renderPerms(fill) {
+      var r = roles[cur], sys = r.sys; r = Object.assign({}, r, { perms: draft.perms });
+      if (fill) { rName.value = draft.name; rDesc.value = draft.desc; }
+      rName.disabled = rDesc.disabled = !!sys; delRole.style.display = saveBtn.style.display = sys ? 'none' : '';
+      permBox.innerHTML = TREE.map(function (g, gi) {
+        var keys = [], checked = 0;
+        g.items.forEach(function (it) { it[1].forEach(function (o) { keys.push(it[0] + ':' + o); if (r.perms[it[0] + ':' + o]) checked++; }); });
+        return '<div class="perm-group"><div class="perm-head"><input type="checkbox" data-group="' + gi + '"' + (checked === keys.length ? ' checked' : '') + (r.sys ? ' disabled' : '') + '>' + g.g + '</div>' +
+          g.items.map(function (it) {
+            return '<div class="perm-row"><div>' + (it[2] || it[0]) + '</div><div class="ops-check">' + it[1].map(function (o) {
+              var k = it[0] + ':' + o;
+              return '<label class="' + (KEY.indexOf(o) > -1 ? 'key' : '') + '"><input type="checkbox" data-k="' + k + '"' + (r.perms[k] ? ' checked' : '') + (r.sys ? ' disabled' : '') + '>' + o + '</label>';
+            }).join('') + '</div></div>';
+          }).join('') + '</div>';
+      }).join('');
+      var gs = permBox.querySelectorAll('[data-group]');
+      gs.forEach(function (box) {
+        var g = TREE[+box.getAttribute('data-group')], n = 0, c = 0;
+        g.items.forEach(function (it) { it[1].forEach(function (o) { n++; if (r.perms[it[0] + ':' + o]) c++; }); });
+        box.indeterminate = c > 0 && c < n;
+      });
+    }
+    roleList.addEventListener('click', function (e) {
+      var it = e.target.closest('[data-i]'); if (!it) return;
+      var i = +it.getAttribute('data-i'); if (i === cur) return;
+      if (dirty()) return UI.confirm('放弃未保存的修改', '「' + UI.esc(roles[cur].name) + '」有未保存的修改，切换后将丢失。', function () { select(i); }, { ok: '放弃修改' });
+      select(i);
+    });
+    permBox.addEventListener('change', function (e) {
+      var r = draft, t = e.target;
+      if (t.hasAttribute('data-k')) {
+        var k = t.getAttribute('data-k'), mod = k.split(':')[0], op = k.split(':')[1];
+        if (t.checked) { r.perms[k] = 1; r.perms[mod + ':查看'] = 1; }
+        else if (op === '查看') Object.keys(r.perms).forEach(function (x) { if (x.split(':')[0] === mod) delete r.perms[x]; });
+        else delete r.perms[k];
+      }
+      if (t.hasAttribute('data-group')) {
+        TREE[+t.getAttribute('data-group')].items.forEach(function (it) { it[1].forEach(function (o) { if (t.checked) r.perms[it[0] + ':' + o] = 1; else delete r.perms[it[0] + ':' + o]; }); });
+      }
+      renderPerms();
+    });
+    addRole.onclick = function () { roles.push({ name: '新角色', desc: '', perms: {}, users: 0 }); select(roles.length - 1); rName.select(); };
+    delRole.onclick = function () {
+      var r = roles[cur];
+      if (r.users) return UI.confirm('无法删除角色', '「' + UI.esc(r.name) + '」已绑定 <b>' + r.users + '</b> 个账号，请先在账号管理中将这些账号改为其他角色。', function () {}, { ok: '知道了', alert: true });
+      UI.confirm('删除角色', '确认删除「' + UI.esc(r.name) + '」？删除后不可恢复。', function () {
+        roles.splice(cur, 1); select(0); UI.toast('已删除角色');
+      }, { danger: true, ok: '确认删除' });
+    };
+    saveBtn.onclick = function () {
+      if (!rName.value.trim()) { rName.classList.add('field-error'); return UI.toast('请填写角色名称', 'warning'); }
+      draft.name = rName.value.trim(); draft.desc = rDesc.value.trim();
+      Object.assign(roles[cur], copy(draft)); draft = copy(roles[cur]); renderRoles(); UI.toast('已保存');
+    };
+    rName.addEventListener('input', function () { rName.classList.remove('field-error'); });
+    select(1);
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
