@@ -1,10 +1,141 @@
-// 识别设置：左文章、中网页、右内容，点选后全部文章即时重新识别。rule = { title, body, time, source, skip }，值为元素的 class，skip 为正文里去掉的部分；同域名多条即多个版式
+// 二期识别设置：列表页沿用一期填写式（含链接过滤）；文章页升级为网页点选（多版式、扩大、去掉多余部分）。无自动识别。
 (function () {
   var C = Collect, db = C.db, $ = function (id) { return document.getElementById(id); };
   var FIELDS = [['title', '标题'], ['body', '正文'], ['time', '发布时间'], ['source', '内容来源']];
-  var host, urls, rules, rule, url, active, past, saved;
-  function auto(u) { return C.alt(u) ? { title: 'b-title', body: '', time: 'b-date', source: '' } : { title: 'a-title', body: 'a-side', time: 'a-update', source: 'a-source' }; }
+  var NON_PAGE_EXT = /\.(?:jpg|jpeg|png|gif|webp|svg|bmp|ico|pdf|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|tar|gz|mp3|mp4|avi|mov)(?:[?#]|$)/i;
+  var host, urls, rules, rule, url, active, past, saved, hasList = false, showArt = true, needNow = { list: false, title: true, body: true }, listDirty = false;
   var JUNK = '<div class="x-share">分享到：微信　微博　复制链接</div>', READ = '<div class="x-read"><b>推荐阅读</b><br>签证预约改期操作说明<br>护照有效期要求说明</div>', AD = '<div class="x-ad">广告推广：一站式加急代办咨询 · 点击了解详情</div>';
+
+  function sampleListHtml() {
+    var src = host && host.indexOf('news.example.com') > -1 ? '示例新闻网' : '示例政策网';
+    return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head><meta charset="utf-8"><title>' + src + ' - 通知公告列表</title></head>\n<body>\n' +
+      '  <header class="site-nav"><a href="/">首页</a> <a href="/about.html">关于我们</a></header>\n' +
+      '  <section class="news-list-wrap">\n' +
+      '    <ul class="art-list">\n' +
+      '      <li><a href="/notice/20261128-01.html" title="关于2026年冬季签证中心窗口服务时间调整的通知">关于2026年冬季签证中心窗口服务...</a><span>2026-11-28</span></li>\n' +
+      '      <li><a href="/notice/20261127-02.html">冬季探亲与商务签证递交材料清单更新</a><span>2026-11-27</span></li>\n' +
+      '      <li><a href="/notice/20261126-03.html">伦敦签证中心新增工作日线上咨询时段</a><span>2026-11-26</span></li>\n' +
+      '      <li><a href="/notice/20261125-04.html">护照照片规格与生物信息采集注意事项</a><span>2026-11-25</span></li>\n' +
+      '      <li><a href="/notice/20261124-05.html">关于领事认证及公证材料补充说明的…</a><span>2026-11-24</span></li>\n' +
+      '      <li><a href="/notice/more.html">更多 &gt;&gt;</a></li>\n' +
+      '      <li><a href="/notice/20261128-01.html" title="关于2026年冬季签证中心窗口服务时间调整的通知">关于2026年冬季签证中心窗口服务...</a></li>\n' +
+      '      <li><a href="/files/guide.pdf">下载办事指南 PDF</a></li>\n' +
+      '      <li><a href="javascript:void(0)">打印本页</a></li>\n' +
+      '    </ul>\n' +
+      '  </section><!-- /news-list-wrap -->\n' +
+      '  <div class="pager"><a href="?page=1">1</a> <a href="?page=2">2</a> <a href="?page=2">下一页</a></div>\n' +
+      '  <script>window.__xssListTest = true;</script>\n</body>\n</html>';
+  }
+
+  function sliceBetween(html, start, end) {
+    if (!start || !end) return { ok: false, val: '', why: '请同时填写开始标记和结束标记' };
+    var i = html.indexOf(start);
+    if (i < 0) return { ok: false, val: '', why: '未找到开始标记' };
+    var from = i + start.length;
+    var j = html.indexOf(end, from);
+    if (j < 0) return { ok: false, val: '', why: '开始标记之后未找到结束标记' };
+    var raw = html.slice(from, j).trim();
+    if (!raw) return { ok: false, val: '', why: '标记之间内容为空' };
+    return { ok: true, val: raw, why: '' };
+  }
+
+  function readListCfg() {
+    if (!hasList) return null;
+    return {
+      listUrl: $('kListUrl').value.trim(),
+      listStart: $('kListS').value,
+      listEnd: $('kListE').value,
+      urlInclude: $('kUrlInc').value,
+      urlExclude: $('kUrlExc').value,
+      nextText: $('kNextText').value.trim()
+    };
+  }
+
+  function testListCfg() {
+    var cfg = readListCfg();
+    var box = $('kListRes');
+    if (!cfg) return { ok: true };
+    if (!/^https?:\/\//i.test(cfg.listUrl)) {
+      box.className = 'k-list-res err'; box.hidden = false;
+      box.textContent = '请填写以 http:// 或 https:// 开头的示例列表页网址';
+      return { ok: false };
+    }
+    try {
+      if (new URL(cfg.listUrl).host.toLowerCase() !== host.toLowerCase()) {
+        box.className = 'k-list-res err'; box.hidden = false;
+        box.textContent = '示例列表页网址须与当前域名（' + host + '）一致';
+        return { ok: false };
+      }
+    } catch (_) {
+      box.className = 'k-list-res err'; box.hidden = false;
+      box.textContent = '示例列表页网址格式不正确';
+      return { ok: false };
+    }
+    var html = sampleListHtml();
+    var area = sliceBetween(html, cfg.listStart, cfg.listEnd);
+    var links = [], filtered = [], seen = new Set();
+    if (area.ok) {
+      var doc = new DOMParser().parseFromString(area.val, 'text/html');
+      doc.querySelectorAll('a[href]').forEach(function (a) {
+        var rawHref = (a.getAttribute('href') || '').trim();
+        if (!rawHref || /^(javascript:|mailto:|tel:|#)/i.test(rawHref)) return;
+        var abs = '';
+        try { abs = new URL(rawHref, cfg.listUrl).href; } catch (_) { return; }
+        if (!/^https?:\/\//i.test(abs) || NON_PAGE_EXT.test(abs)) return;
+        if (seen.has(abs)) return;
+        seen.add(abs);
+        var titleAttr = (a.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+        var text = titleAttr || a.textContent.replace(/\s+/g, ' ').trim() || abs;
+        var truncated = /(?:\u2026|\.\.\.)$/.test(text);
+        var reasons = [];
+        if (cfg.urlInclude && abs.indexOf(cfg.urlInclude) < 0) reasons.push('不含须包含的文字「' + cfg.urlInclude + '」');
+        if (cfg.urlExclude && abs.indexOf(cfg.urlExclude) >= 0) reasons.push('含不包含的文字「' + cfg.urlExclude + '」');
+        if (reasons.length) { filtered.push({ text: text, url: abs, why: reasons.join('、') }); return; }
+        links.push({ text: text, url: abs, truncated: truncated });
+      });
+    }
+    var nextUrl = '';
+    if (cfg.nextText) {
+      var fullDoc = new DOMParser().parseFromString(html, 'text/html');
+      var found = Array.from(fullDoc.querySelectorAll('a[href]')).find(function (a) { return a.textContent.trim() === cfg.nextText; });
+      if (found) {
+        try {
+          var r = new URL((found.getAttribute('href') || '').trim(), cfg.listUrl).href;
+          if (/^https?:\/\//i.test(r)) nextUrl = r;
+        } catch (_) {}
+      }
+    }
+    var ok = area.ok && links.length > 0;
+    box.className = 'k-list-res' + (ok ? '' : ' err');
+    box.hidden = false;
+    var fltHtml = filtered.length
+      ? '<details><summary>已过滤 ' + filtered.length + ' 条（点击展开查看原因）</summary><ul>' +
+        filtered.map(function (f) { return '<li>' + UI.esc(f.text) + ' <span class="cell-muted">' + UI.esc(f.url) + '</span><span class="m-filter-why">' + UI.esc(f.why) + '</span></li>'; }).join('') +
+        '</ul></details>' : '';
+    var nextLine = '<div class="cell-muted" style="margin-top:4px;">下一页：' + (cfg.nextText ? (nextUrl ? UI.esc(nextUrl) : '未找到「' + UI.esc(cfg.nextText) + '」') : '未设置') + '</div>';
+    if (!area.ok) {
+      box.innerHTML = '未取到列表区域：' + UI.esc(area.why) + nextLine;
+    } else if (!links.length) {
+      box.innerHTML = '未取到文章：' + (filtered.length ? '列表区域链接经条件过滤后剩余 0 篇' : '列表区域内未找到任何有效文章链接') + fltHtml + nextLine;
+    } else {
+      var hasTrunc = links.some(function (l) { return l.truncated; });
+      box.innerHTML = '<div>共找到 <b>' + links.length + '</b> 篇，已过滤 <b>' + filtered.length + '</b> 条</div><ol>' +
+        links.slice(0, 10).map(function (l) { return '<li>' + UI.esc(l.text) + (l.truncated ? ' <span class="mini-tag orange">可能被截断</span>' : '') + ' <span class="cell-muted">' + UI.esc(l.url) + '</span></li>'; }).join('') +
+        '</ol>' + (hasTrunc ? '<div style="color:#d46b08;margin-top:4px;">列表标题可能不完整，可改用采集正文</div>' : '') + fltHtml + nextLine;
+    }
+    return { ok: ok, cfg: cfg, links: links };
+  }
+
+  function renderListSrc() {
+    var raw = sampleListHtml();
+    var q = $('kListSrcSearch').value;
+    var pre = $('kListSrcPre');
+    if (!q) { pre.textContent = raw; $('kListSrcCount').textContent = '共 ' + raw.split('\n').length + ' 行（纯文本只读）'; return; }
+    var parts = raw.split(q);
+    $('kListSrcCount').textContent = parts.length > 1 ? '找到 ' + (parts.length - 1) + ' 处匹配' : '未找到匹配内容';
+    pre.innerHTML = parts.map(UI.esc).join('<mark class="src-hl">' + UI.esc(q) + '</mark>');
+  }
+
   function pageHtml(u) {
     var t = UI.esc(C.titleOf(u));
     if (C.alt(u)) {
@@ -29,7 +160,6 @@
   }
   function users() { return db.tasks.filter(function (t) { return t.urls.some(function (u) { return C.host(u) === host; }); }); }
   function hits(u, r) { var v = grab(u, r); return v.title && v.body; }
-  // 当前文章归正在编辑的版式，其余归第一个匹配的版式
   function ruleOf(u) { return u === url && rule ? rule : rules.filter(function (r) { return hits(u, r); })[0]; }
   function note(u, r) {
     var v = grab(u, r);
@@ -58,7 +188,6 @@
       if (f[0] === 'body') (rule.skip || []).forEach(function (c) { e.querySelectorAll('.' + c).forEach(function (x) { x.classList.add('k-skip'); }); });
     });
     var on = $('kPage').querySelector('.k-on');
-    // 比可视区高的定位到开头
     if (move && on) {
       if (on.offsetHeight < $('kPage').clientHeight) on.scrollIntoView({ block: 'nearest' });
       else $('kPage').scrollTop += on.getBoundingClientRect().top - $('kPage').getBoundingClientRect().top - 60;
@@ -67,21 +196,31 @@
     $('kFields').innerHTML = !rule ? (rules.length < 5 ? '<button class="btn primary" data-new>为这篇设置新版式</button>' : '<div class="cell-muted">最多 5 个版式</div>') : FIELDS.map(function (f, k) {
       var v = got[f[0]], set = rule[f[0]];
       return '<div class="k-field' + (f[0] === active ? ' on' : '') + '" data-f="' + f[0] + '"><div class="k-name"><span>' + (k < 2 ? '<span class="form-required">*</span>' : '') + f[1] + '</span>' + (k > 1 && set ? '<span class="text-link" data-clear="' + f[0] + '">清除</span>' : '') + '</div>' +
-        '<div class="k-val' + (v ? '' : ' none') + '">' + (v ? UI.esc(v) : set ? '未识别到' : k < 2 ? '请在网页中点选' : '自动识别') + '</div></div>';
+        '<div class="k-val' + (v ? '' : ' none') + '">' + (v ? UI.esc(v) : set ? '未识别到' : k < 2 ? '请在网页中点选' : '未设置，不采集') + '</div></div>';
     }).join('') + (rules.length < 5 && rules.some(function (r) { return r !== rule || urls.length > 1; }) && rule.title && rule.body ? '<span class="text-link" data-split>为这篇设置新版式</span>' : '');
   }
   function drop() { var l = rules.filter(function (r) { return r.title && r.body; }); if (l.length) rules = l; }
   function pick(u) { drop(); rule = null; url = u; rule = ruleOf(u) || null; focus(); }
   function focus() { active = rule && !rule.title ? 'title' : rule && !grab(url, rule).body ? 'body' : 'title'; $('kPage').scrollTop = 0; draw(true); }
-  // 未识别的排最后；从已有版式拆出的排在原版式前面，优先匹配
   function create(r) { mark(); rules.splice(rule ? rules.indexOf(rule) : rules.length, 0, r); rule = r; focus(); }
-  // 撤销：每次修改前存一份
   function mark() { past.push(JSON.stringify({ rules: rules, n: rules.indexOf(rule), url: url, active: active })); }
   $('kUndo').onclick = function () {
     if (!past.length) return;
     var o = JSON.parse(past.pop()), moved = o.url !== url;
     rules = o.rules; rule = rules[o.n] || null; url = o.url; active = o.active; if (moved) $('kPage').scrollTop = 0; draw(moved);
   };
+
+  $('kViewListSrc').onclick = function () {
+    var show = $('kListSrcWrap').hidden;
+    $('kListSrcWrap').hidden = !show;
+    $('kViewListSrc').textContent = show ? '收起列表页源代码' : '查看列表页源代码';
+    if (show) renderListSrc();
+  };
+  $('kListSrcSearch').oninput = renderListSrc;
+  $('kTryListBtn').onclick = function () { testListCfg(); };
+  ['kListUrl', 'kListS', 'kListE', 'kUrlInc', 'kUrlExc', 'kNextText'].forEach(function (id) {
+    $(id).oninput = function () { listDirty = true; };
+  });
 
   $('kList').onclick = function (e) {
     var d = e.target.getAttribute('data-del'), x = e.target.closest('[data-u]');
@@ -99,14 +238,12 @@
     $('kNew').value = ''; pick(had || l);
     var on = $('kList').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   };
-  // 正文吸附到整块：含两个以上段落、图片等内容的最近一层；其余取点中的元素
   function target(el) {
     var own = el.closest('#kPage [class]'); if (!own) return null;
     if (active !== 'body') return own;
     for (var x = el; x && x.id !== 'kPage'; x = x.parentNode) if (x.querySelectorAll(':scope > p, :scope > h4, :scope > figure').length > 1) return x;
     return own;
   }
-  // 正文里可去掉的部分：有自己的标识，且不是普通段落
   function part(el) {
     var b = active === 'body' && rule.body && $('kPage').querySelector('.' + rule.body), x = el.closest('#kPage [class]');
     return b && x && x !== b && b.contains(x) && /^x-/.test(x.classList[0]) ? x : null;
@@ -135,13 +272,13 @@
   };
   $('kFields').onclick = function (e) {
     var c = e.target.getAttribute('data-clear'), f = e.target.closest('[data-f]');
-    if (e.target.hasAttribute('data-new')) return create(Object.assign({}, auto(url)));
+    if (e.target.hasAttribute('data-new')) return create({ title: '', body: '', time: '', source: '' });
     if (e.target.hasAttribute('data-split')) return create({ title: '', body: '', time: '', source: '' });
     if (c) { mark(); rule[c] = ''; active = c; return draw(); }
     if (f) { active = f.getAttribute('data-f'); draw(true); }
   };
   function leave() {
-    if (!past.length) return UI.close('pickModal');
+    if (!past.length && !listDirty) return UI.close('pickModal');
     UI.confirm('放弃修改', '识别设置的修改不会保存。', function () { UI.close('pickModal'); }, { danger: true, ok: '放弃' });
   }
   $('kBack').onclick = leave;
@@ -150,15 +287,25 @@
     if (e.key === 'Escape' && top && top.id === 'pickModal') { e.stopImmediatePropagation(); leave(); }
   }, true);
   $('kSave').onclick = function () {
-    var miss = urls.filter(function (u) { return !rules.some(function (r) { return hits(u, r); }); }).length, t = users();
-    if (rule && !hits(url, rule)) { active = grab(url, rule).title ? 'body' : 'title'; draw(true); return UI.toast('请点选' + (active === 'body' ? '正文' : '标题'), 'warning'); }
-    drop();
-    UI.confirm('保存识别设置', '<b>' + host + '</b> 的文章将按此识别' + (t.length ? '，影响本站点 <b>' + t.length + '</b> 个任务' : '') + '。' + (miss ? '<br>有 <b>' + miss + '</b> 篇未识别到，这类文章将采集失败。' : '') + (t.some(function (x) { return x.dest === 'publish'; }) ? '<br>自动发布的任务，下一次采集的文章需手动入库。' : ''), function () {
-      apply(rules); UI.close('pickModal'); UI.toast('已保存');
+    if (hasList && needNow.list) {
+      var lr = testListCfg();
+      if (!lr.ok) return UI.toast('请先完成列表页配置，确保过滤后至少找到 1 篇文章', 'warning');
+    }
+    var miss = showArt ? urls.filter(function (u) { return !rules.some(function (r) { return hits(u, r); }); }).length : 0, t = users(), totalTasks = Math.max(1, t.length);
+    if (showArt && rule) {
+      var g = grab(url, rule);
+      if ((needNow.title && !g.title) || (needNow.body && !g.body)) {
+        active = needNow.title && !g.title ? 'title' : 'body'; draw(true);
+        return UI.toast('请点选' + (active === 'body' ? '正文' : '标题'), 'warning');
+      }
+    }
+    if (showArt) drop();
+    UI.confirm('保存识别设置', '<b>' + host + '</b> 的文章将按此识别，影响本站点 <b>' + totalTasks + '</b> 个任务。' + (miss ? '<br>有 <b>' + miss + '</b> 篇未识别到，这类文章将采集失败。' : '') + (t.some(function (x) { return x.dest === 'publish'; }) ? '<br>自动发布的任务，下一次采集的文章需手动入库。' : ''), function () {
+      apply({ layouts: showArt ? rules : [], list: readListCfg() }); UI.close('pickModal'); UI.toast('已保存');
     }, { ok: '确认保存' });
   };
   function apply(v) {
-    if (v) db.rules[host] = v; else delete db.rules[host];
+    db.rules[host] = v;
     users().forEach(function (t) { if (t.type === 'list') t.fresh = true; });
     C.save(); saved();
   }
@@ -168,17 +315,36 @@
     UI.toast('该网站有自动发布任务，没有自动发布设置权限', 'warning');
   }
   window.Pick = {
-    open: function (h, list, done) {
+    open: function (h, list, done, opts) {
       if (!allow(h)) return;
-      saved = done; urls = list.slice(); rules = JSON.parse(JSON.stringify(db.rules[h] || [auto(list[0])])); past = []; rule = null;
+      opts = opts || {};
+      saved = done; urls = list.slice();
+      var stored = db.rules[h];
+      var existingLayouts = stored ? (Array.isArray(stored) ? stored : (stored.layouts || [])) : null;
+      var existingList = stored && !Array.isArray(stored) ? stored.list : null;
+      needNow = opts.need || { list: !!opts.hasList, title: true, body: true };
+      hasList = !!(needNow.list || existingList);
+      showArt = !!(needNow.title || needNow.body || (existingLayouts && existingLayouts.length));
+      $('kListPanel').hidden = !hasList;
+      document.querySelector('#pickModal .k-main').hidden = !showArt;
+      $('pickModal').classList.toggle('compact', !showArt);
+      if (hasList) {
+        $('kListUrl').value = (existingList && existingList.listUrl) || opts.listUrl || '';
+        $('kListS').value = existingList ? (existingList.listStart || '') : '';
+        $('kListE').value = existingList ? (existingList.listEnd || '') : '';
+        $('kUrlInc').value = existingList ? (existingList.urlInclude || '') : '';
+        $('kUrlExc').value = existingList ? (existingList.urlExclude || '') : '';
+        $('kNextText').value = existingList && existingList.nextText != null ? existingList.nextText : '下一页';
+      }
+      $('kListSrcWrap').hidden = true; $('kListSrcSearch').value = ''; $('kViewListSrc').textContent = '查看列表页源代码';
+      $('kListRes').hidden = true; listDirty = false;
+      rules = JSON.parse(JSON.stringify((existingLayouts && existingLayouts.length) ? existingLayouts : [{ title: '', body: '', time: '', source: '' }]));
+      past = []; rule = null;
       $('kTitle').textContent = '识别设置 · ' + h; $('kNew').value = ''; UI.open('pickModal');
-      url = list.filter(function (u) { return rules.some(function (r) { return hits(u, r); }); })[0] || list[0];
-      rule = ruleOf(url) || (db.rules[h] ? null : rules[0]); focus();
-    },
-    reset: function (h, done) {
-      if (!allow(h)) return;
-      saved = done; var t = users();
-      UI.confirm('恢复自动识别', '将删除 <b>' + h + '</b> 的识别设置' + (t.length ? '，影响本站点 <b>' + t.length + '</b> 个任务' : '') + '。' + (t.some(function (x) { return x.dest === 'publish'; }) ? '<br>自动发布的任务，下一次采集的文章需手动入库。' : ''), function () { apply(null); UI.toast('已恢复自动识别'); }, { danger: true, ok: '确认恢复' });
+      if (showArt) {
+        url = list.filter(function (u) { return rules.some(function (r) { return hits(u, r); }); })[0] || list[0];
+        rule = ruleOf(url) || (existingLayouts && existingLayouts.length ? null : rules[0]); focus();
+      }
     }
   };
 })();

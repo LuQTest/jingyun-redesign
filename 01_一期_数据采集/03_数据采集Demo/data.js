@@ -21,6 +21,11 @@
   function seed() {
     return { next: 9, seq: 9000, blocked: [], rules: {
       'policy.example.org': {
+        hasList: true,
+        listUrl: P + 'notice/',
+        listStart: '<ul class="art-list">', listEnd: '</ul>',
+        urlInclude: '/notice/', urlExclude: 'more',
+        nextText: '下一页',
         sampleUrl: P + 'notice/20261128-01.html',
         titleStart: '<h1 class="art-title">', titleEnd: '</h1>',
         bodyStart: '<div class="art-content">', bodyEnd: '</div><!-- /art-content -->',
@@ -28,7 +33,7 @@
         sourceStart: '<span class="art-source">', sourceEnd: '</span>'
       }
     }, tasks: [
-      { id: 4, type: 'list', urls: [N + 'visa/', P + 'notice/'], pages: 2, col: '通知公告', st: 'partial', by: '王敏', at: '2026-11-30 15:20', runs: [{ at: '2026-11-30 15:20', by: '王敏', st: 'partial', found: 9, bad: 2, why: '页面需要登录、识别设置已失效' }], items: [
+      { id: 4, type: 'list', urls: [P + 'notice/'], pages: 2, col: '通知公告', st: 'partial', by: '王敏', at: '2026-11-30 15:20', runs: [{ at: '2026-11-30 15:20', by: '王敏', st: 'partial', found: 9, bad: 2, why: '页面需要登录、识别设置已失效' }], items: [
         it(41, '冬季签证申请高峰期办理提示', N + 'visa/20261126-01.html', 'pending'),
         it(42, '学生签证材料准备的五个常见误区', N + 'visa/20261125-07.html', 'pending', { col: '常见问题', imgFail: 2, imgs: 5 }),
         it(43, '2026年冬季英国访问签证材料清单更新', P + 'notice/1086.html', 'dup', { dupAt: '签证须知', dupId: 1088 }),
@@ -145,21 +150,17 @@
     if (/fail/.test(i.url)) { i.st = 'failed'; i.why = '网址无法访问'; return; }
     var r = db.rules[host(i.url)];
     i.ruleIssue = false;
-    if (r) {
-      var ex = window.Collect && Collect.extractByRule ? Collect.extractByRule(i.url, r) : null;
-      if (ex) {
-        if (!ex.title.ok || (!t.link && !ex.body.ok)) { i.st = 'failed'; i.why = '识别设置已失效'; return; }
-        i.raw = ex.title.val; i.title = ex.title.val;
-        i.body = t.link ? '' : ex.body.val;
-        i.pub = ex.time.ok ? ex.time.val : '';
-        i.source = ex.source.ok ? ex.source.val : new URL(i.url).hostname;
-        i.ruleIssue = !!ex.ruleIssue;
-      } else if (alt(i.url)) {
-        i.st = 'failed'; i.why = '识别设置已失效'; return;
-      }
-    } else {
-      i.raw = i.raw || POOL[i.id % POOL.length]; i.title = i.raw;
-      i.source = new URL(i.url).hostname; i.pub = '2026-11-30 15:40';
+    if (!r) { i.st = 'failed'; i.why = '文章所在域名未设置识别规则'; return; }
+    var ex = window.Collect && Collect.extractByRule ? Collect.extractByRule(i.url, r) : null;
+    if (ex) {
+      if (!ex.title.ok || (!t.link && !ex.body.ok)) { i.st = 'failed'; i.why = '识别设置已失效'; return; }
+      i.raw = ex.title.val; i.title = ex.title.val;
+      i.body = t.link ? '' : ex.body.val;
+      i.pub = ex.time.ok && !ex.time.skipped ? ex.time.val : '';
+      i.source = ex.source.ok && !ex.source.skipped ? ex.source.val : '';
+      i.ruleIssue = !!ex.ruleIssue;
+    } else if (alt(i.url)) {
+      i.st = 'failed'; i.why = '识别设置已失效'; return;
     }
     i.col = i.col || t.col;
     var at = savedAt(i.url);
@@ -369,7 +370,7 @@
     t.items.forEach(function (i) { if (i.st === 'ignored') db.blocked.push(norm(i.url)); });
     db.tasks.splice(db.tasks.indexOf(t), 1); save();
   }
-  // 有新增网址（按规范化网址比对）或调大页数，下次视同首次采集
+  // 改网址、改网址类型或调大采集页数，下次视同首次采集
   function widened(o, v) {
     var had = o.urls.map(norm);
     return v.type !== o.type || v.pages > o.pages || v.urls.some(function (u) { return had.indexOf(norm(u)) < 0; });
