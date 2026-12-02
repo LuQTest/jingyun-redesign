@@ -34,18 +34,44 @@
       '">' + state[item.state] + '</span>' + (item.rejected ? ' <span class="mini-tag orange">审核未通过</span>' : '');
   }
   function date(value) { return (value || '—').replace('T', ' '); }
-  function detail(item, publication, bodyHtml) {
-    var pairs = [
-      ['所属栏目', item.col], ['推送栏目', (item.pushTo || []).join('、')], ['标题', item.title], ['副标题', item.subtitle],
-      ['调用码', item.code], ['关键字', item.keywords], ['跳转链接', item.link], ['内容来源', item.source],
-      ['图片', (item.image || []).join('、')], ['附件', (item.files || []).join('、')], ['概要', item.summary],
-      ['发布时间', date(item.pub)], ['标签', (item.tags || []).join('、')], ['发布状态', publication],
-      ['置顶', item.top ? '是' : '否'], ['是否有广告', item.ad], ['补充说明', item.extSingle],
+  function infoGrid(item, publication, extras) {
+    var base = [
+      item.id ? ['ID', String(item.id)] : null,
+      ['所属栏目', item.col || '—'],
+      ['发布状态', publication],
+      ['发布时间', date(item.pub)],
+      ['创建人', item.by || '超级管理员']
+    ].filter(Boolean);
+    var optional = [
+      ['副标题', item.subtitle],
+      ['推送栏目', (item.pushTo || []).join('、')],
+      ['调用码', item.code],
+      ['关键字', item.keywords],
+      ['跳转链接', item.link],
+      ['内容来源', item.source],
+      ['图片', (item.image || []).join('、')],
+      ['附件', (item.files || []).join('、')],
+      ['概要', item.summary],
+      ['标签', (item.tags || []).join('、')],
+      ['置顶', item.top ? '是' : ''],
+      ['是否有广告', item.ad],
+      ['补充说明', item.extSingle],
       ['相关文章', (item.related || []).map(function (id) { return article(id)?.title; }).filter(Boolean).join('、')]
-    ];
-    return '<dl class="phase-fields">' + pairs.map(function (pair) {
-      return '<dt>' + pair[0] + '</dt><dd>' + esc(pair[1] || '—') + '</dd>';
-    }).join('') + '</dl><section class="phase-body"><h3>详细内容</h3>' + (bodyHtml !== undefined ? (bodyHtml || '—') : (rich(item.body) || '—')) + '</section>';
+    ].concat(extras || []).filter(function (pair) { return pair && pair[1]; });
+    return '<dl class="info-grid">' + base.concat(optional).map(function (pair) {
+      return '<dt>' + pair[0] + '</dt><dd>' + esc(pair[1]) + '</dd>';
+    }).join('') + '</dl>';
+  }
+  function articlePreview(item, bodyHtml, metaText) {
+    var meta = metaText || ((item.by || '超级管理员') + (item.pub ? ' · 发布时间 ' + date(item.pub) : ''));
+    return '<div class="article-preview"><h3>' + esc(item.title || '（未填写标题）') + '</h3>' +
+      '<div class="meta">' + esc(meta) + '</div>' +
+      (bodyHtml !== undefined ? (bodyHtml || '<p class="cell-muted">暂无正文内容</p>') : (rich(item.body) || '<p class="cell-muted">暂无正文内容</p>')) +
+      '</div>';
+  }
+  function detail(item, publication, bodyHtml) {
+    return '<div><div class="block-title">基本信息</div>' + infoGrid(item, publication) + '</div>' +
+      '<div><div class="block-title">内容</div>' + articlePreview(item, bodyHtml) + '</div>';
   }
   function highlightHtml(html, words) {
     if (!html || !words || !words.length) return html;
@@ -388,8 +414,9 @@
     Object.keys(bindings).forEach(function (id) { $(id).value = original[bindings[id]] || ''; });
     if (original.ad) document.querySelector('input[name=ad][value="' + original.ad + '"]').checked = true;
     $('fContent').innerHTML = rich(original.body);
-    $('fContent').addEventListener('input', function () { $('wordCount').textContent = $('fContent').textContent.length + ' 字'; statusChanged(); });
-    $('wordCount').textContent = $('fContent').textContent.length + ' 字';
+    function updateWordCount() { $('wordCount').textContent = $('fContent').textContent.replace(/\s/g, '').length + ' 字'; }
+    $('fContent').addEventListener('input', function () { updateWordCount(); statusChanged(); });
+    updateWordCount();
     $('fCol').onchange = refreshPush;
     refreshPush(); keywordChips();
     choices($('fTags'), tags, chosenTags);
@@ -512,7 +539,7 @@
     function saveDraft() {
       var data = values();
       if (!validate(data, true)) return;
-      var matches = count(C.detect(data, !!original.linkOnly));
+      var matches = count(scan(data));
       if (item) Object.assign(item, data, { qualified: false, scheduled: false });
       else item = C.create(data);
       persistKeywords();
@@ -520,15 +547,14 @@
       $('pageTitle').textContent = '编辑文章';
       $('statePill').innerHTML = badge(item);
       history.replaceState(null, '', phaseLink('文章系统-新增编辑.html?id=' + item.id));
-      status.innerHTML = matches ? '<span class="status-pill warn">已保存，命中 ' + matches + ' 处敏感词</span>' : '<span class="status-pill ok">已保存</span>';
-      UI.toast(matches ? '已保存，命中 ' + matches + ' 处敏感词' : '已保存');
+      UI.toast(matches ? '已保存，命中 ' + matches + ' 处敏感词，提交前需处理' : '已保存', matches ? 'warning' : 'success');
     }
     $('saveBtn').onclick = $('saveUnpublished').onclick = saveDraft;
     $('checkBtn').onclick = function () { scan(values()); };
     $('previewBtn').onclick = function () {
       var data = values();
       $('pvTitle').textContent = data.title || '预览';
-      $('pvBody').innerHTML = detail(data, item ? state[item.state] : '草稿');
+      $('pvBody').innerHTML = articlePreview(data);
       UI.open('previewModal');
     };
     $('submitBtn').onclick = function () {
@@ -570,19 +596,25 @@
   function reviewPage() {
     var active;
     function render() {
+      var colFilter = $('fCol') ? $('fCol').value : '';
       var items = C.records.filter(function (item) {
-        return item.review && (item.review.data.title || item.title).includes($('fKey').value.trim()) &&
+        return item.review &&
+          (!colFilter || (item.review.data.col || item.col) === colFilter) &&
+          (item.review.data.title || item.title).includes($('fKey').value.trim()) &&
           timeMatch(item.review.at || item.review.data.pub || item.pub);
       });
       $('todoRows').innerHTML = items.map(function (item) {
         var data = item.review.data;
         var hitLen = (item.review.hits || []).length;
+        var kindTag = item.state === 'published'
+          ? '<span class="mini-tag orange">已发布修改</span>'
+          : '<span class="mini-tag purple">新稿</span>';
         return '<tr data-id="' + item.id + '"><td><input class="row-check" type="checkbox" aria-label="选择审核记录"></td><td><div class="title-cell"><strong>' +
-          esc(data.title || item.title) + '</strong><div class="sub">ID ' + item.id + (item.state === 'published' ? ' · 已发布修改' : '') + '</div></div></td><td>' + esc(data.col || item.col) + '</td><td>' + esc(data.by || item.by || '超级管理员') +
+          esc(data.title || item.title) + '</strong><div class="sub">ID ' + item.id + ' ' + kindTag + '</div></div></td><td>' + esc(data.col || item.col) + '</td><td>' + esc(data.by || item.by || '超级管理员') +
           '</td><td class="cell-muted">' + esc(date(data.pub)) + '</td><td class="cell-muted">' + esc(date(item.review.at || '2026-11-30T14:30')) +
           '</td><td>' + (hitLen ? '<span class="status-pill warn">提示确认 ' + hitLen + '</span>' : '<span class="cell-muted">未命中</span>') +
           '</td><td><div class="table-actions"><button class="text-link" data-id="' + item.id + '">审核</button></div></td></tr>';
-      }).join('') || '<tr class="empty-row"><td colspan="8">没有待审核内容</td></tr>';
+      }).join('') || '<tr class="empty-row"><td colspan="8"><div class="empty-state"><strong>没有待审核内容</strong></div></td></tr>';
       UI.pager($('pager'), items.length);
       UI.syncBatch('todoRows');
     }
@@ -592,21 +624,36 @@
       active = article(button.dataset.id);
       var data = Object.assign({}, active, active.review.data);
       var reviewHits = active.review.hits || [];
+      var isEdit = active.state === 'published';
+      var isScheduled = data.pub && C.time(data.pub) > Date.now();
       $('dTitle').textContent = data.title;
-      $('dTags').innerHTML = reviewHits.length ? '<span class="status-pill warn">提示确认 ' + reviewHits.length + '</span>' : '';
+      $('dTags').innerHTML = (isEdit ? '<span class="mini-tag orange">已发布修改</span>' : '<span class="mini-tag purple">新稿</span>') +
+        (isScheduled ? ' <span class="mini-tag purple">定时上线 ' + esc(date(data.pub)) + '</span>' : '') +
+        (reviewHits.length ? ' <span class="status-pill warn">提示确认 ' + reviewHits.length + '</span>' : '');
       var bodyWords = reviewHits.filter(function (hit) { return !hit.field || hit.field === 'body'; }).map(function (hit) { return hit.word; });
       var bodyHtml = highlightHtml(rich(data.body), bodyWords);
-      var matched = reviewHits.map(function (hit) {
-        return '<div class="hit-item warn"><div class="hit-head"><span class="hit-word">' + esc(hit.word) + '</span>' +
-          '<span class="mini-tag orange">提示确认</span><span class="mini-tag">' + esc(C.fields[hit.field] || hit.field || '详细内容') + '</span></div>' +
-          '<div class="hit-note"><span class="cell-muted">保留说明：</span>' + esc(hit.reason || '—') + '</div></div>';
-      }).join('') || '<div class="cell-muted" style="font-size:13px;">未命中敏感词</div>';
-      $('dBody').innerHTML = detail(data, data.pub && C.time(data.pub) > Date.now() ? '未发布' : '审核中', bodyHtml) +
-        '<section class="review-section" id="review-matches"><div class="block-title">敏感词命中' +
-        (reviewHits.length ? ' <span class="status-pill warn">提示确认 ' + reviewHits.length + '</span>' : '') +
-        '</div><div class="hit-list">' + matched + '</div></section>';
-      if (active.state === 'published') $('dBody').insertAdjacentHTML('beforeend',
-        '<details class="review-old"><summary>前台当前版本</summary><div class="review-old-body"><h4>' + esc(active.title) + '</h4>' + rich(active.body) + '</div></details>');
+      var html = '';
+      if (reviewHits.length) {
+        html += '<section class="review-section" id="review-matches"><div class="block-title">敏感词命中 <span class="status-pill warn">提示确认 ' + reviewHits.length + '</span></div><div class="hit-list">' +
+          reviewHits.map(function (hit) {
+            return '<div class="hit-item warn"><div class="hit-head"><span class="hit-word">' + esc(hit.word) + '</span>' +
+              '<span class="mini-tag orange">提示确认</span><span class="mini-tag">' + esc(C.fields[hit.field] || hit.field || '详细内容') + '</span></div>' +
+              '<div class="hit-note"><span class="cell-muted">保留说明：</span>' + esc(hit.reason || '—') + '</div></div>';
+          }).join('') + '</div></section>';
+      } else {
+        html += '<section class="review-section" id="review-matches"><div class="block-title">敏感词命中 <span class="status-pill ok">未命中</span></div></section>';
+      }
+      html += '<div><div class="block-title">基本信息</div>' +
+        infoGrid(data, isScheduled ? '定时待上线（审核通过后生效）' : '审核中', [['提交时间', date(active.review.at || '2026-11-30T14:30')]]) +
+        '</div>';
+      html += '<div><div class="block-title">内容</div>' +
+        articlePreview(data, bodyHtml, (data.by || '超级管理员') + ' · 提交于 ' + date(active.review.at || '2026-11-30T14:30')) +
+        '</div>';
+      if (isEdit) {
+        html += '<details class="review-old"><summary>前台当前版本</summary><div class="review-old-body">' +
+          articlePreview(active) + '</div></details>';
+      }
+      $('dBody').innerHTML = html;
       UI.open('auditDrawer');
     };
     function decide(items, yes) {
@@ -627,7 +674,8 @@
         decide(items, yes);
       }, { danger: !yes, ok: '确认' + word });
     });
-    filters(render); render();
+    if ($('fCol')) $('fCol').onchange = render;
+    filters(render, function () { if ($('fCol')) $('fCol').value = ''; }); render();
   }
   if (page === 'articles') listPage();
   if (page === 'article-edit') editPage();

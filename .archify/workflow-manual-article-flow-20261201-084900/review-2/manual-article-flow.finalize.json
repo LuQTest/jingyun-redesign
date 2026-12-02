@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-02T01:15:13.605Z",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/candidate.json",
+    "sha256": "95162b772841e459c687fc873e088219fb4f9497174c9115079494be9a740837",
+    "bytes": 9300
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-article-flow.html",
+    "sha256": "0c1ba8c4901469b7bff7792f84b09af3fe7121b7cff2ee1c9873610277928ddb",
+    "bytes": 959826
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/local/bin/node",
+        "/Users/luqiang/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/candidate.json",
+        "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-article-flow.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "3624832b-817d-406b-a7ec-5e2feab42ca9",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/candidate.json",
+        "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-article-flow.html",
+        "error": "Workflow edge \"e7\" cannot satisfy route preset \"drop\": candidate violates perpendicular endpoint-side direction.",
+        "diagnostics": [
+          {
+            "code": "workflow/route-preset-conflict",
+            "severity": "error",
+            "message": "Workflow edge \"e7\" cannot satisfy route preset \"drop\": candidate violates perpendicular endpoint-side direction.",
+            "subject": {
+              "diagramType": "workflow",
+              "edge": "e7",
+              "from": "review",
+              "to": "published",
+              "route": "drop"
+            },
+            "evidence": {
+              "invariant": "perpendicular endpoint-side direction",
+              "attemptedCandidateFamily": "drop",
+              "points": [
+                [
+                  650.8,
+                  243
+                ],
+                [
+                  650.8,
+                  290
+                ],
+                [
+                  743.1999999999999,
+                  290
+                ],
+                [
+                  743.1999999999999,
+                  341
+                ]
+              ],
+              "fromSide": "right",
+              "toSide": "top",
+              "requiredEndpointStubPx": 8,
+              "requiredInteriorSegmentPx": 16,
+              "requiredDirectClearancePx": 28
+            },
+            "supportedFixes": [
+              "remove route from edge \"e7\" so readable-v2 can use its verified automatic candidate"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "workflow/route-preset-conflict",
+      "severity": "error",
+      "message": "Workflow edge \"e7\" cannot satisfy route preset \"drop\": candidate violates perpendicular endpoint-side direction.",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "e7",
+        "from": "review",
+        "to": "published",
+        "route": "drop"
+      },
+      "evidence": {
+        "invariant": "perpendicular endpoint-side direction",
+        "attemptedCandidateFamily": "drop",
+        "points": [
+          [
+            650.8,
+            243
+          ],
+          [
+            650.8,
+            290
+          ],
+          [
+            743.1999999999999,
+            290
+          ],
+          [
+            743.1999999999999,
+            341
+          ]
+        ],
+        "fromSide": "right",
+        "toSide": "top",
+        "requiredEndpointStubPx": 8,
+        "requiredInteriorSegmentPx": 16,
+        "requiredDirectClearancePx": 28
+      },
+      "supportedFixes": [
+        "remove route from edge \"e7\" so readable-v2 can use its verified automatic candidate"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-2/manual-article-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-2/manual-article-flow.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-02T01:15:14.398Z",
+  "durationMs": 792,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

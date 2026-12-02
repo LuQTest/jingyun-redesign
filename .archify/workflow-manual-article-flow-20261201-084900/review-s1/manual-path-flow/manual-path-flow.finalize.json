@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-02T01:21:24.939Z",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.candidate.json",
+    "sha256": "b16d365b7142ec38b33f19a0772cad0ff6700d27648a83756980d1d351dff6de",
+    "bytes": 8657
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.html",
+    "sha256": "2b50073dcb11529f74534f706dfe5222df523fa126d9ae3718677b27e19a4f6d",
+    "bytes": 977705
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/local/bin/node",
+        "/Users/luqiang/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.candidate.json",
+        "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "96e87ca1-361d-43ec-be47-a53508a2d932",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.candidate.json",
+        "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.html",
+        "error": "Workflow layout validation failed:\n- [composition/arrowhead-collision] workflow arrows \"audit-when\" and \"mode-when\" overlap at their destination (clearance 7px; minimum 11.2px).",
+        "diagnostics": [
+          {
+            "code": "composition/arrowhead-collision",
+            "severity": "error",
+            "message": "[composition/arrowhead-collision] workflow arrows \"audit-when\" and \"mode-when\" overlap at their destination (clearance 7px; minimum 11.2px).",
+            "subject": {
+              "diagramType": "workflow",
+              "edge": "audit-when",
+              "from": "audit",
+              "to": "when"
+            },
+            "evidence": {
+              "otherEdge": "mode-when",
+              "distancePx": 7,
+              "minimumPx": 11.2
+            },
+            "supportedFixes": [
+              "use separate destination sides or ports with clearance for both arrow markers"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "composition/arrowhead-collision",
+      "severity": "error",
+      "message": "[composition/arrowhead-collision] workflow arrows \"audit-when\" and \"mode-when\" overlap at their destination (clearance 7px; minimum 11.2px).",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "audit-when",
+        "from": "audit",
+        "to": "when"
+      },
+      "evidence": {
+        "otherEdge": "mode-when",
+        "distancePx": 7,
+        "minimumPx": 11.2
+      },
+      "supportedFixes": [
+        "use separate destination sides or ports with clearance for both arrow markers"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s1/manual-path-flow/manual-path-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s1/manual-path-flow/manual-path-flow.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-02T01:21:25.269Z",
+  "durationMs": 330,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

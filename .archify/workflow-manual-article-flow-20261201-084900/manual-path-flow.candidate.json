@@ -31,7 +31,7 @@
   "lanes": [
     {
       "id": "k0",
-      "label": "采集与待入库"
+      "label": "采集与入库"
     },
     {
       "id": "x0",
@@ -40,19 +40,10 @@
     },
     {
       "id": "k1",
-      "label": "入库与草稿"
-    },
-    {
-      "id": "x1",
-      "label": "未通过",
-      "variant": "exception"
-    },
-    {
-      "id": "k2",
       "label": "发布、审核与上线"
     },
     {
-      "id": "x2",
+      "id": "x1",
       "label": "发布处理",
       "variant": "exception"
     },
@@ -77,13 +68,7 @@
       "col": 1,
       "type": "security",
       "label": "抓取识别失败？",
-      "sublabel": "打不开或识别不到",
-      "drilldowns": [
-        {
-          "href": "collect-flow.html",
-          "label": "采集抓取与结果状态"
-        }
-      ]
+      "sublabel": "打不开或识别不到"
     },
     {
       "id": "x_fetch",
@@ -117,70 +102,26 @@
       "sublabel": "服务端校验"
     },
     {
-      "id": "title",
+      "id": "check",
       "lane": "k0",
       "col": 4,
       "type": "security",
-      "label": "标题空或超长？"
+      "label": "入库校验",
+      "sublabel": "标题、栏目、授权、重复",
+      "explanation": "标题空或超长、栏目已删除、无栏目授权：跳过，写原因，留待入库。这条已入库：跳过并写明原因；同批入库中变为重复的跳过，确认后再入库。入库时按站点和规范化网址加锁再查重一次，两个任务同时执行也只入库一篇。"
     },
     {
-      "id": "x_title",
+      "id": "x_check",
       "lane": "x0",
       "col": 4,
       "type": "messagebus",
       "label": "跳过",
       "sublabel": "写原因，留待入库"
-    },
-    {
-      "id": "col",
-      "lane": "k0",
-      "col": 5,
-      "type": "security",
-      "label": "栏目已删除？"
-    },
-    {
-      "id": "x_col",
-      "lane": "x0",
-      "col": 5,
-      "type": "messagebus",
-      "label": "跳过",
-      "sublabel": "写原因，留待入库"
-    },
-    {
-      "id": "auth",
-      "lane": "k1",
-      "col": 1,
-      "type": "security",
-      "label": "无栏目授权？"
-    },
-    {
-      "id": "x_auth",
-      "lane": "x1",
-      "col": 1,
-      "type": "messagebus",
-      "label": "跳过",
-      "sublabel": "写原因，留待入库"
-    },
-    {
-      "id": "race",
-      "lane": "k1",
-      "col": 2,
-      "type": "security",
-      "label": "这条已入库？",
-      "explanation": "入库时按站点和规范化网址加锁再查重一次，两个任务同时执行也只入库一篇。"
-    },
-    {
-      "id": "x_race",
-      "lane": "x1",
-      "col": 2,
-      "type": "messagebus",
-      "label": "跳过",
-      "sublabel": "写明原因"
     },
     {
       "id": "draft",
-      "lane": "k1",
-      "col": 3,
+      "lane": "k0",
+      "col": 5,
       "type": "database",
       "label": "草稿",
       "sublabel": "不送审，前台不可见"
@@ -188,7 +129,7 @@
     {
       "id": "block",
       "lane": "k1",
-      "col": 4,
+      "col": 1,
       "type": "security",
       "label": "有阻断词？",
       "sublabel": "发布或提交审核时"
@@ -196,45 +137,39 @@
     {
       "id": "x_block",
       "lane": "x1",
-      "col": 4,
+      "col": 1,
       "type": "messagebus",
       "label": "整体拦下",
       "sublabel": "改完重提；日志：已阻断"
     },
     {
       "id": "tip",
-      "lane": "k2",
-      "col": 1,
+      "lane": "k1",
+      "col": 2,
       "type": "security",
       "label": "有提示词？",
-      "sublabel": "发布或提交审核时",
-      "drilldowns": [
-        {
-          "href": "sensitive-word-flow.html",
-          "label": "敏感词各入口处理"
-        }
-      ]
+      "sublabel": "发布或提交审核时"
     },
     {
       "id": "fill",
-      "lane": "x2",
-      "col": 1,
+      "lane": "x1",
+      "col": 2,
       "type": "messagebus",
       "label": "填保留说明",
       "sublabel": "日志：提示放行"
     },
     {
       "id": "mode",
-      "lane": "k2",
-      "col": 2,
+      "lane": "k1",
+      "col": 3,
       "type": "security",
       "label": "站点开审核？",
       "sublabel": "不能跳过"
     },
     {
       "id": "audit",
-      "lane": "x2",
-      "col": 2,
+      "lane": "x1",
+      "col": 3,
       "type": "security",
       "label": "内容审核",
       "sublabel": "人工通过或驳回"
@@ -242,15 +177,15 @@
     {
       "id": "rej",
       "lane": "z",
-      "col": 2,
+      "col": 3,
       "type": "database",
       "label": "退回草稿",
       "sublabel": "标「审核未通过」"
     },
     {
       "id": "when",
-      "lane": "k2",
-      "col": 3,
+      "lane": "k1",
+      "col": 4,
       "type": "security",
       "label": "定时未到点？",
       "sublabel": "立即发布直接上线",
@@ -258,236 +193,184 @@
     },
     {
       "id": "sch",
-      "lane": "x2",
-      "col": 3,
+      "lane": "x1",
+      "col": 4,
       "type": "messagebus",
       "label": "定时待上线",
-      "sublabel": "前台不可见",
-      "drilldowns": [
-        {
-          "href": "scheduled-flow.html",
-          "label": "发布方式与定时上线"
-        }
-      ]
+      "sublabel": "前台不可见"
     },
     {
       "id": "live",
-      "lane": "k2",
-      "col": 4,
+      "lane": "k1",
+      "col": 5,
       "type": "backend",
       "label": "已发布",
-      "sublabel": "前台可见",
-      "drilldowns": [
-        {
-          "href": "published-edit-flow.html",
-          "label": "已发布再编辑"
-        },
-        {
-          "href": "offline-restore-flow.html",
-          "label": "下线与重新发布"
-        }
-      ]
+      "sublabel": "前台可见"
     }
   ],
   "edges": [
     {
+      "id": "task-fetch",
       "from": "task",
       "to": "fetch",
-      "id": "task-fetch",
       "variant": "emphasis"
     },
     {
+      "id": "fetch-x_fetch",
       "from": "fetch",
       "to": "x_fetch",
-      "id": "fetch-x_fetch",
-      "label": "是",
       "variant": "security",
+      "label": "是",
       "role": "error"
     },
     {
+      "id": "fetch-pend",
       "from": "fetch",
       "to": "pend",
-      "id": "fetch-pend",
-      "label": "否",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "否"
     },
     {
+      "id": "pend-perm",
       "from": "pend",
       "to": "perm",
-      "id": "pend-perm",
       "variant": "emphasis"
     },
     {
+      "id": "perm-x_perm",
       "from": "perm",
       "to": "x_perm",
-      "id": "perm-x_perm",
-      "label": "是",
       "variant": "security",
+      "label": "是",
       "role": "error"
     },
     {
+      "id": "perm-check",
       "from": "perm",
-      "to": "title",
-      "id": "perm-title",
-      "label": "否",
-      "variant": "emphasis"
+      "to": "check",
+      "variant": "emphasis",
+      "label": "否"
     },
     {
-      "from": "title",
-      "to": "x_title",
-      "id": "title-x_title",
-      "label": "是",
+      "id": "check-x_check",
+      "from": "check",
+      "to": "x_check",
       "variant": "security",
+      "label": "不通过",
       "role": "error"
     },
     {
-      "from": "title",
-      "to": "col",
-      "id": "title-col",
-      "label": "否",
-      "variant": "emphasis"
-    },
-    {
-      "from": "col",
-      "to": "x_col",
-      "id": "col-x_col",
-      "label": "是",
-      "variant": "security",
-      "role": "error"
-    },
-    {
-      "from": "col",
-      "to": "auth",
-      "id": "col-auth",
-      "label": "否",
-      "variant": "emphasis"
-    },
-    {
-      "from": "auth",
-      "to": "x_auth",
-      "id": "auth-x_auth",
-      "label": "是",
-      "variant": "security",
-      "role": "error"
-    },
-    {
-      "from": "auth",
-      "to": "race",
-      "id": "auth-race",
-      "label": "否",
-      "variant": "emphasis"
-    },
-    {
-      "from": "race",
-      "to": "x_race",
-      "id": "race-x_race",
-      "label": "是",
-      "variant": "security",
-      "role": "error"
-    },
-    {
-      "from": "race",
+      "id": "check-draft",
+      "from": "check",
       "to": "draft",
-      "id": "race-draft",
-      "label": "否",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "通过"
     },
     {
+      "id": "draft-block",
       "from": "draft",
       "to": "block",
-      "id": "draft-block",
       "variant": "emphasis"
     },
     {
+      "id": "block-x_block",
       "from": "block",
       "to": "x_block",
-      "id": "block-x_block",
-      "label": "是",
       "variant": "security",
+      "label": "是",
       "role": "error"
     },
     {
+      "id": "block-tip",
       "from": "block",
       "to": "tip",
-      "id": "block-tip",
-      "label": "否",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "否"
     },
     {
+      "id": "tip-fill",
       "from": "tip",
       "to": "fill",
-      "id": "tip-fill",
-      "label": "有",
       "variant": "dashed",
+      "label": "有",
       "role": "branch"
     },
     {
+      "id": "tip-mode",
       "from": "tip",
       "to": "mode",
-      "id": "tip-mode",
-      "label": "没有",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "没有"
     },
     {
+      "id": "fill-mode",
       "from": "fill",
       "to": "mode",
-      "id": "fill-mode",
-      "label": "填完",
-      "variant": "default"
+      "variant": "default",
+      "label": "填完"
     },
     {
+      "id": "mode-audit",
       "from": "mode",
       "to": "audit",
-      "id": "mode-audit",
-      "label": "是",
-      "variant": "default"
+      "variant": "default",
+      "label": "是"
     },
     {
+      "id": "mode-when",
       "from": "mode",
       "to": "when",
-      "id": "mode-when",
-      "label": "否",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "否"
     },
     {
+      "id": "audit-when",
       "from": "audit",
       "to": "when",
-      "id": "audit-when",
+      "variant": "default",
       "label": "通过",
-      "variant": "default"
+      "toSide": "bottom"
     },
     {
+      "id": "audit-rej",
       "from": "audit",
       "to": "rej",
-      "id": "audit-rej",
-      "label": "驳回",
       "variant": "security",
+      "label": "驳回",
       "role": "error"
     },
     {
+      "id": "when-sch",
       "from": "when",
       "to": "sch",
-      "id": "when-sch",
-      "label": "是",
       "variant": "dashed",
+      "label": "是",
       "role": "branch"
     },
     {
+      "id": "when-live",
       "from": "when",
       "to": "live",
-      "id": "when-live",
-      "label": "否",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "label": "否"
     },
     {
+      "id": "sch-live",
       "from": "sch",
       "to": "live",
-      "id": "sch-live",
-      "label": "到点",
-      "variant": "default"
+      "variant": "default",
+      "label": "到点"
     }
   ],
   "cards": [
+    {
+      "dot": "rose",
+      "title": "入库校验（跳过并写原因）",
+      "items": [
+        "标题空或超长、栏目已删除、无栏目授权",
+        "这条已入库（入库时加锁再查重）"
+      ]
+    },
     {
       "dot": "cyan",
       "title": "入库时不拦的",

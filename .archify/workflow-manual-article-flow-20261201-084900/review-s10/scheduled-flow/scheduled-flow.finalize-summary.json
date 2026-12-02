@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.candidate.json",
+    "sha256": "8198a524b9799ed76c005d6f8a9ae61fd8d1a4bde72970d82cddc4be58173099",
+    "bytes": 5499
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.html",
+    "sha256": "68a97ceebad72cd4c05974dabab262ff9b93bcd57b6d08c9b466e3bd61c8a29d",
+    "bytes": 944369
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[0] id \"submit-word\" \"submit\" -> \"word\" crosses edges[1] id \"word-submit\" \"word\" -> \"submit\" at [94, 161] (segments 0 and 2) — if the authored fromSide/toSide are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 0,
+        "id": "submit-word",
+        "from": "submit",
+        "to": "word"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 1,
+          "id": "word-submit",
+          "from": "word",
+          "to": "submit"
+        },
+        "point": [
+          94,
+          161
+        ],
+        "segmentIndex": 0,
+        "otherSegmentIndex": 2,
+        "verifiedRepair": {
+          "scope": "complete-workflow-compile",
+          "changes": [
+            {
+              "op": "remove",
+              "path": "/edges/1/fromSide"
+            },
+            {
+              "op": "remove",
+              "path": "/edges/1/toSide"
+            }
+          ]
+        }
+      },
+      "supportedFixes": [
+        "if these endpoint sides and route presets are optional, remove /edges/1/fromSide, /edges/1/toSide together; this complete workflow passes compilation with those edits (browser verification still required)",
+        "if the authored fromSide/toSide are not required by the user, remove them so the renderer can re-plan; otherwise preserve that intent and adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s10/scheduled-flow/scheduled-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s10/scheduled-flow/scheduled-flow.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 393,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

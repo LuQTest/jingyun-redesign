@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.candidate.json",
+    "sha256": "485253df543ed678c3a67456a79ed244d6ba68b6b30f2a4dd6484d77c14fcc87",
+    "bytes": 5443
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.html",
+    "sha256": "a8e55c8e281a91d4d03cf55738935d1edfea9108452e91f97cce34d274465b96",
+    "bytes": 944456
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s2/scheduled-flow/scheduled-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s2/scheduled-flow/scheduled-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s2/scheduled-flow/scheduled-flow.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2135,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/candidate.json",
+    "sha256": "9430bcdcefe89316d16ddf4f994d9616d5b97a875cbeb443e32fecf551392815",
+    "bytes": 9300
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-article-flow.html",
+    "sha256": "65d52d0e0533afae4dd5fb8aaa3310411bdc6ab70fd09f5eaca93b9c2cd9629b",
+    "bytes": 959302
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "workflow/explicit-pin-conflict",
+      "severity": "error",
+      "message": "Workflow edge \"e7\" has explicit geometry that violates perpendicular endpoint-side direction.",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "e7",
+        "from": "review",
+        "to": "published",
+        "path": "/edges/6/channelX"
+      },
+      "evidence": {
+        "invariant": "perpendicular endpoint-side direction",
+        "conflictingPins": [
+          {
+            "edge": "e7",
+            "field": "channelX",
+            "path": "/edges/6/channelX",
+            "value": 730
+          }
+        ],
+        "points": [
+          [
+            580.8,
+            243
+          ],
+          [
+            730,
+            243
+          ],
+          [
+            730,
+            341
+          ],
+          [
+            683.1999999999999,
+            341
+          ]
+        ],
+        "fromSide": "right",
+        "toSide": "top"
+      },
+      "supportedFixes": [
+        "remove channelX from edge \"e7\" and replan the remaining explicit pins"
+      ]
+    },
+    {
+      "code": "workflow/absolute-geometry-sizing",
+      "severity": "warning",
+      "message": "Preserving absolute workflow geometry disables automatic node widening: 4 node(s) with omitted widths also have text-fit problems. Explicit widths can preserve their full text, but changing widths moves endpoints, so route coordinates must be remeasured. The reported automatic widths resolve these intrinsic text checks only; they are not a verified whole-diagram repair.",
+      "subject": {
+        "diagramType": "workflow"
+      },
+      "evidence": {
+        "absoluteConstraints": [
+          {
+            "path": "/edges/6/channelX",
+            "value": 730
+          }
+        ],
+        "affectedNodes": [
+          {
+            "node": "rejected",
+            "path": "/nodes/2/width",
+            "currentWidthPx": 92,
+            "automaticWidthPx": 136,
+            "problems": [
+              "Sublabel \"保留改动，标「审核未通过」\" needs ~94px at the 6px legible minimum, but node \"rejected\" provides 84px — shorten the sublabel or increase node.width."
+            ]
+          },
+          {
+            "node": "word_check",
+            "path": "/nodes/3/width",
+            "currentWidthPx": 92,
+            "automaticWidthPx": 128,
+            "problems": [
+              "Sublabel \"阻断词拦截 / 提示词填说明\" needs ~90px at the 6px legible minimum, but node \"word_check\" provides 84px — shorten the sublabel or increase node.width."
+            ]
+          },
+          {
+            "node": "review",
+            "path": "/nodes/4/width",
+            "currentWidthPx": 92,
+            "automaticWidthPx": 144,
+            "problems": [
+              "Sublabel \"列表隐藏，抽屉查原文与命中词\" needs ~101px at the 6px legible minimum, but node \"review\" provides 84px — shorten the sublabel or increase node.width."
+            ]
+          },
+          {
+            "node": "published",
+            "path": "/nodes/6/width",
+            "currentWidthPx": 92,
+            "automaticWidthPx": 124,
+            "problems": [
+              "Sublabel \"前台可见，留空取上线时间\" needs ~87px at the 6px legible minimum, but node \"published\" provides 84px — shorten the sublabel or increase node.width."
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 2,
+    "shown": 2,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-6/manual-article-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-6/manual-article-flow.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 849,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

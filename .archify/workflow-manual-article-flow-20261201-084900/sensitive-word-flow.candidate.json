@@ -59,31 +59,35 @@
       "col": 0,
       "type": "frontend",
       "label": "表单检测",
-      "sublabel": "先处理全部阻断词"
+      "sublabel": "先处理全部阻断词",
+      "yOffset": -40
     },
     {
       "id": "note",
       "lane": "form",
-      "col": 2,
+      "col": 1,
       "type": "security",
       "label": "填写保留说明",
-      "sublabel": "每张提示卡片必填"
+      "sublabel": "每张提示卡片必填",
+      "yOffset": -40
     },
     {
       "id": "go",
       "lane": "form",
-      "col": 3,
+      "col": 2,
       "type": "frontend",
       "label": "继续发布或送审",
-      "sublabel": "日志：提示放行"
+      "sublabel": "日志：提示放行",
+      "yOffset": -40
     },
     {
       "id": "stop",
       "lane": "form",
-      "col": 1,
+      "col": 0,
       "type": "messagebus",
       "label": "整体阻断",
-      "sublabel": "改到无阻断词"
+      "sublabel": "改到无阻断词",
+      "yOffset": 40
     },
     {
       "id": "lblock",
@@ -180,10 +184,7 @@
       "to": "note",
       "id": "form-note",
       "label": "仅提示词",
-      "variant": "default",
-      "fromSide": "top",
-      "toSide": "top",
-      "route": "up-channel"
+      "variant": "default"
     },
     {
       "from": "note",

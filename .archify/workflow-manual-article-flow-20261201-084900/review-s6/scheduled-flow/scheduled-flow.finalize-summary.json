@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.candidate.json",
+    "sha256": "2c1711bb5188b39cd3d1fc1669b0f00ef69b213317447930c50bb01ae123c9ed",
+    "bytes": 5549
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.html",
+    "sha256": "288b3c30d3a8476405f185dbf07bd50a5f79327e497b3fe08f2b4cd250a08709",
+    "bytes": 944350
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "workflow/explicit-pin-conflict",
+      "severity": "error",
+      "message": "Workflow edge \"word-submit\" has explicit geometry that violates explicit route-route crossing.",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "word-submit",
+        "from": "word",
+        "to": "submit"
+      },
+      "evidence": {
+        "invariant": "explicit route-route crossing",
+        "conflictingPins": [
+          {
+            "edge": "word-submit",
+            "field": "fromSide",
+            "path": "/edges/1/fromSide",
+            "value": "top"
+          },
+          {
+            "edge": "word-submit",
+            "field": "toSide",
+            "path": "/edges/1/toSide",
+            "value": "bottom"
+          }
+        ],
+        "point": [
+          534.4,
+          201
+        ],
+        "segmentIndex": 0,
+        "otherSegmentIndex": 1,
+        "routeSegments": [
+          {
+            "edge": "audit-draft",
+            "from": [
+              534.4,
+              217
+            ],
+            "to": [
+              534.4,
+              145
+            ]
+          },
+          {
+            "edge": "word-submit",
+            "from": [
+              221,
+              201
+            ],
+            "to": [
+              931.8,
+              201
+            ]
+          }
+        ],
+        "sourceRouteSegments": [
+          {
+            "edge": "audit-draft",
+            "from": [
+              534.4,
+              217
+            ],
+            "to": [
+              534.4,
+              145
+            ]
+          },
+          {
+            "edge": "word-submit",
+            "from": [
+              221,
+              201
+            ],
+            "to": [
+              931.8,
+              201
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s6/scheduled-flow/scheduled-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s6/scheduled-flow/scheduled-flow.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 566,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/scheduled-flow.candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

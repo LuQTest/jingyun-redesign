@@ -92,8 +92,7 @@
       "type": "database",
       "label": "草稿",
       "sublabel": "不送审、不阻断敏感词",
-      "tag": "前台不可见",
-      "explanation": "人工入库一律存为普通草稿，只校验标题与栏目，不校验扩展字段，也不阻断敏感词。"
+      "explanation": "人工入库一律存为普通草稿（前台不可见），只校验标题与栏目，不校验扩展字段，也不阻断敏感词。"
     },
     {
       "id": "rejected",
@@ -111,8 +110,7 @@
       "type": "security",
       "label": "敏感词校验",
       "sublabel": "阻断词拦截 / 提示词填说明",
-      "tag": "强制校验",
-      "explanation": "提交审核前执行两档敏感词检测：命中阻断词整体拦截；仅命中提示词须填保留说明后才可继续。"
+      "explanation": "提交审核前强制执行两档敏感词检测：命中阻断词整体拦截；仅命中提示词须填保留说明后才可继续。"
     },
     {
       "id": "review",
@@ -130,8 +128,7 @@
       "type": "messagebus",
       "label": "定时待上线",
       "sublabel": "未发布，标「定时上线」",
-      "tag": "可取消定时",
-      "explanation": "选定时发布的，审核通过时未到点则进入定时等待（状态为未发布，前台与搜索不可见），到点自动上线。"
+      "explanation": "选定时发布的，审核通过时未到点则进入定时等待（状态为未发布，前台与搜索不可见），到点自动上线。定时可随时取消。"
     },
     {
       "id": "published",
@@ -238,8 +235,10 @@
       "id": "e7",
       "from": "review",
       "to": "published",
-      "label": "通过（立即或已到点）",
-      "variant": "emphasis"
+      "label": "通过（已到点）",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "top"
     },
     {
       "id": "e8",

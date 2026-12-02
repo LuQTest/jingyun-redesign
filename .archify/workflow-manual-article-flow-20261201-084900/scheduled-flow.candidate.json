@@ -54,7 +54,7 @@
     {
       "id": "submit",
       "lane": "edit",
-      "col": 0,
+      "col": 1,
       "type": "frontend",
       "label": "选择定时发布",
       "sublabel": "时间必填，须晚于当前",
@@ -63,7 +63,7 @@
     {
       "id": "word",
       "lane": "gate",
-      "col": 1,
+      "col": 2,
       "type": "security",
       "label": "敏感词检测",
       "sublabel": "阻断词拦截 / 提示词填说明"
@@ -71,7 +71,7 @@
     {
       "id": "mode",
       "lane": "gate",
-      "col": 2,
+      "col": 3,
       "type": "security",
       "label": "需要审核？",
       "sublabel": "审核开且不免审"
@@ -79,7 +79,7 @@
     {
       "id": "audit",
       "lane": "gate",
-      "col": 3,
+      "col": 4,
       "type": "security",
       "label": "内容审核",
       "sublabel": "通过前前台不可见"
@@ -87,7 +87,7 @@
     {
       "id": "draft",
       "lane": "edit",
-      "col": 3,
+      "col": 4,
       "type": "database",
       "label": "草稿",
       "sublabel": "保留改动，标「审核未通过」"
@@ -95,7 +95,7 @@
     {
       "id": "off",
       "lane": "live",
-      "col": 1,
+      "col": 2,
       "type": "database",
       "label": "普通未发布",
       "sublabel": "原定时失效"
@@ -103,7 +103,7 @@
     {
       "id": "wait",
       "lane": "live",
-      "col": 3,
+      "col": 4,
       "type": "messagebus",
       "label": "定时待上线",
       "sublabel": "标「定时」，前台不可见",
@@ -112,7 +112,7 @@
     {
       "id": "live",
       "lane": "live",
-      "col": 4,
+      "col": 5,
       "type": "backend",
       "label": "已发布",
       "sublabel": "前台可见"
@@ -124,7 +124,9 @@
       "to": "word",
       "id": "submit-word",
       "label": "发布",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "left"
     },
     {
       "from": "word",
@@ -132,7 +134,9 @@
       "id": "word-submit",
       "label": "阻断词拦截",
       "variant": "security",
-      "role": "error"
+      "role": "error",
+      "fromSide": "top",
+      "toSide": "bottom"
     },
     {
       "from": "word",
@@ -179,8 +183,8 @@
     },
     {
       "from": "draft",
-      "to": "word",
-      "id": "draft-word",
+      "to": "submit",
+      "id": "draft-submit",
       "label": "修改重提",
       "variant": "dashed",
       "role": "return"

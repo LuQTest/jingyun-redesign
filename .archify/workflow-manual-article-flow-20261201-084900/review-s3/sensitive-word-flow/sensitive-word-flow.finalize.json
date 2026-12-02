@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-02T01:23:02.587Z",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.candidate.json",
+    "sha256": "ba7d857765fe2f75b36f117920f423b98211ff16afa779da3286b4115efd20fe",
+    "bytes": 5963
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.html",
+    "sha256": "700261a82e1656992a7892ddeb78c3d8e002e30c2faa6f9ea4d6a482b14174ba",
+    "bytes": 951633
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/local/bin/node",
+        "/Users/luqiang/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.candidate.json",
+        "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.html",
+        "--quality",
+        "showcase",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "fdb0401f-bd10-4934-8dd7-68cc3b1223e0",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.candidate.json",
+        "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/sensitive-word-flow.html",
+        "error": "Workflow edge \"form-stop\" has explicit geometry that violates readable route feasibility with authored endpoint sides.",
+        "diagnostics": [
+          {
+            "code": "workflow/explicit-pin-conflict",
+            "severity": "error",
+            "message": "Workflow edge \"form-stop\" has explicit geometry that violates readable route feasibility with authored endpoint sides.",
+            "subject": {
+              "diagramType": "workflow",
+              "edge": "form-stop",
+              "from": "form",
+              "to": "stop"
+            },
+            "evidence": {
+              "invariant": "readable route feasibility with authored endpoint sides",
+              "conflictingPins": [
+                {
+                  "edge": "form-stop",
+                  "field": "fromSide",
+                  "path": "/edges/0/fromSide",
+                  "value": "right"
+                },
+                {
+                  "edge": "form-stop",
+                  "field": "toSide",
+                  "path": "/edges/0/toSide",
+                  "value": "left"
+                }
+              ],
+              "actualCoordinates": {
+                "sourceAnchor": [
+                  146,
+                  146
+                ],
+                "targetAnchor": [
+                  178,
+                  180
+                ]
+              },
+              "fromSide": "right",
+              "toSide": "left",
+              "attemptedCandidateFamilies": [
+                "facing-straight",
+                "horizontal-then-vertical",
+                "vertical-then-horizontal",
+                "lane-gap-corridor",
+                "column-gap-corridor",
+                "outside-left",
+                "outside-right",
+                "top-corridor",
+                "bottom-corridor",
+                "lane-gap-corridor",
+                "column-gap-corridor",
+                "lane-gap-corridor",
+                "column-gap-corridor",
+                "lane-gap-corridor",
+                "column-gap-corridor",
+                "lane-gap-corridor",
+                "column-gap-corridor"
+              ],
+              "candidateCount": 17
+            },
+            "supportedFixes": [
+              "remove fromSide from edge \"form-stop\" so readable-v2 can replan the remaining endpoint-side pins",
+              "remove toSide from edge \"form-stop\" so readable-v2 can replan the remaining endpoint-side pins"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "workflow/explicit-pin-conflict",
+      "severity": "error",
+      "message": "Workflow edge \"form-stop\" has explicit geometry that violates readable route feasibility with authored endpoint sides.",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "form-stop",
+        "from": "form",
+        "to": "stop"
+      },
+      "evidence": {
+        "invariant": "readable route feasibility with authored endpoint sides",
+        "conflictingPins": [
+          {
+            "edge": "form-stop",
+            "field": "fromSide",
+            "path": "/edges/0/fromSide",
+            "value": "right"
+          },
+          {
+            "edge": "form-stop",
+            "field": "toSide",
+            "path": "/edges/0/toSide",
+            "value": "left"
+          }
+        ],
+        "actualCoordinates": {
+          "sourceAnchor": [
+            146,
+            146
+          ],
+          "targetAnchor": [
+            178,
+            180
+          ]
+        },
+        "fromSide": "right",
+        "toSide": "left",
+        "attemptedCandidateFamilies": [
+          "facing-straight",
+          "horizontal-then-vertical",
+          "vertical-then-horizontal",
+          "lane-gap-corridor",
+          "column-gap-corridor",
+          "outside-left",
+          "outside-right",
+          "top-corridor",
+          "bottom-corridor",
+          "lane-gap-corridor",
+          "column-gap-corridor",
+          "lane-gap-corridor",
+          "column-gap-corridor",
+          "lane-gap-corridor",
+          "column-gap-corridor",
+          "lane-gap-corridor",
+          "column-gap-corridor"
+        ],
+        "candidateCount": 17
+      },
+      "supportedFixes": [
+        "remove fromSide from edge \"form-stop\" so readable-v2 can replan the remaining endpoint-side pins",
+        "remove toSide from edge \"form-stop\" so readable-v2 can replan the remaining endpoint-side pins"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s3/sensitive-word-flow/sensitive-word-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s3/sensitive-word-flow/sensitive-word-flow.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-02T01:23:02.948Z",
+  "durationMs": 361,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

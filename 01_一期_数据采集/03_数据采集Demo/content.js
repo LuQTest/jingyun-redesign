@@ -31,18 +31,19 @@
   }
   function write(key, value) { sessionStorage.setItem(key, JSON.stringify(value)); }
   var words = read('phase1-words', { cats: cats, rows: rows });
-  var records = read('phase1-articles-v4', [
-    { id: 1083, title: '短期探亲签证办理流程说明', col: '签证须知', state: 'draft', by: '陈晓', sort: 121, code: 'visa-visit-guide', tags: ['推荐'], body: '请勿轻信内部渠道。内部渠道可能导致材料泄露。有人声称代办包过，请以公告为准。' },
-    { id: 1084, title: '学生签证常见问题汇总', col: '常见问题', state: 'published', by: '王敏', top: true, pv: 3281, sort: 118, code: 'student-visa-faq', tags: ['最新', '热门'], pushTo: ['签证须知'], pub: '2026-11-24T16:02', body: '请以签证中心公布的材料清单为准。', qualified: true },
-    { id: 1085, title: '冬季证件咨询服务安排', col: '通知公告', state: 'unpublished', sort: 120, pub: '2026-11-23T08:30', body: '请通过服务中心预约咨询。', qualified: true, withdrawn: true },
-    { id: 1086, title: '签证服务中心周末开放通知', col: '新闻动态', state: 'unpublished', scheduled: true, sort: 119, pub: futureDate(), qualified: true, body: '周末咨询按预约顺序办理。' },
-    { id: 1051, title: '签证中心新增线上咨询时段', col: '新闻动态', state: 'published', pub: '2026-11-30T07:10', by: '王敏', qualified: false, source: '示例政策网', body: '签证中心已增加线上咨询时段，可预约工作日咨询。' },
-    { id: 1052, title: '护照照片采集要求更新', col: '新闻动态', state: 'published', pub: '2026-11-29T16:30', by: '王敏', qualified: false, body: '请按照最新照片规格提交申请。' },
+  var records = read('phase1-articles-v5', [
+    { id: 1083, title: '短期探亲签证办理流程说明', subtitle: '材料准备、预约递签到取件的完整步骤', col: '办理流程', state: 'draft', by: '陈晓', sort: 121, code: 'visa-visit-guide', source: '伦敦签证中心', keywords: '探亲签证、办理流程', tags: ['推荐'], summary: '本文介绍短期探亲签证从材料准备到取件的流程，通过内 部 渠 道 递交的申请不予受理。', body: '<p>一、准备材料：护照原件、在职证明、邀请人身份证明复印件及近 6 个月银行流水。</p><p>二、在线填表并预约递签时间，预约成功后打印确认单。</p><p>三、请勿轻信所谓内部渠道，内部渠道可能导致材料泄露。</p><p>四、任何声称代办包过、１００％出签的中介均与本中心无关，请以官方公告为准。</p>' },
+    { id: 1084, title: '学生签证常见问题汇总', col: '常见问题', state: 'published', by: '王敏', top: true, pv: 3281, sort: 118, code: 'student-visa-faq', tags: ['最新', '热门'], pushTo: ['签证须知'], pub: '2026-11-24T16:02', body: '<p>标准审理周期为 15 个工作日，请以签证中心公布的材料清单为准。</p>', qualified: true },
+    { id: 1085, title: '冬季证件咨询服务安排', col: '通知公告', state: 'unpublished', sort: 120, pub: '2026-11-23T08:30', by: '李静', body: '<p>请通过服务中心预约咨询。</p>', qualified: true, withdrawn: true },
+    { id: 1086, title: '签证服务中心周末开放通知', col: '新闻动态', state: 'unpublished', scheduled: true, sort: 119, pub: futureDate(), by: '王敏', qualified: true, body: '<p>周末咨询按预约顺序办理。</p>' },
+    { id: 1051, title: '签证中心新增线上咨询时段', col: '新闻动态', state: 'published', pub: '2026-11-30T07:10', by: '王敏', qualified: false, source: '示例政策网', body: '<p>签证中心已增加线上咨询时段，可预约工作日咨询。</p>' },
+    { id: 1052, title: '护照照片采集要求更新', col: '新闻动态', state: 'published', pub: '2026-11-29T16:30', by: '王敏', qualified: false, body: '<p>请按照最新照片规格提交申请。</p>' },
     { id: 1071, title: '各地签证中心冬季开放时间一览', col: '新闻动态', state: 'published', pub: '2026-11-26T10:20', by: '李静', qualified: false, linkOnly: true, link: 'https://news.example.com/world/20261126-09.html' },
     { id: 1088, title: '2026年冬季英国访问签证材料清单', col: '签证须知', state: 'published', by: '王敏', pv: 1260, pub: '2026-11-18T10:00', qualified: true, body: '<p>申请人应提交护照原件、近六个月内的照片、申请表和近三个月的资金往来记录。</p><p>请在出行前至少三周提交申请。</p>' },
-    { id: 1089, title: '签证中心圣诞假期服务安排', col: '通知公告', state: 'draft', by: '李静', body: '<p>圣诞假期期间，窗口暂停受理，线上咨询照常。</p>', review: { data: { title: '签证中心圣诞假期服务安排', col: '通知公告', body: '<p>圣诞假期期间，窗口暂停受理，线上咨询照常。</p>', pub: '' }, hits: [] } },
+    { id: 1089, title: '签证中心圣诞假期服务安排', col: '通知公告', state: 'draft', by: '李静', body: '<p>圣诞假期期间，窗口暂停受理，线上咨询照常。</p>', review: { data: { title: '签证中心圣诞假期服务安排', col: '通知公告', by: '李静', keywords: '圣诞假期、服务安排', body: '<p>圣诞假期期间，窗口暂停受理，线上咨询照常。</p>', pub: '' }, hits: [], at: '2026-11-30T11:20' } },
     { id: 1090, title: '英国签证递交窗口服务时间', col: '签证须知', state: 'published', by: '陈晓', pv: 842, pub: '2026-11-12T09:20', qualified: true, body: '<p>递交窗口服务时间为工作日 9:00 至 16:00，请按预约时间到场。</p>' },
-    { id: 1087, title: '冬季窗口服务安排', col: '通知公告', state: 'draft', body: '冬季窗口新增一组咨询席位。', review: { data: { title: '冬季窗口服务安排', col: '通知公告', body: '冬季窗口新增一组咨询席位。最快可当天答复。', pub: '' }, hits: [{ field: 'body', word: '最快', strategy: 'warn', reason: '引用窗口公布的当天答复服务。' }] } }
+    { id: 1087, title: '冬季窗口服务安排', col: '通知公告', state: 'draft', by: '王敏', body: '<p>冬季窗口新增一组咨询席位。</p>', review: { data: { title: '冬季窗口服务安排', col: '通知公告', by: '王敏', keywords: '冬季窗口、咨询服务', tags: ['最新'], body: '<p>冬季窗口新增一组咨询席位，预约优先服务最快可当天答复。</p><p>请申请人携带有效证件按预约时段到场办理。</p>', pub: '' }, hits: [{ field: 'body', word: '最快', strategy: 'warn', reason: '引用窗口公布的当天答复服务。' }], at: '2026-11-30T14:30' } },
+    { id: 1091, title: '关于圣诞假期签证中心营业时间调整的通知', col: '通知公告', state: 'published', by: '李静', pv: 1922, pub: '2026-11-20T09:30', qualified: true, tags: ['最新'], body: '<p>各位申请人：</p><p>圣诞假期期间，伦敦签证中心于 12 月 24 日至 12 月 26 日闭馆，12 月 27 日起恢复正常办公。</p>', review: { data: { title: '关于圣诞假期签证中心营业时间调整的通知', col: '通知公告', by: '李静', keywords: '营业时间、圣诞', tags: ['最新'], pub: '2026-11-20T09:30', body: '<p>各位申请人：</p><p>圣诞假期期间，伦敦签证中心于 12 月 24 日至 12 月 27 日闭馆，12 月 28 日起恢复正常办公。请勿轻信内部渠道代办预约。</p>' }, hits: [{ field: 'body', word: '内部渠道', strategy: 'warn', reason: '用于提醒申请人不要轻信非官方渠道，属于警示性表述。' }], at: '2026-11-30T15:10' } }
   ]);
   var logs = read('phase1-word-logs-v3', []);
   function format(date) {
@@ -57,7 +58,7 @@
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw) && parsed <= Date.now() &&
       format(new Date(parsed)) === raw ? raw : '';
   }
-  function save() { write('phase1-articles-v4', records); }
+  function save() { write('phase1-articles-v5', records); }
   function snapshot(item) {
     var data = Object.assign({}, item);
     ['id', 'state', 'review', 'scheduled', 'rejected', 'qualified', 'withdrawn'].forEach(function (key) { delete data[key]; });

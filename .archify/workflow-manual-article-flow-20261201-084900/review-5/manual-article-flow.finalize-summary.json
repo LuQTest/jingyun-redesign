@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/candidate.json",
+    "sha256": "cac6cd412a21ddaafb4b16e9b7e2f38bbfcf5d574fb5903b1158221eda0d271c",
+    "bytes": 9302
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-article-flow.html",
+    "sha256": "65d52d0e0533afae4dd5fb8aaa3310411bdc6ab70fd09f5eaca93b9c2cd9629b",
+    "bytes": 959302
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "workflow/explicit-pin-conflict",
+      "severity": "error",
+      "message": "Workflow edge \"e7\" has explicit geometry that violates explicit route-route corridor clearance.",
+      "subject": {
+        "diagramType": "workflow",
+        "edge": "e7",
+        "from": "review",
+        "to": "published"
+      },
+      "evidence": {
+        "invariant": "explicit route-route corridor clearance",
+        "conflictingPins": [
+          {
+            "edge": "e7",
+            "field": "fromSide",
+            "path": "/edges/6/fromSide",
+            "value": "right"
+          },
+          {
+            "edge": "e7",
+            "field": "toSide",
+            "path": "/edges/6/toSide",
+            "value": "top"
+          }
+        ],
+        "segmentIndex": 1,
+        "otherSegmentIndex": 2,
+        "routeSegments": [
+          {
+            "edge": "e14",
+            "from": [
+              578.8,
+              325
+            ],
+            "to": [
+              960,
+              325
+            ]
+          },
+          {
+            "edge": "e7",
+            "from": [
+              705.5,
+              325
+            ],
+            "to": [
+              736.1999999999999,
+              325
+            ]
+          }
+        ],
+        "overlapStart": [
+          705.5,
+          325
+        ],
+        "overlapEnd": [
+          736.1999999999999,
+          325
+        ],
+        "overlapLengthPx": 30.699999999999932,
+        "minimumClearancePx": 8
+      },
+      "supportedFixes": [
+        "remove fromSide and toSide from edge \"e7\" so readable-v2 can replan the remaining authored route assertions"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-5/manual-article-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-5/manual-article-flow.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1150,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/candidate.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

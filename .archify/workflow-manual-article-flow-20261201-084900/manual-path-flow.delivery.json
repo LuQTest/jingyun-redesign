@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "b9647ae7-cac1-4e34-9659-377e54344789",
+  "receiptId": "efa15012-7c63-4fe8-bb90-0516eaa97e31",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.candidate.json",
   "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.html",
   "specification": {
-    "sha256": "10534273c848d794b16135f0c72d1a890a111ed7279366fea71f3df678e81d07",
-    "bytes": 10736
+    "sha256": "32c96054a5c512975d04e8c7076427ec149ad97f8c91a5c953a6e4a901536485",
+    "bytes": 8683
   },
   "artifact": {
-    "sha256": "2b50073dcb11529f74534f706dfe5222df523fa126d9ae3718677b27e19a4f6d",
-    "bytes": 977705
+    "sha256": "25f4acbb2aab930ae59dae37f2a46565e925d0db2102c667f6195bf50ce88c93",
+    "bytes": 964299
   }
 }

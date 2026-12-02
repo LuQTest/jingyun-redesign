@@ -113,7 +113,7 @@
     {
       "id": "failed",
       "lane": "dup",
-      "col": 1,
+      "col": 2,
       "type": "messagebus",
       "label": "采集失败",
       "sublabel": "写明原因",
@@ -122,7 +122,7 @@
     {
       "id": "expired",
       "lane": "exc",
-      "col": 1,
+      "col": 3,
       "type": "messagebus",
       "label": "已过期",
       "sublabel": "内容已清理"

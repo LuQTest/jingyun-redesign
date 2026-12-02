@@ -1,5 +1,5 @@
 [hidden] { display: none !important; }
-#fContent { min-height: 155px; padding: 14px 16px; line-height: 1.75; outline-offset: -2px; font-size: 14px; color: #262626; }
+#fContent { min-height: 220px; padding: 16px 18px; line-height: 1.85; outline-offset: -2px; font-size: 14px; color: #262626; }
 
 /* 推送栏目与标签：统一紫调圆角多选芯片 */
 .h-form .chip-select { gap: 8px; align-items: center; min-height: 36px; }
