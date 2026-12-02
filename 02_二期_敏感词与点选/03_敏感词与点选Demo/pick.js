@@ -39,9 +39,55 @@
     return { ok: true, val: raw, why: '' };
   }
 
+  function modeOf(cfg, key) { return (cfg && cfg.modes && cfg.modes[key]) || 'text'; }
+
+  function listFilled(cfg) {
+    if (!cfg) return false;
+    return modeOf(cfg, 'list') === 'regex' ? !!(cfg.listRe || '').trim() : !!(cfg.listStart && cfg.listEnd);
+  }
+
+  // 服务端用线性时间正则引擎（如 RE2），不支持零宽断言和反向引用；Demo 按同样限制校验
+  function compileRe(src) {
+    var s = (src || '').trim();
+    if (!s) return { err: '请填写正则' };
+    if (/\(\?<?[=!]|\\[1-9]/.test(s)) return { err: '正则写法有误：不支持零宽断言和反向引用' };
+    var flags = 's';
+    if (s.indexOf('(?i)') === 0) { s = s.slice(4); flags += 'i'; }
+    try { return { re: new RegExp(s, flags) }; } catch (e) { return { err: '正则写法有误：' + e.message }; }
+  }
+
+  function regexSlice(html, src) {
+    var c = compileRe(src);
+    if (c.err) return { ok: false, val: '', why: c.err };
+    var m = c.re.exec(html);
+    if (!m) return { ok: false, val: '', why: '正则未匹配到内容' };
+    var raw = (m.length > 1 && m[1] != null ? m[1] : m[0]).trim();
+    if (!raw) return { ok: false, val: '', why: '正则匹配到的内容为空' };
+    return { ok: true, val: raw, why: '' };
+  }
+
+  var LIST_ITEMS = ['list', 'inc', 'exc', 'next'];
+  function itemEl(key) { return document.querySelector('#kListPanel .m-item[data-item="' + key + '"]'); }
+  function uiMode(key) {
+    var on = itemEl(key).querySelector('.m-mode .on');
+    return on ? on.getAttribute('data-m') : 'text';
+  }
+  function setMode(key, m) {
+    var el = itemEl(key);
+    el.querySelectorAll('.m-mode button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
+    var txt = el.querySelector('[data-text]'), re = el.querySelector('[data-re]');
+    if (txt && re) { txt.hidden = m === 'regex'; re.hidden = m !== 'regex'; return; }
+    var input = el.querySelector('input');
+    input.placeholder = input.getAttribute(m === 'regex' ? 'data-ph-re' : 'data-ph-text');
+  }
+
   function readListCfg() {
     if (!hasList) return null;
+    var modes = {};
+    LIST_ITEMS.forEach(function (k) { modes[k] = uiMode(k); });
     return {
+      modes: modes,
+      listRe: $('kListRe').value,
       listUrl: $('kListUrl').value.trim(),
       listStart: $('kListS').value,
       listEnd: $('kListE').value,
@@ -72,8 +118,12 @@
       return { ok: false };
     }
     var html = sampleListHtml();
-    var area = sliceBetween(html, cfg.listStart, cfg.listEnd);
+    var area = modeOf(cfg, 'list') === 'regex' ? regexSlice(html, cfg.listRe) : sliceBetween(html, cfg.listStart, cfg.listEnd);
     var links = [], filtered = [], seen = new Set();
+    var incRe = modeOf(cfg, 'inc') === 'regex' && cfg.urlInclude.trim() ? compileRe(cfg.urlInclude) : null;
+    var excRe = modeOf(cfg, 'exc') === 'regex' && cfg.urlExclude.trim() ? compileRe(cfg.urlExclude) : null;
+    if (incRe && incRe.err) area = { ok: false, why: '链接须包含：' + incRe.err };
+    else if (excRe && excRe.err) area = { ok: false, why: '链接不包含：' + excRe.err };
     if (area.ok) {
       var doc = new DOMParser().parseFromString(area.val, 'text/html');
       doc.querySelectorAll('a[href]').forEach(function (a) {
@@ -88,16 +138,23 @@
         var text = titleAttr || a.textContent.replace(/\s+/g, ' ').trim() || abs;
         var truncated = /(?:\u2026|\.\.\.)$/.test(text);
         var reasons = [];
-        if (cfg.urlInclude && abs.indexOf(cfg.urlInclude) < 0) reasons.push('不含须包含的文字「' + cfg.urlInclude + '」');
-        if (cfg.urlExclude && abs.indexOf(cfg.urlExclude) >= 0) reasons.push('含不包含的文字「' + cfg.urlExclude + '」');
+        if (incRe) { if (!incRe.re.test(abs)) reasons.push('不匹配须包含的正则「' + cfg.urlInclude + '」'); }
+        else if (cfg.urlInclude && abs.indexOf(cfg.urlInclude) < 0) reasons.push('不含须包含的文字「' + cfg.urlInclude + '」');
+        if (excRe) { if (excRe.re.test(abs)) reasons.push('匹配不包含的正则「' + cfg.urlExclude + '」'); }
+        else if (cfg.urlExclude && abs.indexOf(cfg.urlExclude) >= 0) reasons.push('含不包含的文字「' + cfg.urlExclude + '」');
         if (reasons.length) { filtered.push({ text: text, url: abs, why: reasons.join('、') }); return; }
         links.push({ text: text, url: abs, truncated: truncated });
       });
     }
-    var nextUrl = '';
-    if (cfg.nextText) {
+    var nextUrl = '', nextErr = '';
+    var nextRe = modeOf(cfg, 'next') === 'regex' && cfg.nextText ? compileRe(cfg.nextText) : null;
+    if (nextRe && nextRe.err) nextErr = nextRe.err;
+    if (cfg.nextText && !nextErr) {
       var fullDoc = new DOMParser().parseFromString(html, 'text/html');
-      var found = Array.from(fullDoc.querySelectorAll('a[href]')).find(function (a) { return a.textContent.trim() === cfg.nextText; });
+      var found = Array.from(fullDoc.querySelectorAll('a[href]')).find(function (a) {
+        var txt = a.textContent.trim();
+        return nextRe ? nextRe.re.test(txt) : txt === cfg.nextText;
+      });
       if (found) {
         try {
           var r = new URL((found.getAttribute('href') || '').trim(), cfg.listUrl).href;
@@ -105,14 +162,16 @@
         } catch (_) {}
       }
     }
-    var ok = area.ok && links.length > 0;
+    var ok = area.ok && links.length > 0 && !nextErr;
     box.className = 'k-list-res' + (ok ? '' : ' err');
     box.hidden = false;
     var fltHtml = filtered.length
       ? '<details><summary>已过滤 ' + filtered.length + ' 条（点击展开查看原因）</summary><ul>' +
         filtered.map(function (f) { return '<li>' + UI.esc(f.text) + ' <span class="cell-muted">' + UI.esc(f.url) + '</span><span class="m-filter-why">' + UI.esc(f.why) + '</span></li>'; }).join('') +
         '</ul></details>' : '';
-    var nextLine = '<div class="cell-muted" style="margin-top:4px;">下一页：' + (cfg.nextText ? (nextUrl ? UI.esc(nextUrl) : '未找到「' + UI.esc(cfg.nextText) + '」') : '未设置') + '</div>';
+    var nextLine = nextErr
+      ? '<div style="margin-top:4px;color:#cf1322;">下一页：' + UI.esc(nextErr) + '</div>'
+      : '<div class="cell-muted" style="margin-top:4px;">下一页：' + (cfg.nextText ? (nextUrl ? UI.esc(nextUrl) : '未找到' + (nextRe ? '匹配正则' : '') + '「' + UI.esc(cfg.nextText) + '」') : '未设置') + '</div>';
     if (!area.ok) {
       box.innerHTML = '未取到列表区域：' + UI.esc(area.why) + nextLine;
     } else if (!links.length) {
@@ -123,7 +182,7 @@
         links.slice(0, 10).map(function (l) { return '<li>' + UI.esc(l.text) + (l.truncated ? ' <span class="mini-tag orange">可能被截断</span>' : '') + ' <span class="cell-muted">' + UI.esc(l.url) + '</span></li>'; }).join('') +
         '</ol>' + (hasTrunc ? '<div style="color:#d46b08;margin-top:4px;">列表标题可能不完整，可改用采集正文</div>' : '') + fltHtml + nextLine;
     }
-    return { ok: ok, cfg: cfg, links: links };
+    return { ok: ok, cfg: cfg, links: links, nextErr: nextErr };
   }
 
   function renderListSrc() {
@@ -195,10 +254,12 @@
     var got = rule ? grab(url, rule) : {};
     $('kFields').innerHTML = !rule ? (rules.length < 5 ? '<button class="btn primary" data-new>为这篇设置新版式</button>' : '<div class="cell-muted">最多 5 个版式</div>') : FIELDS.map(function (f, k) {
       var v = got[f[0]], set = rule[f[0]];
-      return '<div class="k-field' + (f[0] === active ? ' on' : '') + '" data-f="' + f[0] + '"><div class="k-name"><span>' + (k < 2 ? '<span class="form-required">*</span>' : '') + f[1] + '</span>' + (k > 1 && set ? '<span class="text-link" data-clear="' + f[0] + '">清除</span>' : '') + '</div>' +
-        '<div class="k-val' + (v ? '' : ' none') + '">' + (v ? UI.esc(v) : set ? '未识别到' : k < 2 ? '请在网页中点选' : '未设置，不采集') + '</div></div>';
+      return '<div class="k-field' + (f[0] === active ? ' on' : '') + '" data-f="' + f[0] + '"><div class="k-name"><span>' + (req(f[0]) ? '<span class="form-required">*</span>' : '') + f[1] + '</span>' + (!req(f[0]) && set ? '<span class="text-link" data-clear="' + f[0] + '">清除</span>' : '') + '</div>' +
+        '<div class="k-val' + (v ? '' : ' none') + '">' + (v ? UI.esc(v) : set ? '未识别到' : req(f[0]) ? '请在网页中点选' : '未设置，不采集') + '</div></div>';
     }).join('') + (rules.length < 5 && rules.some(function (r) { return r !== rule || urls.length > 1; }) && rule.title && rule.body ? '<span class="text-link" data-split>为这篇设置新版式</span>' : '');
   }
+  // 标题、正文必填；自动发布 + 采集正文的任务发布时间也必填
+  function req(key) { return key === 'title' || key === 'body' || (key === 'time' && !!needNow.time); }
   function drop() { var l = rules.filter(function (r) { return r.title && r.body; }); if (l.length) rules = l; }
   function pick(u) { drop(); rule = null; url = u; rule = ruleOf(u) || null; focus(); }
   function focus() { active = rule && !rule.title ? 'title' : rule && !grab(url, rule).body ? 'body' : 'title'; $('kPage').scrollTop = 0; draw(true); }
@@ -218,8 +279,14 @@
   };
   $('kListSrcSearch').oninput = renderListSrc;
   $('kTryListBtn').onclick = function () { testListCfg(); };
-  ['kListUrl', 'kListS', 'kListE', 'kUrlInc', 'kUrlExc', 'kNextText'].forEach(function (id) {
+  ['kListUrl', 'kListS', 'kListE', 'kListRe', 'kUrlInc', 'kUrlExc', 'kNextText'].forEach(function (id) {
     $(id).oninput = function () { listDirty = true; };
+  });
+  $('kListPanel').addEventListener('click', function (e) {
+    var btn = e.target.closest('.m-mode button');
+    if (!btn || btn.classList.contains('on')) return;
+    setMode(btn.closest('.m-item').getAttribute('data-item'), btn.getAttribute('data-m'));
+    listDirty = true;
   });
 
   $('kList').onclick = function (e) {
@@ -289,14 +356,14 @@
   $('kSave').onclick = function () {
     if (hasList && needNow.list) {
       var lr = testListCfg();
-      if (!lr.ok) return UI.toast('请先完成列表页配置，确保过滤后至少找到 1 篇文章', 'warning');
+      if (!lr.ok) return UI.toast(lr.nextErr ? '下一页链接文字的正则写法有误，请修改后再保存' : '请先完成列表页配置，确保过滤后至少找到 1 篇文章', 'warning');
     }
     var miss = showArt ? urls.filter(function (u) { return !rules.some(function (r) { return hits(u, r); }); }).length : 0, t = users(), totalTasks = Math.max(1, t.length);
     if (showArt && rule) {
       var g = grab(url, rule);
-      if ((needNow.title && !g.title) || (needNow.body && !g.body)) {
-        active = needNow.title && !g.title ? 'title' : 'body'; draw(true);
-        return UI.toast('请点选' + (active === 'body' ? '正文' : '标题'), 'warning');
+      if ((needNow.title && !g.title) || (needNow.body && !g.body) || (needNow.time && !g.time)) {
+        active = needNow.title && !g.title ? 'title' : needNow.body && !g.body ? 'body' : 'time'; draw(true);
+        return UI.toast('请点选' + ({ title: '标题', body: '正文', time: '发布时间（自动发布任务必填）' })[active], 'warning');
       }
     }
     if (showArt) drop();
@@ -315,6 +382,7 @@
     UI.toast('该网站有自动发布任务，没有自动发布设置权限', 'warning');
   }
   window.Pick = {
+    listFilled: listFilled,
     open: function (h, list, done, opts) {
       if (!allow(h)) return;
       opts = opts || {};
@@ -335,6 +403,8 @@
         $('kUrlInc').value = existingList ? (existingList.urlInclude || '') : '';
         $('kUrlExc').value = existingList ? (existingList.urlExclude || '') : '';
         $('kNextText').value = existingList && existingList.nextText != null ? existingList.nextText : '下一页';
+        $('kListRe').value = existingList ? (existingList.listRe || '') : '';
+        LIST_ITEMS.forEach(function (k) { setMode(k, modeOf(existingList, k)); });
       }
       $('kListSrcWrap').hidden = true; $('kListSrcSearch').value = ''; $('kViewListSrc').textContent = '查看列表页源代码';
       $('kListRes').hidden = true; listDirty = false;

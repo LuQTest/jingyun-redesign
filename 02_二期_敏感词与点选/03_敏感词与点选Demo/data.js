@@ -59,7 +59,7 @@
       { id: 2, type: 'list', urls: [P + 'archive/'], pages: 1, col: '通知公告', st: 'failed', by: '陈晓', at: '2026-11-28 16:05', why: '对方网站拒绝访问', runs: [{ at: '2026-11-28 16:05', by: '陈晓', st: 'failed', found: 0, bad: 0, why: '对方网站拒绝访问' }], items: [] },
       { id: 7, type: 'list', link: true, urls: [N + 'world/'], pages: 1, col: '新闻动态', mode: 'timed', plan: { f: 'week', n: 2, time: '09:00', days: [1, 5], date: 1 }, on: true, dest: 'publish', free: true, run: 3, st: 'done', by: '李静', at: '2026-11-27 09:00', runs: [{ at: '2026-11-27 09:00', by: '定时', st: 'done', found: 2, bad: 0 }], items: [
         it(71, '各地签证中心冬季开放时间一览', N + 'world/20261126-09.html', 'saved', { col: '新闻动态', auto: true, live: true, articleId: 1071 }),
-        it(72, '国际旅行服务年度回顾', N + 'world/20261002-04.html', 'pending', { col: '新闻动态', pub: '2026-10-02 09:30', got: '2026-11-25 09:00', hold: '原文超过 30 天' })
+        it(72, '国际旅行服务年度回顾', N + 'world/20261002-04.html', 'pending', { col: '新闻动态', got: '2026-11-25 09:00', wasIgnored: true, hold: '曾忽略' })
       ] },
       { id: 8, type: 'list', urls: [N + 'drafts/'], pages: 1, col: '通知公告', dest: 'draft', st: 'done', by: '王敏', at: '2026-11-30 10:30', items: [] },
       { id: 6, type: 'list', urls: [P + 'bulletin/'], pages: 1, col: '通知公告', mode: 'timed', plan: { f: 'hour', n: 6, time: '08:00', days: [1], date: 1 }, on: false, stop: '连续失败 14 次', run: 20, st: 'failed', why: '对方网站拒绝访问', by: '陈晓', at: '2026-11-25 06:00', runs: [
@@ -274,8 +274,9 @@
       [5, !column, '目标栏目已删除'],
       [5, column && !canSave(col), '无目标栏目授权'],
       [5, t.dest === 'publish' && i.extensionMissing, '扩展字段校验不通过'],
-      [6, original && Content.time(original) < NOW - 30 * 86400000, '原文超过 30 天'],
-      [7, (t.todayPublished || 0) >= 50, '当天自动发布已满 50 篇'],
+      // 原因文字记下拦截当时的阈值，之后改阈值不影响已有记录
+      [6, !(t.link && t.type === 'list') && original && Content.time(original) < NOW - (t.maxAge || 30) * 86400000, '原文超过 ' + (t.maxAge || 30) + ' 天'],
+      [7, (t.todayPublished || 0) >= (t.dailyCap || 50), '已达单日 ' + (t.dailyCap || 50) + ' 篇上限'],
       [8, i.ruleIssue, '识别设置异常'],
       [9, hits.length, '命中敏感词']
     ].filter(function (entry) {
@@ -303,7 +304,7 @@
     i.auto = automatic && t.dest === 'publish';
     if (i.auto) {
       Content.publish(item, data, [], AUDIT && !t.free);
-      if (item.state === 'published') t.todayPublished = (t.todayPublished || 0) + 1;
+      t.todayPublished = (t.todayPublished || 0) + 1; // 送审的也计入当天上限
     }
     db.tasks.forEach(function (x) {
       x.items.forEach(function (j) {

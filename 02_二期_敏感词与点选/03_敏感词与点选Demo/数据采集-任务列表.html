@@ -76,6 +76,12 @@
     .k-list-cfg-row { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 8px; align-items: center; }
     .k-list-cfg-row.full { grid-column: 1 / -1; }
     .k-list-cfg-row label { text-align: right; color: #595959; font-size: 12px; }
+    .m-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+    .m-item [hidden] { display: none !important; }
+    .m-item .m-re, #kUrlInc, #kUrlExc, #kNextText { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .m-mode { display: inline-flex; padding: 2px; border-radius: 8px; background: #f3f0fa; }
+    .m-mode button { border: 0; background: transparent; padding: 4px 10px; border-radius: 6px; font-size: 12px; color: #595959; cursor: pointer; white-space: nowrap; }
+    .m-mode button.on { background: #fff; color: #722ed1; font-weight: 600; box-shadow: 0 1px 4px rgba(114, 46, 209, 0.12); }
     .k-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
     .k-pair input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
     .k-src-wrap { margin-top: 8px; border: 1px solid #e8e8e8; border-radius: 8px; background: #fff; overflow: hidden; }
@@ -172,6 +178,12 @@
             <label id="destPublish"><input type="radio" name="dest" value="publish"> 自动发布</label>
           </div></div>
           <div class="h-row" id="freeRow"><label>跳过审核</label><div><div class="inline"><span class="switch" id="aFree" data-manual role="switch" aria-label="跳过审核"></span></div><div class="cell-muted" style="margin-top:4px;">跳过人工审核，仍检测敏感词</div></div></div>
+          <div class="h-row" id="ageRow"><label><span class="form-required">*</span>时效限制</label>
+            <div><div class="inline"><span>原文超过</span><input class="form-input" id="aMaxAge" type="number" min="1" max="365" step="1" style="width:90px"><span>天不自动发布</span><span class="form-error-text" id="ageErr">请填写 1–365 的整数</span></div></div>
+          </div>
+          <div class="h-row" id="capRow"><label><span class="form-required">*</span>单日上限</label>
+            <div><div class="inline"><span>每天最多自动发布</span><input class="form-input" id="aDailyCap" type="number" min="1" max="200" step="1" style="width:90px"><span>篇</span><span class="form-error-text" id="capErr">请填写 1–200 的整数</span></div></div>
+          </div>
         </div>
       </div>
       <div class="modal-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="aOk">开始采集</button></div>
@@ -191,10 +203,10 @@
         </div>
         <div class="k-list-cfg-grid">
           <div class="k-list-cfg-row full"><label><span class="form-required">*</span>示例列表页网址</label><input class="form-input" id="kListUrl" placeholder="https://..."></div>
-          <div class="k-list-cfg-row full"><label><span class="form-required">*</span>列表区域</label><div class="k-pair"><input class="form-input" id="kListS" placeholder="开始标记（从源代码复制原文）"><span>-</span><input class="form-input" id="kListE" placeholder="结束标记（从源代码复制原文）"></div></div>
-          <div class="k-list-cfg-row"><label>链接须包含</label><input class="form-input" id="kUrlInc" placeholder="可空，原样文字（区分大小写），如 /notice/"></div>
-          <div class="k-list-cfg-row"><label>链接不包含</label><input class="form-input" id="kUrlExc" placeholder="可空，原样文字（区分大小写），如 more"></div>
-          <div class="k-list-cfg-row"><label>下一页链接文字</label><input class="form-input" id="kNextText" placeholder="默认「下一页」"></div>
+          <div class="k-list-cfg-row full"><label><span class="form-required">*</span>列表区域</label><div class="m-item" data-item="list"><div class="k-pair" data-text><input class="form-input" id="kListS" placeholder="开始标记（从源代码复制原文）"><span>-</span><input class="form-input" id="kListE" placeholder="结束标记（从源代码复制原文）"></div><input class="form-input m-re" id="kListRe" data-re hidden placeholder="正则，取第一个括号内的内容，如 &lt;ul class=&quot;art-list&quot;&gt;(.*?)&lt;/ul&gt;"><div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div></div></div>
+          <div class="k-list-cfg-row"><label>链接须包含</label><div class="m-item" data-item="inc"><input class="form-input" id="kUrlInc" data-ph-text="可空，原样文字（区分大小写），如 /notice/" data-ph-re="可空，正则，按完整网址匹配，如 /notice/\d+\.html" placeholder="可空，原样文字（区分大小写），如 /notice/"><div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div></div></div>
+          <div class="k-list-cfg-row"><label>链接不包含</label><div class="m-item" data-item="exc"><input class="form-input" id="kUrlExc" data-ph-text="可空，原样文字（区分大小写），如 more" data-ph-re="可空，正则，按完整网址匹配，如 more|list" placeholder="可空，原样文字（区分大小写），如 more"><div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div></div></div>
+          <div class="k-list-cfg-row"><label>下一页链接文字</label><div class="m-item" data-item="next"><input class="form-input" id="kNextText" data-ph-text="默认「下一页」" data-ph-re="正则，按链接文字匹配，如 ^下一?页$" placeholder="默认「下一页」"><div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div></div></div>
         </div>
         <div class="k-src-wrap" id="kListSrcWrap" hidden>
           <div class="k-src-bar"><input class="form-input" id="kListSrcSearch" placeholder="搜索列表页源代码"><span class="cell-muted" id="kListSrcCount"></span></div>
@@ -359,37 +371,43 @@
     function destination() { return document.querySelector('[name=dest]:checked').value; }
     function syncDestination() {
       $('freeRow').hidden = destination() !== 'publish';
+      $('ageRow').hidden = $('capRow').hidden = destination() !== 'publish';
       $('aFree').classList.toggle('locked', !C.audit);
       $('aFree').setAttribute('aria-disabled', String(!C.audit));
       if ($('freeRow').hidden || !C.audit) $('aFree').classList.remove('on');
       $('aFree').setAttribute('aria-checked', String($('aFree').classList.contains('on')));
     }
-    $('destOptions').onchange = syncDestination;
+    $('destOptions').onchange = function () { syncDestination(); ruleSync(); };
+    $('aMaxAge').oninput = function () { $('ageErr').classList.remove('show'); };
+    $('aDailyCap').oninput = function () { $('capErr').classList.remove('show'); };
+    function intIn(v, lo, hi) { return /^\d+$/.test(String(v).trim()) && +v >= lo && +v <= hi; }
     $('aFree').onclick = function () {
       if (!C.audit) return;
       $('aFree').setAttribute('aria-checked', String($('aFree').classList.toggle('on')));
     };
     function type() { return document.querySelector('[name=type]:checked').value; }
     function linkOnly() { return document.querySelector('[name=body]:checked').value === 'link'; }
-    function needOf(tType, isLink) {
-      return { list: tType === 'list', title: !(tType === 'list' && isLink), body: !isLink };
+    // 自动发布 + 采集正文：发布时间必填，否则时效限制无从判断
+    function needOf(tType, isLink, dest) {
+      return { list: tType === 'list', title: !(tType === 'list' && isLink), body: !isLink, time: dest === 'publish' && !isLink };
     }
     function missingOf(h, need) {
       var r = db.rules[h], miss = [];
       var layouts = r ? (Array.isArray(r) ? r : (r.layouts || [])) : [];
       var listCfg = r && !Array.isArray(r) ? r.list : null;
-      if (need.list && !(listCfg && listCfg.listStart && listCfg.listEnd)) miss.push('列表区域');
+      if (need.list && !Pick.listFilled(listCfg)) miss.push('列表区域');
       if (need.title && !layouts.some(function (l) { return l.title; })) miss.push('标题');
       if (need.body && !layouts.some(function (l) { return l.body; })) miss.push('正文');
+      if (need.time && !layouts.some(function (l) { return l.time; })) miss.push('发布时间');
       return miss;
     }
     function mergedNeed(h) {
-      var cur = needOf(type(), linkOnly());
+      var cur = needOf(type(), linkOnly(), destination());
       db.tasks.forEach(function (t) {
         if (t === editing) return;
         if (!t.urls.some(function (u) { return C.host(u) === h; })) return;
-        var n = needOf(t.type, !!t.link);
-        cur.list = cur.list || n.list; cur.title = cur.title || n.title; cur.body = cur.body || n.body;
+        var n = needOf(t.type, !!t.link, t.dest);
+        cur.list = cur.list || n.list; cur.title = cur.title || n.title; cur.body = cur.body || n.body; cur.time = cur.time || n.time;
       });
       return cur;
     }
@@ -409,7 +427,7 @@
       if (!h) { $('aRules').innerHTML = ''; return; }
       var r = db.rules[h];
       var layouts = r ? (Array.isArray(r) ? r : (r.layouts || [])) : [];
-      var miss = missingOf(h, needOf(type(), linkOnly()));
+      var miss = missingOf(h, needOf(type(), linkOnly(), destination()));
       var statusHtml = miss.length
         ? '<span class="rule-unset" title="缺' + UI.esc(miss.join('、')) + '">未设置</span>'
         : '<span class="cell-muted">已设置' + (layouts.length > 1 ? '（' + layouts.length + ' 个版式）' : '') + '</span>';
@@ -443,13 +461,15 @@
       $('destPublish').hidden = !C.ingest || !C.add || !C.perm;
       document.querySelector('[name=dest][value=' + (t.dest || 'manual') + ']').checked = true;
       $('aFree').className = 'switch' + (t.free ? ' on' : '');
+      $('aMaxAge').value = t.maxAge || 30; $('aDailyCap').value = t.dailyCap || 50;
+      $('ageErr').classList.remove('show'); $('capErr').classList.remove('show');
       $('aFree').title = C.audit ? '' : '本站未开启审核模式';
       syncDestination(); sync(false);
       $('aErr').textContent = '';
       $('cErr').classList.remove('show'); $('pErr').classList.remove('show'); opened = snap(); UI.open('addModal');
     }
     function snap() {
-      return JSON.stringify([timed(), type(), rawUrlText().trim(), $('aPages').value, C.picked($('aTree')), plan(), document.querySelector('[name=body]:checked').value, destination(), $('aFree').classList.contains('on')]);
+      return JSON.stringify([timed(), type(), rawUrlText().trim(), $('aPages').value, C.picked($('aTree')), plan(), document.querySelector('[name=body]:checked').value, destination(), $('aFree').classList.contains('on'), $('aMaxAge').value, $('aDailyCap').value]);
     }
     var opened = '';
     $('addModal')._dirty = function () { return snap() !== opened; };
@@ -459,11 +479,16 @@
       $('aErr').textContent = p.bad.length ? p.bad.join('\n') : p.urls.length ? '' : '请填写网址';
       $('cErr').classList.toggle('show', !col); $('pErr').classList.toggle('show', badPage);
       var badTime = timed() ? planErr(plan()) : ''; $('tErr').textContent = badTime; $('tErr').classList.toggle('show', !!badTime);
-      if (p.bad.length || !p.urls.length || !col || badPage || badTime) return;
+      var pub = destination() === 'publish', badAge = pub && !intIn($('aMaxAge').value, 1, 365), badCap = pub && !intIn($('aDailyCap').value, 1, 200);
+      $('ageErr').classList.toggle('show', badAge); $('capErr').classList.toggle('show', badCap);
+      if (p.bad.length || !p.urls.length || !col || badPage || badTime || badAge || badCap) return;
       var h0 = hosts()[0];
-      var miss0 = h0 ? missingOf(h0, needOf(type(), linkOnly())) : [];
+      var miss0 = h0 ? missingOf(h0, needOf(type(), linkOnly(), destination())) : [];
       if (miss0.length) return UI.toast('请先完成识别设置：' + h0 + '（缺' + miss0.join('、') + '）', 'warning');
       var v = { type: type(), urls: p.urls, pages: pages, col: col, mode: timed() ? 'timed' : 'manual', plan: plan(), link: document.querySelector('[name=body]:checked').value === 'link', dest: destination(), free: destination() === 'publish' && C.audit && $('aFree').classList.contains('on') };
+      // 去向不是自动发布时阈值不显示，但保留原值；改回自动发布时恢复
+      v.maxAge = pub ? +$('aMaxAge').value : ((editing && editing.maxAge) || 30);
+      v.dailyCap = pub ? +$('aDailyCap').value : ((editing && editing.dailyCap) || 50);
       var issue = C.permissionError(v);
       if (issue) return UI.toast(issue, 'warning');
       var save = function () {
@@ -482,7 +507,7 @@
       var keys = v.urls.map(C.norm).filter(function (k) { return had.indexOf(k) < 0; });
       var same = db.tasks.filter(function (t) { return t !== editing && t.urls.some(function (u) { return keys.indexOf(C.norm(u)) > -1; }); });
       if (!(v.dest === 'publish') && !same.length) return save();
-      UI.confirm((v.dest === 'publish') ? '自动发布' : '网址已在其他任务中', (same.length ? '网址已在其他任务中：' + same.map(function (t) { return (t.mode === 'timed' ? '定时' : '手动') + '「' + t.col + '」'; }).join('、') + '。<br>同一篇文章先入库的优先，其余标为重复。如需在多个栏目同时显示，建议使用文章「推送栏目」。' + ((v.dest === 'publish') ? '<br>' : '') : '') + (!(v.dest === 'publish') ? '' : '抓到的文章将' + C.outcome(v) + '，不经人工检查。' + (v.type === 'list' && (!editing || C.widened(editing, v)) ? '<br>首次采集的文章不自动发布，需手动入库。' : '')), save, { ok: editing ? '确认保存' : '确认采集' });
+      UI.confirm((v.dest === 'publish') ? '自动发布' : '网址已在其他任务中', (same.length ? '网址已在其他任务中：' + same.map(function (t) { return (t.mode === 'timed' ? '定时' : '手动') + '「' + t.col + '」'; }).join('、') + '。<br>同一篇文章先入库的优先，其余标为重复。如需在多个栏目同时显示，建议使用文章「推送栏目」。' + ((v.dest === 'publish') ? '<br>' : '') : '') + (!(v.dest === 'publish') ? '' : '抓到的文章将' + C.outcome(v) + '，不经人工检查。<br>原文超过 ' + v.maxAge + ' 天、当天已发满 ' + v.dailyCap + ' 篇的，留在待入库。' + (v.type === 'list' && (!editing || C.widened(editing, v)) ? '<br>首次采集的文章不自动发布，需手动入库。' : '')), save, { ok: editing ? '确认保存' : '确认采集' });
     };
     window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
     render(); setInterval(function () { if (C.tick()) render(); }, 900);

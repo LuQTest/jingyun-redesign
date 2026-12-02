@@ -70,6 +70,48 @@
     return { ok: true, val: raw, why: '' };
   }
 
+  var PAIR_KEYS = ['list', 'title', 'body', 'time', 'source'];
+
+  function modeOf(rule, key) { return (rule && rule.modes && rule.modes[key]) || 'text'; }
+
+  function filled(rule, key) {
+    if (!rule) return false;
+    if (modeOf(rule, key) === 'regex') return !!(rule[key + 'Re'] || '').trim();
+    return !!(rule[key + 'Start'] && rule[key + 'End']);
+  }
+
+  function touched(rule, key) {
+    if (!rule) return false;
+    if (modeOf(rule, key) === 'regex') return !!(rule[key + 'Re'] || '').trim();
+    return !!(rule[key + 'Start'] || rule[key + 'End']);
+  }
+
+  // 服务端用线性时间正则引擎（如 RE2），不支持零宽断言和反向引用；Demo 按同样限制校验
+  function compileRe(src) {
+    var s = (src || '').trim();
+    if (!s) return { err: '请填写正则' };
+    if (/\(\?<?[=!]|\\[1-9]/.test(s)) return { err: '正则写法有误：不支持零宽断言和反向引用' };
+    var flags = 's';
+    if (s.indexOf('(?i)') === 0) { s = s.slice(4); flags += 'i'; }
+    try { return { re: new RegExp(s, flags) }; } catch (e) { return { err: '正则写法有误：' + e.message }; }
+  }
+
+  function regexSlice(html, src) {
+    var c = compileRe(src);
+    if (c.err) return { ok: false, val: '', why: c.err };
+    var m = c.re.exec(html);
+    if (!m) return { ok: false, val: '', why: '正则未匹配到内容' };
+    var raw = (m.length > 1 && m[1] != null ? m[1] : m[0]).trim();
+    if (!raw) return { ok: false, val: '', why: '正则匹配到的内容为空' };
+    return { ok: true, val: raw, why: '' };
+  }
+
+  function pick(html, rule, key) {
+    return modeOf(rule, key) === 'regex'
+      ? regexSlice(html, rule[key + 'Re'])
+      : sliceBetween(html, rule[key + 'Start'], rule[key + 'End']);
+  }
+
   function stripTags(html) {
     return new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
   }
@@ -92,12 +134,16 @@
 
   function extractListByRule(listUrl, rule) {
     var html = sampleListHtml(listUrl);
-    var area = sliceBetween(html, rule.listStart, rule.listEnd);
+    var area = pick(html, rule, 'list');
     var links = [];
     var filtered = [];
     var seen = new Set();
     var inc = rule.urlInclude || '';
     var exc = rule.urlExclude || '';
+    var incRe = modeOf(rule, 'inc') === 'regex' && inc.trim() ? compileRe(inc) : null;
+    var excRe = modeOf(rule, 'exc') === 'regex' && exc.trim() ? compileRe(exc) : null;
+    if (incRe && incRe.err) area = { ok: false, why: '链接须包含：' + incRe.err };
+    else if (excRe && excRe.err) area = { ok: false, why: '链接不包含：' + excRe.err };
     if (area.ok) {
       var doc = new DOMParser().parseFromString(area.val, 'text/html');
       doc.querySelectorAll('a[href]').forEach(function (a) {
@@ -112,8 +158,10 @@
         var text = titleAttr || a.textContent.replace(/\s+/g, ' ').trim() || abs;
         var truncated = /(?:\u2026|\.\.\.)$/.test(text);
         var reasons = [];
-        if (inc && abs.indexOf(inc) < 0) reasons.push('不含须包含的文字「' + inc + '」');
-        if (exc && abs.indexOf(exc) >= 0) reasons.push('含不包含的文字「' + exc + '」');
+        if (incRe) { if (!incRe.re.test(abs)) reasons.push('不匹配须包含的正则「' + inc + '」'); }
+        else if (inc && abs.indexOf(inc) < 0) reasons.push('不含须包含的文字「' + inc + '」');
+        if (excRe) { if (excRe.re.test(abs)) reasons.push('匹配不包含的正则「' + exc + '」'); }
+        else if (exc && abs.indexOf(exc) >= 0) reasons.push('含不包含的文字「' + exc + '」');
         if (reasons.length) {
           filtered.push({ text: text, url: abs, why: reasons.join('、') });
           return;
@@ -128,11 +176,16 @@
           : { ok: false, links: [], filtered: filtered, why: filtered.length ? '列表区域链接经条件过滤后剩余 0 篇' : '列表区域内未找到任何有效文章链接' });
 
     var nextText = (rule.nextText || '').trim();
-    var nextUrl = '';
-    if (nextText) {
+    var nextUrl = '', nextErr = '';
+    var nextRe = modeOf(rule, 'next') === 'regex' && nextText ? compileRe(nextText) : null;
+    if (nextRe && nextRe.err) nextErr = nextRe.err;
+    if (nextText && !nextErr) {
       var fullDoc = new DOMParser().parseFromString(html, 'text/html');
       var anchors = Array.from(fullDoc.querySelectorAll('a[href]'));
-      var found = anchors.find(function (a) { return a.textContent.trim() === nextText; });
+      var found = anchors.find(function (a) {
+        var txt = a.textContent.trim();
+        return nextRe ? nextRe.re.test(txt) : txt === nextText;
+      });
       if (found) {
         try {
           var resolved = new URL((found.getAttribute('href') || '').trim(), listUrl).href;
@@ -140,7 +193,7 @@
         } catch (_) {}
       }
     }
-    return { html: html, ok: listRes.ok, list: listRes, nextText: nextText, nextUrl: nextUrl };
+    return { html: html, ok: listRes.ok, list: listRes, nextText: nextText, nextUrl: nextUrl, nextErr: nextErr, nextIsRe: !!nextRe };
   }
 
   function extractByRule(url, rule, need) {
@@ -148,20 +201,20 @@
     var html = sampleArticleHtml(url);
     var res = { html: html, ok: true };
 
-    var t = sliceBetween(html, rule.titleStart, rule.titleEnd);
+    var t = pick(html, rule, 'title');
     res.title = t.ok ? { ok: true, val: stripTags(t.val) } : { ok: false, val: '', why: t.why };
     if (res.title.ok && !res.title.val) res.title = { ok: false, val: '', why: '去标签后标题为空' };
 
-    if (need.body || rule.bodyStart || rule.bodyEnd) {
-      var b = sliceBetween(html, rule.bodyStart, rule.bodyEnd);
+    if (need.body || touched(rule, 'body')) {
+      var b = pick(html, rule, 'body');
       res.body = b.ok ? { ok: true, val: cleanBody(b.val) } : { ok: false, val: '', why: b.why };
       if (res.body.ok && !stripTags(res.body.val)) res.body = { ok: false, val: '', why: '清洗后正文为空' };
     } else {
       res.body = { ok: true, val: '', skipped: true };
     }
 
-    if (rule.timeStart || rule.timeEnd) {
-      var tm = sliceBetween(html, rule.timeStart, rule.timeEnd);
+    if (touched(rule, 'time')) {
+      var tm = pick(html, rule, 'time');
       if (!tm.ok) {
         res.time = { ok: false, val: '', why: tm.why, custom: true };
       } else {
@@ -175,8 +228,8 @@
       res.time = { ok: true, val: '', skipped: true };
     }
 
-    if (rule.sourceStart || rule.sourceEnd) {
-      var s = sliceBetween(html, rule.sourceStart, rule.sourceEnd);
+    if (touched(rule, 'source')) {
+      var s = pick(html, rule, 'source');
       if (!s.ok) {
         res.source = { ok: false, val: '', why: s.why, custom: true };
       } else {
@@ -197,9 +250,35 @@
   C.extractByRule = extractByRule;
   C.extractListByRule = extractListByRule;
 
+  var RE_IDS = { list: 'mListRe', title: 'mTitleRe', body: 'mBodyRe', time: 'mTimeRe', source: 'mSourceRe' };
+  var LIST_ITEMS = ['list', 'inc', 'exc', 'next'];
+
+  function itemEl(key) { return document.querySelector('#markerModal .m-item[data-item="' + key + '"]'); }
+
+  function uiMode(key) {
+    var on = itemEl(key).querySelector('.m-mode .on');
+    return on ? on.getAttribute('data-m') : 'text';
+  }
+
+  function setMode(key, m) {
+    var el = itemEl(key);
+    el.querySelectorAll('.m-mode button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
+    var txt = el.querySelector('[data-text]'), re = el.querySelector('[data-re]');
+    if (txt && re) { txt.hidden = m === 'regex'; re.hidden = m !== 'regex'; return; }
+    var input = el.querySelector('input');
+    input.placeholder = input.getAttribute(m === 'regex' ? 'data-ph-re' : 'data-ph-text');
+  }
+
   function readForm() {
     var prev = db.rules[hostNow] || {};
-    return {
+    var prevModes = prev.modes || {};
+    var modes = {};
+    ['list', 'inc', 'exc', 'next', 'title', 'body', 'time', 'source'].forEach(function (k) {
+      var shown = LIST_ITEMS.indexOf(k) > -1 ? showListNow : showArtNow;
+      modes[k] = shown ? uiMode(k) : (prevModes[k] || 'text');
+    });
+    var res = {
+      modes: modes,
       hasList: showListNow,
       listUrl: showListNow ? $('mListUrl').value.trim() : (prev.listUrl || ''),
       listStart: showListNow ? $('mListS').value : (prev.listStart || ''),
@@ -217,6 +296,11 @@
       sourceStart: showArtNow ? $('mSrcS').value : (prev.sourceStart || ''),
       sourceEnd: showArtNow ? $('mSrcE').value : (prev.sourceEnd || '')
     };
+    PAIR_KEYS.forEach(function (k) {
+      var shown = k === 'list' ? showListNow : showArtNow;
+      res[k + 'Re'] = shown ? $(RE_IDS[k]).value : (prev[k + 'Re'] || '');
+    });
+    return res;
   }
 
   function snap() { return JSON.stringify(readForm()); }
@@ -315,27 +399,29 @@
       html += row('列表文章', listRes.ok, linksHtml);
       var nextHtml = !listRes.nextText
         ? '<div class="m-res-val cell-muted">未设置下一页文字（仅采第 1 页）</div>'
-        : (listRes.nextUrl
-            ? '<div class="m-res-val">' + UI.esc(listRes.nextUrl) + '</div>'
-            : '<div class="m-res-val cell-muted">未找到文字为「' + UI.esc(listRes.nextText) + '」的下一页链接（采集多页时将提前结束）</div>');
-      html += row('下一页', true, nextHtml);
+        : listRes.nextErr
+          ? '<div class="m-res-err">' + UI.esc(listRes.nextErr) + '</div>'
+          : (listRes.nextUrl
+              ? '<div class="m-res-val">' + UI.esc(listRes.nextUrl) + '</div>'
+              : '<div class="m-res-val cell-muted">未找到' + (listRes.nextIsRe ? '文字匹配正则' : '文字为') + '「' + UI.esc(listRes.nextText) + '」的下一页链接（采集多页时将提前结束）</div>');
+      html += row('下一页', !listRes.nextErr, nextHtml);
     }
 
     if (showArtNow && artRes) {
       html += row('标题', artRes.title.ok, artRes.title.ok
         ? '<div class="m-res-val">' + UI.esc(artRes.title.val) + '</div>'
         : '<div class="m-res-err">未取到：' + UI.esc(artRes.title.why) + '</div>');
-      if (needNow.body || form.timeStart || form.timeEnd) {
+      if (needNow.body || touched(form, 'time')) {
         html += row('发布时间', artRes.time.ok, artRes.time.ok
           ? '<div class="m-res-val">' + (artRes.time.skipped ? '<span class="cell-muted">未设置，不采集</span>' : UI.esc(artRes.time.val)) + '</div>'
           : '<div class="m-res-err">未取到：' + UI.esc(artRes.time.why) + '</div>');
       }
-      if (needNow.body || form.sourceStart || form.sourceEnd) {
+      if (needNow.body || touched(form, 'source')) {
         html += row('内容来源', artRes.source.ok, artRes.source.ok
           ? '<div class="m-res-val">' + (artRes.source.skipped ? '<span class="cell-muted">未设置，不采集</span>' : UI.esc(artRes.source.val)) + '</div>'
           : '<div class="m-res-err">未取到：' + UI.esc(artRes.source.why) + '</div>');
       }
-      if (needNow.body || form.bodyStart || form.bodyEnd) {
+      if (needNow.body || touched(form, 'body')) {
         html += row('正文预览', artRes.body.ok, artRes.body.ok
           ? '<iframe class="m-preview-frame" sandbox="" srcdoc="' + UI.esc('<meta charset="utf-8"><style>body{font:13px/1.75 -apple-system,sans-serif;color:#262626;margin:0;padding:8px 10px}p{margin:0 0 8px}</style>' + artRes.body.val) + '"></iframe>'
           : '<div class="m-res-err">未取到：' + UI.esc(artRes.body.why) + '</div>');
@@ -345,9 +431,11 @@
     $('mTestResult').innerHTML = html;
     $('mTestBox').hidden = false;
 
-    var allOk = (!needNow.list || (listValid && listRes && listRes.ok)) &&
+    var allOk = !(listRes && listRes.nextErr) &&
+                (!needNow.list || (listValid && listRes && listRes.ok)) &&
                 (!needNow.title || (artValid && artRes && artRes.title.ok)) &&
-                (!needNow.body || (artValid && artRes && artRes.body.ok));
+                (!needNow.body || (artValid && artRes && artRes.body.ok)) &&
+                (!needNow.time || (artValid && artRes && artRes.time.ok && !artRes.time.skipped));
     var hasOptionalIssue = artRes && artRes.ruleIssue;
     return { ok: allOk, ruleIssue: hasOptionalIssue, listRes: listRes, artRes: artRes };
   }
@@ -365,8 +453,8 @@
     opts = opts || {};
     var existing = db.rules[host];
     needNow = opts.need || { list: !!opts.hasList, title: true, body: true };
-    showListNow = !!(needNow.list || (existing && existing.listStart));
-    showArtNow = !!(needNow.title || needNow.body || (existing && (existing.titleStart || existing.bodyStart)));
+    showListNow = !!(needNow.list || touched(existing, 'list'));
+    showArtNow = !!(needNow.title || needNow.body || touched(existing, 'title') || touched(existing, 'body'));
 
     $('mTitle').textContent = '识别设置 · ' + host;
     $('mListSection').hidden = !showListNow;
@@ -379,11 +467,13 @@
       $('mUrlInc').value = existing ? (existing.urlInclude || '') : '';
       $('mUrlExc').value = existing ? (existing.urlExclude || '') : '';
       $('mNextText').value = existing ? (existing.nextText != null ? existing.nextText : '下一页') : '下一页';
+      $('mListRe').value = existing ? (existing.listRe || '') : '';
+      LIST_ITEMS.forEach(function (k) { setMode(k, modeOf(existing, k)); });
     }
 
     if (showArtNow) {
       var defArtUrl = (existing && existing.sampleUrl) || opts.articleUrl || '';
-      if (showListNow && !defArtUrl && existing && existing.listUrl && existing.listStart && existing.listEnd) {
+      if (showListNow && !defArtUrl && existing && existing.listUrl && filled(existing, 'list')) {
         var preList = extractListByRule(existing.listUrl, existing);
         if (preList.ok && preList.list.links[0]) defArtUrl = preList.list.links[0].url;
       }
@@ -396,9 +486,14 @@
       $('mTimeE').value = existing ? (existing.timeEnd || '') : '';
       $('mSrcS').value = existing ? (existing.sourceStart || '') : '';
       $('mSrcE').value = existing ? (existing.sourceEnd || '') : '';
+      ['title', 'body', 'time', 'source'].forEach(function (k) {
+        $(RE_IDS[k]).value = existing ? (existing[k + 'Re'] || '') : '';
+        setMode(k, modeOf(existing, k));
+      });
       $('mTitleStar').hidden = !needNow.title;
       $('mBodyStar').hidden = !needNow.body;
-      var onlyTitle = needNow.title && !needNow.body && !(existing && (existing.bodyStart || existing.timeStart || existing.sourceStart));
+      $('mTimeStar').hidden = !needNow.time;
+      var onlyTitle = needNow.title && !needNow.body && !(touched(existing, 'body') || touched(existing, 'time') || touched(existing, 'source'));
       $('mBodyRow').hidden = onlyTitle;
       $('mTimeRow').hidden = onlyTitle;
       $('mSrcRow').hidden = onlyTitle;
@@ -420,6 +515,12 @@
     var modal = $('markerModal');
     if (!modal) return;
     modal._dirty = function () { return snap() !== initialSnap; };
+
+    modal.addEventListener('click', function (e) {
+      var btn = e.target.closest('.m-mode button');
+      if (!btn) return;
+      setMode(btn.closest('.m-item').getAttribute('data-item'), btn.getAttribute('data-m'));
+    });
 
     $('mViewListSrc').onclick = function () {
       var show = $('mListSrcWrap').hidden;
@@ -450,16 +551,18 @@
       if (!res) return;
       if (res.ok && !res.ruleIssue) UI.toast('试一下成功，必填项均已取到');
       else if (res.ok) UI.toast('必填项已取到，但部分选填项异常（已标红）', 'warning');
-      else UI.toast('有必填项未取到，请根据标红项调整标记', 'warning');
+      else UI.toast('有必填项未取到，请根据标红项调整标记或正则', 'warning');
     };
 
     $('mSaveBtn').onclick = function () {
       var res = renderTest();
       if (!res || !res.ok) {
         var reqs = [];
+        if (res && res.listRes && res.listRes.nextErr) return UI.toast('下一页链接文字的正则写法有误，请修改后再保存', 'warning');
         if (needNow.list) reqs.push('列表区域至少找到 1 篇文章');
         if (needNow.title && needNow.body) reqs.push('文章页标题、正文都取到');
         else if (needNow.title) reqs.push('文章页标题取到');
+        if (needNow.time) reqs.push('发布时间取到（自动发布任务必填）');
         UI.toast('须保证' + reqs.join('，且') + '才能保存', 'warning');
         return;
       }
@@ -481,5 +584,5 @@
     };
   });
 
-  window.Markers = { open: open, extractByRule: extractByRule, extractListByRule: extractListByRule };
+  window.Markers = { open: open, filled: filled, extractByRule: extractByRule, extractListByRule: extractListByRule };
 })();
