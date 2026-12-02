@@ -19,7 +19,15 @@
     return Object.assign({ id: id, title: title, raw: title, url: url, st: st, source: url.indexOf(N) === 0 ? '示例新闻网' : '示例政策网', pub: '2026-11-26 10:20', col: '通知公告' }, o || {});
   }
   function seed() {
-    return { next: 9, seq: 9000, blocked: [], rules: { 'policy.example.org': [{ title: 'a-title', body: 'a-body', time: 'a-time', source: 'a-source' }] }, tasks: [
+    return { next: 9, seq: 9000, blocked: [], rules: {
+      'policy.example.org': {
+        sampleUrl: P + 'notice/20261128-01.html',
+        titleStart: '<h1 class="art-title">', titleEnd: '</h1>',
+        bodyStart: '<div class="art-content">', bodyEnd: '</div><!-- /art-content -->',
+        timeStart: '<span class="art-time">', timeEnd: '</span>',
+        sourceStart: '<span class="art-source">', sourceEnd: '</span>'
+      }
+    }, tasks: [
       { id: 4, type: 'list', urls: [N + 'visa/', P + 'notice/'], pages: 2, col: '通知公告', st: 'partial', by: '王敏', at: '2026-11-30 15:20', runs: [{ at: '2026-11-30 15:20', by: '王敏', st: 'partial', found: 9, bad: 2, why: '页面需要登录、识别设置已失效' }], items: [
         it(41, '冬季签证申请高峰期办理提示', N + 'visa/20261126-01.html', 'pending'),
         it(42, '学生签证材料准备的五个常见误区', N + 'visa/20261125-07.html', 'pending', { col: '常见问题', imgFail: 2, imgs: 5 }),
@@ -136,14 +144,29 @@
     i.got = '2026-11-30 16:00';
     if (/fail/.test(i.url)) { i.st = 'failed'; i.why = '网址无法访问'; return; }
     var r = db.rules[host(i.url)];
-    if (r && !r.some(function (x) { return (x.title === 'b-title') === alt(i.url); })) { i.st = 'failed'; i.why = '识别设置已失效'; return; }
-    i.raw = i.raw || POOL[i.id % POOL.length]; i.title = i.raw;
-    i.source = new URL(i.url).hostname; i.pub = '2026-11-30 15:40'; i.col = i.col || t.col;
+    i.ruleIssue = false;
+    if (r) {
+      var ex = window.Collect && Collect.extractByRule ? Collect.extractByRule(i.url, r) : null;
+      if (ex) {
+        if (!ex.title.ok || (!t.link && !ex.body.ok)) { i.st = 'failed'; i.why = '识别设置已失效'; return; }
+        i.raw = ex.title.val; i.title = ex.title.val;
+        i.body = t.link ? '' : ex.body.val;
+        i.pub = ex.time.ok ? ex.time.val : '';
+        i.source = ex.source.ok ? ex.source.val : new URL(i.url).hostname;
+        i.ruleIssue = !!ex.ruleIssue;
+      } else if (alt(i.url)) {
+        i.st = 'failed'; i.why = '识别设置已失效'; return;
+      }
+    } else {
+      i.raw = i.raw || POOL[i.id % POOL.length]; i.title = i.raw;
+      i.source = new URL(i.url).hostname; i.pub = '2026-11-30 15:40';
+    }
+    i.col = i.col || t.col;
     var at = savedAt(i.url);
     i.dupAt = at ? at.col : ''; i.dupId = at ? at.articleId : 0;
     i.dupAudit = at ? status(at) === '审核中' : false;
     i.st = at ? 'dup' : 'pending';
-    delete i.why; delete i.hits;
+    delete i.why;
   }
   function plan(t) {
     var q = [];
@@ -242,7 +265,7 @@
       body: t.link ? '' : (i.body || article(i.raw || i.title, i.short ? 'short' : '', i.imgFail)),
       summary: t.link ? '' : (i.summary || ''), source: i.source, by: t.by, linkOnly: !!t.link, link: t.link ? i.url : '' };
   }
-  function blockers(t, i, hits) {
+  function blockers(t, i) {
     var sameUrl = db.tasks.flatMap(function (task) { return task.items; }).filter(function (row) {
       return row !== i && norm(row.url) === norm(i.url);
     });
@@ -264,22 +287,17 @@
       [5, t.dest === 'publish' && i.extensionMissing, '扩展字段校验不通过'],
       [6, original && Content.time(original) < NOW - 30 * 86400000, '原文超过 30 天'],
       [7, (t.todayPublished || 0) >= 50, '当天自动发布已满 50 篇'],
-      [8, i.ruleIssue, '识别设置异常'],
-      [9, hits.length, '命中敏感词']
+      [8, i.ruleIssue, '识别设置异常']
     ].filter(function (entry) {
       return entry[1] && (t.dest === 'publish' || [2, 3, 4, 5, 8].includes(entry[0]));
     }).map(function (entry) { return entry[2]; });
   }
   function autoSave(t, i) {
     if (!t.dest || t.dest === 'manual' || (i.st !== 'pending' && i.st !== 'dup')) return;
-    var data = contentData(t, i), hits = t.dest === 'publish' ? Content.detect(data, t.link) : [];
-    var reasons = blockers(t, i, hits);
+    var reasons = blockers(t, i);
     if (permissionError(t)) reasons.push(permissionError(t));
     if (i.st === 'dup' || reasons.length) {
       i.hold = reasons.join('；');
-      // 命中的词、档位和原文写法（用于在正文中标出）
-      if (hits.length) i.hits = hits.map(function (h) { return { word: h.word, block: h.strategy === 'block', text: h.contexts.map(function (c) { return c[1]; }) }; });
-      if (hits.length) Content.log(data, hits, '采集拦截', i.url);
       return;
     }
     put(t, i, true);
@@ -290,7 +308,7 @@
     i.articleId = item.id;
     i.auto = automatic && t.dest === 'publish';
     if (i.auto) {
-      Content.publish(item, data, [], AUDIT && !t.free);
+      Content.publish(item, data, AUDIT && !t.free);
       if (item.state === 'published') t.todayPublished = (t.todayPublished || 0) + 1;
     }
     db.tasks.forEach(function (x) {

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/auto-draft-flow.candidate.json",
+    "sha256": "6c5765b7e78fb365c34ab537c077a69237c78df2c751551767c044ebc9bcffb6",
+    "bytes": 9283
+  },
+  "artifact": {
+    "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/auto-draft-flow.html",
+    "sha256": "75a96c51a52f4ecd23f66cb9fa8f96eb2464501da4d334d21cddaf31ab070d46",
+    "bytes": 967306
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s5/auto-draft-flow/auto-draft-flow.finalize.json",
+    "summaryReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s5/auto-draft-flow/auto-draft-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/review-s5/auto-draft-flow/auto-draft-flow.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-01T16:57:02.557Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2755,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

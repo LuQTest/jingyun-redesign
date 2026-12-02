@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "a2f7e593-5bbe-4a6c-9271-b30a2275bb25",
+  "receiptId": "14456176-3dd4-45e6-9067-5f8a15d5f81e",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/auto-publish-flow.candidate.json",
   "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/auto-publish-flow.html",
   "specification": {
-    "sha256": "7380010cf8af811febd2655aed2397b72185ca0782673ba42fe9a3d067f59d73",
-    "bytes": 7653
+    "sha256": "777a6d000722c7666b21ba8635a814c3880e5f769c93f8e9a6e24cc1668a71dc",
+    "bytes": 7652
   },
   "artifact": {
-    "sha256": "d654d5e26f5edc7d0a83ada064818dcde83f2931552808af0ced5e4382a0fc0c",
-    "bytes": 952602
+    "sha256": "7bf68f979b12fe75a10bf7710634b6efc7a77f1ce1eabc1cd54b502ac31fd884",
+    "bytes": 952621
   }
 }

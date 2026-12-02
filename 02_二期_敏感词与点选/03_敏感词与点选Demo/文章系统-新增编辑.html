@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文章系统 · 新增与编辑</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="security.css">
+  <link rel="stylesheet" href="content.css">
+  <style>
+    .form-tabs { padding: 0 24px; }
+    .inline-pair { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 36px; }
+    .inline-pair .sub-label + .form-input { margin-right: 18px; }
+    .inline-pair .sub-label { font-size: 13px; color: #434343; white-space: nowrap; }
+    .inline-pair .form-input { width: 220px; }
+    .sw-text { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #595959; }
+
+    .kw-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid #dde1e7; border-radius: 10px; padding: 5px 8px; min-height: 36px; background: #fff; }
+    .kw-box .mini-tag { font-size: 12px; padding: 2px 8px; }
+    .kw-box .mini-tag i { font-style: normal; margin-left: 4px; cursor: pointer; opacity: .6; }
+    .kw-box input { border: none; outline: none; font-size: 13px; flex: 1; min-width: 80px; background: transparent; }
+    .thumb { width: 96px; height: 64px; border-radius: 8px; }
+
+    .editor { border: 1px solid #dde1e7; border-radius: 10px; overflow: hidden; background: #fff; }
+    .editor-menu { display: flex; gap: 16px; padding: 8px 14px 4px; font-size: 13px; color: #434343; }
+    .editor-tools { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 6px 14px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #434343; }
+    .editor-tools .sel { border: 1px solid #f0f0f0; border-radius: 6px; padding: 2px 8px; color: #595959; min-width: 72px; }
+    .editor-tools b, .editor-tools i, .editor-tools u, .editor-tools s { cursor: default; }
+    .editor textarea { width: 100%; min-height: 260px; border: none; outline: none; padding: 16px 18px; font-size: 14px; line-height: 1.9; resize: vertical; font-family: inherit; }
+    .editor textarea:disabled { background: #fafafa; color: #8c8c8c; }
+    .editor-foot { display: flex; justify-content: space-between; padding: 4px 12px; border-top: 1px solid #f0f0f0; font-size: 12px; color: #8c8c8c; }
+
+    .field-hits { display: grid; gap: 8px; margin-top: 8px; }
+    .field-hits:empty { display: none; }
+    .hit-item .form-textarea { margin-top: 2px; }
+
+    .check-summary { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-left: 16px; }
+    .preview-body { font-size: 14px; line-height: 1.9; color: #434343; white-space: pre-wrap; }
+    .img-field-wrap { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; min-height: 36px; }
+    .img-meta { display: grid; gap: 6px; }
+    .img-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .img-ops { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .img-field-wrap.locked { opacity: .6; pointer-events: none; }
+  </style>
+</head>
+<body data-page-key="article-edit" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+          <div class="edit-head">
+            <div class="page-title" id="pageTitle">新增文章</div>
+            <span class="status-pill muted" id="statePill">草稿</span>
+            <a class="btn ghost small" href="文章系统-列表.html">返回列表</a>
+          </div>
+          <div id="stateBar"></div>
+
+          <div class="card-shell">
+            <div class="line-tabs form-tabs" data-tabs="form">
+              <div class="line-tab active" data-tab="base">基础信息</div>
+              <div class="line-tab" data-tab="ext">扩展属性</div>
+            </div>
+
+            <div class="h-form" data-pane="form:base">
+              <div class="h-row"><label><span class="form-required">*</span>文章标题</label>
+                <div><input class="form-input" id="fTitle" aria-label="文章标题"><div class="field-hits" data-for="fTitle"></div></div>
+              </div>
+              <div class="h-row"><label>副标题</label>
+                <div><input class="form-input" id="fSub" aria-label="副标题"><div class="field-hits" data-for="fSub"></div></div>
+              </div>
+              <div class="h-row"><label>调用码</label><input class="form-input" id="fCode"></div>
+              <div class="h-row"><label><span class="form-required">*</span>栏目</label>
+                <button type="button" class="form-select search-select" id="fCol"></button>
+              </div>
+              <div class="h-row"><label>推送栏目</label>
+                <div class="inline"><button type="button" class="btn ghost small" id="pushBtn">选择</button><span class="inline" id="fPush"></span></div>
+              </div>
+              <div class="h-row"><label>关键字</label>
+                <div><div class="kw-box" id="kwBox"><input id="kwInput" list="keywordList" placeholder="输入后回车" aria-label="关键字"><datalist id="keywordList"></datalist></div><div class="field-hits" data-for="kwBox"></div></div>
+              </div>
+              <div class="h-row"><label>跳转链接</label><input class="form-input" id="fLink" placeholder="https://"></div>
+              <div class="h-row"><label>内容来源</label><input class="form-input" id="fSource"></div>
+              <div class="h-row"><label>图片</label>
+                <div>
+                  <div class="img-field-wrap" id="imgSlot"></div>
+                </div>
+              </div>
+              <div class="h-row"><label>附件</label>
+                <div class="inline" id="fileSlot"></div>
+              </div>
+              <div class="h-row"><label>概要</label>
+                <div><textarea class="form-textarea" id="fSummary" rows="2"></textarea><div class="field-hits" data-for="fSummary"></div></div>
+              </div>
+              <div class="h-row"><label>详细内容</label>
+                <div>
+                  <div class="editor">
+                    <div class="editor-tools" aria-label="正文格式">
+                      <button class="btn ghost small" type="button" data-format="bold">加粗</button>
+                      <button class="btn ghost small" type="button" data-format="italic">斜体</button>
+                      <button class="btn ghost small" type="button" data-format="underline">下划线</button>
+                      <button class="btn ghost small" type="button" data-format="insertUnorderedList">项目列表</button>
+                      <button class="btn ghost small" type="button" data-format="removeFormat">清除格式</button>
+                    </div>
+                    <div id="fContent" contenteditable="true" role="textbox" aria-multiline="true" aria-label="详细内容"></div>
+                    <div class="editor-foot"><span>div › p</span><span id="wordCount"></span></div>
+                  </div>
+                  <div class="field-hits" data-for="fContent"></div>
+                </div>
+              </div>
+              <div class="h-row"><label>属性</label>
+                <div class="inline" style="min-height:34px"><span class="sw-text"><button class="switch" id="fTop" role="switch" aria-label="置顶" data-manual></button>置顶</span></div>
+              </div>
+              <div class="h-row" id="wayRow"><label><span class="form-required">*</span>发布方式</label>
+                <div class="radio-group inline"><label><input type="radio" name="way" value="now" checked>立即发布</label><label><input type="radio" name="way" value="timed">定时发布</label></div>
+              </div>
+              <div class="h-row"><label for="fPub"><span class="form-required" id="pubStar" hidden>*</span>发布时间</label>
+                <div class="inline"><input class="form-input" type="datetime-local" id="fPub"><span id="pubHint"></span></div>
+              </div>
+              <div class="h-row"><label>标签</label>
+                <div class="chip-select inline" id="fTags"></div>
+              </div>
+              <div class="h-row"><label>相关文章</label><div class="inline"><button class="btn ghost small" id="fRelated">设置</button><span class="cell-muted" id="relatedText"></span></div></div>
+            </div>
+
+            <div class="h-form hidden" data-pane="form:ext">
+              <div class="h-row"><label>是否有广告</label>
+                <div class="radio-group inline"><label><input type="radio" name="ad" value="是">是</label><label><input type="radio" name="ad" value="否">否</label></div>
+              </div>
+              <div class="h-row"><label for="fExt">补充说明</label><div><input class="form-input" id="fExt"><div class="field-hits" data-for="fExt"></div></div></div>
+            </div>
+
+            <div class="edit-foot" id="formFoot">
+              <button class="btn ghost" id="saveBtn">存为草稿</button><button class="btn ghost" id="saveUnpublished" hidden>保存</button>
+              <button class="btn primary" id="submitBtn">提交审核</button>
+              <button class="btn ghost" id="previewBtn">预览</button>
+              <div class="check-summary" id="checkSummary"></div>
+              <button class="btn ghost small" id="checkBtn">敏感词检测</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="blockModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title" id="blockTitle">无法提交审核</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="modal-confirm-text" id="blockText"></div>
+        <div class="hit-list" id="blockList"></div>
+      </div>
+      <div class="modal-foot"><button class="btn primary" data-close>返回修改</button></div>
+    </div>
+  </div>
+  <div class="modal-mask" id="previewModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="pvTitle"></div><button class="btn ghost" data-close>关闭</button></div>
+      <div class="modal-body preview-body" id="pvBody"></div>
+    </div>
+  </div>
+  <div class="modal-mask" id="pickerModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="pickerTitle"></div><button class="btn ghost" data-close>关闭</button></div>
+      <div class="modal-body"><input class="form-input" id="pickerKey" aria-label="搜索" placeholder="按关键字查询"><div class="phase-picker" id="pickerRows"></div></div>
+      <div class="modal-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="pickerOk">确定</button></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="content.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="article-pages.js"></script>
+</body>
+</html>

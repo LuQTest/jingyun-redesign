@@ -6291,8 +6291,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <path data-edge-from="sch" data-edge-to="pub" data-edge-label="到点" data-edge-key="4" data-edge-id="sch-pub" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="598.8,367;636.8,367" d="M 598.8 367 L 636.8 367" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="time" data-edge-to="pub" data-edge-label="立即发布" data-edge-key="5" data-edge-id="time-pub" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="598.8,243;682.8,243;682.8,341" d="M 598.8 243 L 674.8 243 Q 682.8 243 682.8 251 L 682.8 341" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="time" data-edge-to="sch" data-edge-label="定时发布" data-edge-key="6" data-edge-id="time-sch" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="552.8,269;552.8,341" d="M 552.8 269 L 552.8 341" class="a-dashed" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="word" data-edge-to="draft" data-edge-label="阻断词拦截" data-edge-key="7" data-edge-id="word-draft" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="362.4,217;362.4,119;288.4,119" d="M 362.4 217 L 362.4 127 Q 362.4 119 354.4 119 L 288.4 119" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="word" data-edge-to="time" data-edge-label="通过 / 填说明" data-edge-key="8" data-edge-id="word-time" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="426.4,243;506.79999999999995,243" d="M 426.4 243 L 506.79999999999995 243" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="word" data-edge-to="draft" data-edge-label="校验不通过" data-edge-key="7" data-edge-id="word-draft" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="362.4,217;362.4,119;288.4,119" d="M 362.4 217 L 362.4 127 Q 362.4 119 354.4 119 L 288.4 119" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="word" data-edge-to="time" data-edge-label="校验通过" data-edge-key="8" data-edge-id="word-time" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="426.4,243;506.79999999999995,243" d="M 426.4 243 L 506.79999999999995 243" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
 
         <!-- Nodes -->
         <g id="node-pending" data-node-id="pending" data-node-label="采集待入库" tabindex="0" role="button" aria-label="聚焦采集待入库，预览、改标题栏目, 编辑操作" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="预览、改标题栏目" data-node-context="编辑操作">
@@ -6309,8 +6309,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text data-detail="context" x="94" y="131" class="t-muted" font-size="8" text-anchor="middle">预览、改标题栏目</text>
         </g>
 
-        <g id="node-draft" data-node-id="draft" data-node-label="草稿" tabindex="0" role="button" aria-label="聚焦草稿，前台不可见，敏感词不拦, 编辑操作" aria-pressed="false" data-node-kind="database" data-node-sublabel="前台不可见，敏感词不拦" data-node-context="编辑操作">
-          <title>草稿 · 前台不可见，敏感词不拦 · 编辑操作</title>
+        <g id="node-draft" data-node-id="draft" data-node-label="草稿" tabindex="0" role="button" aria-label="聚焦草稿，前台不可见，不送审, 编辑操作" aria-pressed="false" data-node-kind="database" data-node-sublabel="前台不可见，不送审" data-node-context="编辑操作">
+          <title>草稿 · 前台不可见，不送审 · 编辑操作</title>
           <rect x="196.4" y="93" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="196.4" y="93" width="92" height="52" rx="8" class="c-database" data-animate="node" style="--step:1" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(202.4 99) scale(0.6875)">
@@ -6318,19 +6318,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="242.4" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">草稿</text>
-          <text data-detail="context" x="242.4" y="131" class="t-muted" font-size="6.3" text-anchor="middle">前台不可见，敏感词不拦</text>
+          <text data-detail="context" x="242.4" y="131" class="t-muted" font-size="6.3" text-anchor="middle">前台不可见，不送审</text>
         </g>
 
-        <g id="node-word" data-node-id="word" data-node-label="敏感词检测" tabindex="0" role="button" aria-label="聚焦敏感词检测，阻断词拦截 / 提示词填说明, 校验与发布时间" aria-pressed="false" data-node-kind="security" data-node-sublabel="阻断词拦截 / 提示词填说明" data-node-context="校验与发布时间">
-          <title>敏感词检测 · 阻断词拦截 / 提示词填说明 · 校验与发布时间</title>
+        <g id="node-word" data-node-id="word" data-node-label="发布校验" tabindex="0" role="button" aria-label="聚焦发布校验，字段、时间与权限校验, 校验与发布时间" aria-pressed="false" data-node-kind="security" data-node-sublabel="字段、时间与权限校验" data-node-context="校验与发布时间">
+          <title>发布校验 · 字段、时间与权限校验 · 校验与发布时间</title>
           <rect x="298.4" y="217" width="128" height="52" rx="8" class="c-mask"/>
           <rect x="298.4" y="217" width="128" height="52" rx="8" class="c-security" data-animate="node" style="--step:2" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(304.4 223) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="362.4" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">敏感词检测</text>
-          <text data-detail="context" x="362.4" y="255" class="t-muted" font-size="8" text-anchor="middle">阻断词拦截 / 提示词填说明</text>
+          <text data-node-label="" data-detail-anchor="" x="362.4" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">发布校验</text>
+          <text data-detail="context" x="362.4" y="255" class="t-muted" font-size="8" text-anchor="middle">字段、时间与权限校验</text>
         </g>
 
         <g id="node-time" data-node-id="time" data-node-label="看发布方式" tabindex="0" role="button" aria-label="聚焦看发布方式，立即 / 定时, 校验与发布时间" aria-pressed="false" data-node-kind="security" data-node-sublabel="立即 / 定时" data-node-context="校验与发布时间">
@@ -6417,13 +6417,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="528.5999999999999" y="295" width="48.4" height="14" rx="3" class="c-mask"/>
           <text x="552.8" y="305" class="t-edge-dashed" font-size="8" text-anchor="middle">定时发布</text>
         </g>
-        <g data-detail="context" data-edge-from="word" data-edge-to="draft" data-edge-label="阻断词拦截" data-edge-key="7" data-edge-id="word-draft">
+        <g data-detail="context" data-edge-from="word" data-edge-to="draft" data-edge-label="校验不通过" data-edge-key="7" data-edge-id="word-draft">
           <rect x="296.4" y="99" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="325.4" y="109" class="t-edge-security" font-size="8" text-anchor="middle">阻断词拦截</text>
+          <text x="325.4" y="109" class="t-edge-security" font-size="8" text-anchor="middle">校验不通过</text>
         </g>
-        <g data-detail="context" data-edge-from="word" data-edge-to="time" data-edge-label="通过 / 填说明" data-edge-key="8" data-edge-id="word-time">
+        <g data-detail="context" data-edge-from="word" data-edge-to="time" data-edge-label="校验通过" data-edge-key="8" data-edge-id="word-time">
           <rect x="430.4" y="223" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="466.59999999999997" y="233" class="t-edge-emphasis" font-size="8" text-anchor="middle">通过 / 填说明</text>
+          <text x="466.59999999999997" y="233" class="t-edge-emphasis" font-size="8" text-anchor="middle">校验通过</text>
         </g>
 
         <!-- Legend -->
@@ -6655,8 +6655,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>与审核开启的差别</h3>
         </div>
         <ul>
-          <li>没有送审与驳回，按钮为「发布」或「定时发布」；敏感词检测不变</li>
-          <li>编辑已发布内容再发布：过敏感词后直接替换前台内容</li>
+          <li>没有送审与驳回，按钮为「发布」或「定时发布」</li>
+          <li>编辑已发布内容再发布：校验通过后直接替换前台内容</li>
         </ul>
       </div>
 

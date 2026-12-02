@@ -6294,8 +6294,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <path data-edge-from="submit" data-edge-to="word" data-edge-label="发布" data-edge-key="7" data-edge-id="submit-word" data-edge-role="" data-composition-points="207,145;207,243;270,243" d="M 207 145 L 207 235 Q 207 243 215 243 L 270 243" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="wait" data-edge-to="live" data-edge-label="到点" data-edge-key="8" data-edge-id="wait-live" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="700.4,367;738.4,367" d="M 700.4 367 L 738.4 367" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="wait" data-edge-to="off" data-edge-label="取消 / 编辑 / 纠错" data-edge-key="9" data-edge-id="wait-off" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="608.4,367;380,367" d="M 608.4 367 L 380 367" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="word" data-edge-to="mode" data-edge-label="通过 / 填说明" data-edge-key="10" data-edge-id="word-mode" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="398,243;478.4,243" d="M 398 243 L 478.4 243" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="word" data-edge-to="submit" data-edge-label="阻断词拦截" data-edge-key="11" data-edge-id="word-submit" data-edge-role="error" data-composition-points="334,217;334,166;221,166;221,145" d="M 334 217 L 334 174 Q 334 166 326 166 L 229 166 Q 221 166 221 158 L 221 145" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="word" data-edge-to="mode" data-edge-label="校验通过" data-edge-key="10" data-edge-id="word-mode" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="398,243;478.4,243" d="M 398 243 L 478.4 243" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="word" data-edge-to="submit" data-edge-label="校验不通过" data-edge-key="11" data-edge-id="word-submit" data-edge-role="error" data-composition-points="334,217;334,166;221,166;221,145" d="M 334 217 L 334 174 Q 334 166 326 166 L 229 166 Q 221 166 221 158 L 221 145" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
 
         <!-- Nodes -->
         <g id="node-submit" data-node-id="submit" data-node-label="选择定时发布" tabindex="0" role="button" aria-label="聚焦选择定时发布，时间必填，须晚于当前, 编辑操作" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="时间必填，须晚于当前" data-node-context="编辑操作">
@@ -6324,16 +6324,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text data-detail="context" x="654.4" y="131" class="t-muted" font-size="8" text-anchor="middle">保留改动，标「审核未通过」</text>
         </g>
 
-        <g id="node-word" data-node-id="word" data-node-label="敏感词检测" tabindex="0" role="button" aria-label="聚焦敏感词检测，阻断词拦截 / 提示词填说明, 校验与审核" aria-pressed="false" data-node-kind="security" data-node-sublabel="阻断词拦截 / 提示词填说明" data-node-context="校验与审核">
-          <title>敏感词检测 · 阻断词拦截 / 提示词填说明 · 校验与审核</title>
+        <g id="node-word" data-node-id="word" data-node-label="发布校验" tabindex="0" role="button" aria-label="聚焦发布校验，字段、时间与权限校验, 校验与审核" aria-pressed="false" data-node-kind="security" data-node-sublabel="字段、时间与权限校验" data-node-context="校验与审核">
+          <title>发布校验 · 字段、时间与权限校验 · 校验与审核</title>
           <rect x="270" y="217" width="128" height="52" rx="8" class="c-mask"/>
           <rect x="270" y="217" width="128" height="52" rx="8" class="c-security" data-animate="node" style="--step:1" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(276 223) scale(0.6875)">
             <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="334" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">敏感词检测</text>
-          <text data-detail="context" x="334" y="255" class="t-muted" font-size="8" text-anchor="middle">阻断词拦截 / 提示词填说明</text>
+          <text data-node-label="" data-detail-anchor="" x="334" y="238" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">发布校验</text>
+          <text data-detail="context" x="334" y="255" class="t-muted" font-size="8" text-anchor="middle">字段、时间与权限校验</text>
         </g>
 
         <g id="node-mode" data-node-id="mode" data-node-label="需要审核？" tabindex="0" role="button" aria-label="聚焦需要审核？，审核开且不免审, 校验与审核" aria-pressed="false" data-node-kind="security" data-node-sublabel="审核开且不免审" data-node-context="校验与审核">
@@ -6438,13 +6438,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="446" y="347" width="96.39999999999999" height="14" rx="3" class="c-mask"/>
           <text x="494.2" y="357" class="t-edge-security" font-size="8" text-anchor="middle">取消 / 编辑 / 纠错</text>
         </g>
-        <g data-detail="context" data-edge-from="word" data-edge-to="mode" data-edge-label="通过 / 填说明" data-edge-key="10" data-edge-id="word-mode">
+        <g data-detail="context" data-edge-from="word" data-edge-to="mode" data-edge-label="校验通过" data-edge-key="10" data-edge-id="word-mode">
           <rect x="402" y="223" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="438.2" y="233" class="t-edge-emphasis" font-size="8" text-anchor="middle">通过 / 填说明</text>
+          <text x="438.2" y="233" class="t-edge-emphasis" font-size="8" text-anchor="middle">校验通过</text>
         </g>
-        <g data-detail="context" data-edge-from="word" data-edge-to="submit" data-edge-label="阻断词拦截" data-edge-key="11" data-edge-id="word-submit">
+        <g data-detail="context" data-edge-from="word" data-edge-to="submit" data-edge-label="校验不通过" data-edge-key="11" data-edge-id="word-submit">
           <rect x="248.5" y="146" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="277.5" y="156" class="t-edge-security" font-size="8" text-anchor="middle">阻断词拦截</text>
+          <text x="277.5" y="156" class="t-edge-security" font-size="8" text-anchor="middle">校验不通过</text>
         </g>
 
         <!-- Legend -->

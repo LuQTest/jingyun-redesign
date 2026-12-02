@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>采集结果</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="components.css">
+  <style>
+    #taskSt, .inline { font-size: 13px; }
+    .task-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 14px 16px 0; font-size: 13px; }
+    .task-head strong { word-break: break-all; }
+    #rows .expiring { color: #cf1322; font-size: 12px; white-space: nowrap; }
+    .table td.cell-muted { min-width: 84px; }
+    .task-cell { max-width: 200px; }
+    .task-cell .text-link { white-space: normal; word-break: break-all; line-height: 1.6; }
+    #vDl { line-height: inherit; }
+    #vLen { margin-left: auto; }
+    .title-cell .sub { word-break: break-all; }
+    #vFrame { width: 100%; flex: 1; min-height: 320px; border: 1px solid #f0f0f0; border-radius: 12px; }
+    .foot-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .foot-nav { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 13px; }
+    #viewDrawer .drawer-body { display: flex; flex-direction: column; }
+    #viewDrawer.show ~ .toast { top: 68px; }
+    #vInfo { flex-direction: column; gap: 0; }
+    .modal-panel.wide { width: min(1080px, 100%); }
+    .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .cmp-head { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+    .cmp iframe { width: 100%; height: 46vh; border: 1px solid #f0f0f0; border-radius: 12px; }
+    .cell-muted .text-link { font-size: inherit; }
+  </style>
+</head>
+<body data-page-key="collect-result" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="card-shell">
+          <div class="line-tabs" id="tabs" hidden><a class="line-tab" href="数据采集-任务列表.html">采集任务</a><a class="line-tab active" id="todoTab" href="数据采集-采集结果.html?view=todo"></a></div>
+          <div class="task-head" id="taskHead"></div>
+          <div id="layout">
+          <div class="col-panel" id="colPanel" hidden>
+            <div class="panel-name">栏目列表</div>
+            <div class="col-search"><input id="colKey" placeholder="请输入栏目名称" aria-label="栏目名称"><span>⌕</span></div>
+            <div class="col-tree" id="colTree"></div>
+          </div>
+          <div class="list-main">
+          <div class="list-toolbar">
+            <div class="group">
+              <a class="btn ghost" id="backBtn" href="数据采集-任务列表.html">返回</a>
+              <button class="btn ghost" id="batchBtn">批量操作 ▾</button>
+              <span class="dot-status" id="taskSt"></span><span class="text-link danger" id="stopBtn" hidden>停止</span>
+            </div>
+            <div class="group">
+              <select class="filter-select" id="fStatus" aria-label="状态">
+                <option value="">全部状态</option><option value="pending">待入库</option><option value="dup">重复</option><option value="saved">已入库</option>
+                <option value="ignored">已忽略</option><option value="failed">采集失败</option><option value="expired">已过期</option>
+              </select>
+              <button type="button" class="filter-select search-select" id="fTask" hidden></button>
+              <select class="filter-select" id="fWhy" aria-label="拦截原因" hidden></select>
+              <div class="key-search"><input class="filter-input" id="fKey" placeholder="标题 / 网址"><button class="btn ghost" id="queryBtn" aria-label="查询">⌕</button></div>
+              <button class="btn ghost" id="resetBtn">重置</button>
+            </div>
+          </div>
+          <div class="pick-bar" id="pickBar" hidden></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th style="width:36px"><input class="select-all" type="checkbox" data-select-all="rows" aria-label="全选"></th><th>文章</th><th id="thFrom">内容来源</th><th>原文发布时间</th><th>采集时间</th><th>目标栏目</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar" id="pager"></div>
+          </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="drawer-mask" id="viewDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head"><span class="modal-title">预览</span><span class="close-x" data-close>×</span></div>
+      <div class="drawer-body">
+        <div class="alert-bar info" id="vInfo"></div>
+        <div class="alert-bar warn" id="vWarn"><span id="vWarnText"></span><span class="text-link" id="vDl">重试下载</span></div>
+        <div class="h-form compact">
+          <div class="h-row"><label><span class="form-required">*</span>标题</label><div><input class="form-input" id="vTitle"><div class="split"><div class="form-error-text" id="vErr"></div><span class="cell-muted" id="vLen"></span></div></div></div>
+          <div class="h-row"><label><span class="form-required">*</span>目标栏目</label><div class="inline"><span id="vCol"></span><span class="text-link" id="vColBtn">更换</span></div></div>
+          <div class="h-row"><label id="vUrlName">原文</label><div class="inline"><a class="text-link" id="vUrl" target="_blank" rel="noopener noreferrer"></a></div></div>
+          <div class="h-row"><label>采集时间</label><div class="inline"><span id="vGot"></span><span class="cell-muted" id="vPub"></span></div></div>
+        </div>
+        <iframe id="vFrame" sandbox="" title="正文预览"></iframe>
+      </div>
+      <div class="drawer-foot"><div class="foot-line"><div class="foot-nav"><button class="btn ghost" id="vPrev">上一篇</button><span class="cell-muted" id="vPos"></span><button class="btn ghost" id="vNext">下一篇</button></div><button class="btn ghost" id="vIgnore">忽略</button><button class="btn ghost" id="vSave">保存修改</button><button class="btn primary" id="vIn">入库</button></div></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="colModal">
+    <div class="modal-panel small">
+      <div class="modal-head"><div class="modal-title">更换目标栏目</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body"><div class="tree" id="cTree"></div><div class="form-error-text" id="cErr">请选择目标栏目</div></div>
+      <div class="modal-foot"><button class="btn ghost" data-close>取消</button><button class="btn primary" id="cOk">确定</button></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="cmpModal">
+    <div class="modal-panel wide">
+      <div class="modal-head"><div class="modal-title">对比</div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body cmp">
+        <div><div class="cmp-head"><span class="cell-muted">已有文章</span><strong id="cOldTitle"></strong><span class="cell-muted" id="cOldMeta"></span></div><iframe id="cOld" sandbox="" title="已有文章正文"></iframe></div>
+        <div><div class="cmp-head"><span class="cell-muted">本次采集</span><strong id="cNewTitle"></strong><span class="cell-muted" id="cNewMeta"></span></div><iframe id="cNew" sandbox="" title="本次采集正文"></iframe></div>
+      </div>
+      <div class="modal-foot"><button class="btn ghost" id="cmpIgnore">忽略</button><button class="btn primary" id="cmpIn">入库</button></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="resultModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="resTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="result-sum"><div class="box ok"><div class="num" id="resOk"></div><div class="lbl">成功</div></div><div class="box skip"><div class="num" id="resSkip"></div><div class="lbl">跳过</div></div></div>
+        <div class="skip-list" id="resList"></div>
+      </div>
+      <div class="modal-foot"><button class="btn ghost" id="resGo"></button><button class="btn primary" data-close>知道了</button></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="content.js"></script>
+  <script src="data.js"></script>
+  <script>
+    var $ = function (id) { return document.getElementById(id); }, C = Collect;
+    var id = +new URLSearchParams(location.search).get('id');
+    // view=todo 为「待处理」：本站点全部任务的待入库和重复文章；否则为单个任务的采集结果
+    var TODO = new URLSearchParams(location.search).get('view') === 'todo';
+    var task = TODO ? null : C.db.tasks.filter(function (t) { return t.id === id; })[0] || C.db.tasks[0];
+    var cur = null, colDone = null, MAX = 100, QS = new URLSearchParams(location.search);
+    // 已选编号跨页保留；listed 为当前筛选结果，order 为预览的上一篇、下一篇顺序
+    var sel = $('rows')._sel = new Set(), P = { page: +QS.get('page') || 1, size: 20 }, listed = [], order = [];
+    var canIn = C.ingest && C.add;
+    function ready(i) { return i.st === 'pending' || i.st === 'dup'; }
+    function name(i) { return i.title || i.url; }
+    function items() { return TODO ? C.todo() : task.items; }
+    function byId(x) { return items().filter(function (i) { return i.id === +x; })[0]; }
+    function selected() { return Array.from(sel).map(byId).filter(Boolean); }
+    function selectable(i) { return !(i.st === 'saved' && !live(i)) && !busyTask(C.taskOf(i)); }
+    function busyTask(t) { return t.st === 'queued' || t.st === 'running'; }
+    function busy() { return !TODO && busyTask(task); }
+    function taskName(t) { return t.urls[0] + (t.urls.length > 1 ? ' 等 ' + t.urls.length + ' 个' : ''); }
+    function reasons(i) { return i.hold ? i.hold.split('；').map(function (r) { return /图片.*失败/.test(r) ? '图片下载失败' : /附件.*失败/.test(r) ? '附件下载失败' : r; }) : []; }
+    function cols(l) { return uniq(l.map(function (i) { return i.col; })).sort(function (a, b) { return C.colOrder(a) - C.colOrder(b); }); }
+    function uniq(l) { return l.filter(function (x, k) { return l.indexOf(x) === k; }); }
+    function fill(el, all, opts) {
+      var v = el._init || el.value, html = '<option value="">' + all + '</option>' + opts.map(function (o) { return '<option value="' + UI.esc(o[0]) + '">' + UI.esc(o[1]) + '</option>'; }).join('');
+      el._init = ''; if (el._html === html) return;
+      el._html = el.innerHTML = html; el.value = v; if (el.selectedIndex < 0) el.value = '';
+    }
+    if (TODO) {
+      document.title = '待处理';
+      document.addEventListener('DOMContentLoaded', function () { var b = document.querySelector('.breadcrumb'); b.textContent = b.textContent.replace('采集结果', '待处理'); });
+      $('tabs').hidden = false; $('taskHead').hidden = $('backBtn').hidden = $('taskSt').hidden = true;
+      $('thFrom').textContent = '采集任务';
+      $('fTask').hidden = $('fWhy').hidden = $('colPanel').hidden = false; $('layout').className = 'todo-layout';
+      $('fStatus').innerHTML = '<option value="">全部状态</option><option value="pending">待入库</option><option value="dup">重复</option>';
+    } else {
+      $('taskHead').innerHTML = '<strong title="' + UI.esc(task.urls.join('\n')) + '">' + UI.esc(taskName(task)) + '</strong><span>→ ' + UI.esc(task.col) + '</span><span class="mini-tag ' + ({ publish: 'orange', draft: 'blue' }[task.dest] || '') + '">' + ({ publish: '自动发布', draft: '自动存为草稿' }[task.dest] || '人工入库') + '</span>';
+    }
+
+    // 筛选条件记在地址里，离开后返回时保留
+    $('fStatus').value = QS.get('st') || ''; $('fKey').value = QS.get('key') || '';
+    if (TODO) { $('fTask').value = QS.get('task') || ''; $('fWhy')._init = QS.get('why') || ''; }
+    else $('backBtn').href = QS.get('from') === 'todo' ? '数据采集-采集结果.html' + (sessionStorage.getItem('collect-back-todo') || '?view=todo') : '数据采集-任务列表.html' + (sessionStorage.getItem('collect-back-list') || '');
+    function remember() {
+      var v = { st: $('fStatus').value, key: $('fKey').value.trim(), task: TODO && $('fTask').value, why: TODO && $('fWhy').value, col: colNow, page: P.page > 1 && P.page };
+      Object.keys(v).forEach(function (k) { if (v[k]) QS.set(k, v[k]); else QS.delete(k); });
+      history.replaceState(null, '', location.pathname + '?' + QS);
+      if (TODO) sessionStorage.setItem('collect-back-todo', location.search);
+    }
+    // 拦截原因：命中敏感词写出词和档位
+    function holdText(i) {
+      return (i.hold || '').split('；').map(function (r) {
+        return r === '命中敏感词' && i.hits ? r + '：' + i.hits.map(function (h) { return UI.esc(h.word) + '（' + (h.block ? '阻断' : '提示') + '）'; }).join('、') : UI.esc(r);
+      }).join('；');
+    }
+    // 重复：有权限看已有文章的，可点开对比
+    function dupArticle(i) { return Content.records.find(function (a) { return a.id === i.dupId && C.canSave(a.col); }); }
+    function dupText(i) {
+      var text = '「' + UI.esc(i.dupAt) + '」' + (i.dupAudit ? '审核中' : '已有');
+      return dupArticle(i) ? '<span class="text-link" data-act="cmp">' + text + '</span>' : text;
+    }
+    function ops(i) {
+      if (ready(i)) return '<span class="text-link" data-act="view">预览</span>' + (canIn ? '<span class="text-link" data-act="in">入库</span>' : '') + '<span class="text-link more-link" data-act="more">更多</span>';
+      if (i.st === 'failed') return '<span class="text-link" data-act="retry">重试</span><a class="text-link" target="_blank" rel="noopener noreferrer" href="' + UI.esc(i.url) + '">原文</a>';
+      if (i.st === 'ignored') return '<span class="text-link" data-act="restore">恢复</span>';
+      if (i.st === 'expired') return '<span class="text-link" data-act="retry">重试</span>';
+      var a = C.linked(i);
+      return (a && C.add && C.canSave(a.col) ? '<a class="text-link" href="文章系统-新增编辑.html?id=' + a.id + '">编辑</a>' : '') + (live(i) ? '<span class="text-link danger" data-act="off">下线</span>' : '') + '<a class="text-link" target="_blank" rel="noopener noreferrer" href="' + UI.esc(i.url) + '">原文</a>';
+    }
+    function stName(i) { return '状态为「' + (i.st === 'saved' ? C.status(i) : C.ITEM[i.st][0]) + '」'; }
+    function live(i) { return i.st === 'saved' && ['已发布', '自动发布'].includes(C.status(i)); }
+    function offline(l) {
+      var n = l.filter(live).length;
+      if (!n) return UI.toast('没有可下线的文章', 'warning');
+      UI.confirm('下线', '<b>' + n + '</b> 篇文章下线后前台不可访问。' + (l.length > n ? '<br>另跳过 <b>' + (l.length - n) + '</b> 篇不可下线的文章。' : ''), function () {
+        var skips = l.filter(function (i) { return !live(i); }).map(function (i) { return [i, stName(i)]; });
+        l.filter(live).forEach(function (i) { var item = C.linked(i); if (item) Content.offline(item); else i.off = true; }); done(); finish('下线结果', '下线', n, skips);
+      }, { danger: true, ok: '确认下线' });
+    }
+    // 左侧栏目树：只列有待处理文章的栏目及其上级（当前选中的始终显示），选上级含下级
+    var colNow = TODO && QS.get('col') || '', folded = new Set();
+    function under(col, parent) { return (' / ' + C.colPath(col) + ' / ').indexOf(' / ' + C.colPath(parent) + ' / ') === 0; }
+    function drawCols(all) {
+      var key = $('colKey').value.trim();
+      var row = function (name, level, n, fold) {
+        return '<div class="col-node' + (level > 1 ? ' l' + level : '') + (name === colNow ? ' active' : '') + '" data-col="' + UI.esc(name) + '" tabindex="0">' +
+          (fold ? '<button class="fold" data-fold="' + UI.esc(name) + '" aria-label="展开或折叠">' + (folded.has(name) ? '+' : '−') + '</button>' : '') +
+          UI.esc(name || '全部栏目') + '<span class="cell-muted">' + n + '</span></div>';
+      };
+      var list = C.columns.map(function (c) {
+        return { c: c, n: all.filter(function (i) { return under(i.col, c.name); }).length };
+      }).filter(function (x) { return x.n || (colNow && under(colNow, x.c.name)); });
+      $('colTree').innerHTML = row('', 1, all.length) + list.filter(function (x) {
+        if (key) return C.colPath(x.c.name).indexOf(key) > -1 || list.some(function (y) { return under(y.c.name, x.c.name) && y.c.name.indexOf(key) > -1; });
+        return !Array.from(folded).some(function (f) { return f !== x.c.name && under(x.c.name, f); });
+      }).map(function (x) {
+        return row(x.c.name, x.c.level, x.n, list.some(function (y) { return y !== x && under(y.c.name, x.c.name); }));
+      }).join('');
+    }
+    $('colKey').oninput = function () { drawCols(C.todo()); };
+    $('colTree').onclick = function (e) {
+      var f = e.target.closest('[data-fold]'), node = e.target.closest('[data-col]');
+      if (f) {
+        var name = f.getAttribute('data-fold');
+        if (!folded.delete(name)) folded.add(name);
+        return drawCols(C.todo());
+      }
+      if (node) { colNow = node.getAttribute('data-col'); refilter(); }
+    };
+    $('colTree').onkeydown = function (e) { if (e.key === 'Enter' && e.target.matches('[data-col]')) e.target.click(); };
+    function refilter() { P.page = 1; render(); }
+    function render() {
+      var st = $('fStatus').value, key = $('fKey').value.trim();
+      if (TODO) {
+        var all = C.todo();
+        $('todoTab').textContent = '待处理（' + all.length + '）';
+        UI.searchSelect($('fTask'), '全部任务', uniq(all.map(C.taskOf)).map(function (t) { return [t.id, taskName(t), all.filter(function (i) { return C.taskOf(i) === t; }).length]; }));
+        drawCols(all);
+        fill($('fWhy'), '全部原因', uniq(all.flatMap(reasons)).map(function (r) { return [r, r]; }));
+      } else {
+      var s = C.TASK[task.st];
+      $('stopBtn').hidden = !busy();
+      $('taskSt').className = 'dot-status ' + s[1];
+      $('taskSt').textContent = s[0] + (task.st === 'running' ? ' ' + (task.total - task.queue.length) + '/' + task.total : '') + (task.why ? '：' + task.why : '');
+      }
+      $('batchBtn').classList.toggle('disabled', busy());
+      var fT = $('fTask').value, fW = $('fWhy').value;
+      var list = items().filter(function (i) {
+        return (!st || i.st === st) && (!key || (i.title + i.url).indexOf(key) > -1) &&
+          (!fT || C.taskOf(i).id === +fT) && (!colNow || under(i.col, colNow)) && (!fW || reasons(i).indexOf(fW) > -1);
+      });
+      // 待处理：快过期的排前面
+      if (TODO) list.sort(function (a, b) { return C.daysLeft(a) - C.daysLeft(b) || (a.got < b.got ? -1 : a.got > b.got ? 1 : 0); });
+      listed = list.map(function (i) { return i.id; });
+      var can = list.filter(selectable).map(function (i) { return i.id; });
+      Array.from(sel).forEach(function (x) { if (can.indexOf(x) < 0) sel.delete(x); });
+      var shown = UI.paging($('pager'), list, P, render);
+      remember();
+      $('rows').innerHTML = list.length ? shown.map(function (i) {
+        var t = C.taskOf(i), left = ready(i) ? C.daysLeft(i) : 9, s = C.ITEM[i.st], note = i.why || (i.st === 'dup' ? dupText(i) + (i.hold ? '；' + holdText(i) : '') : '') || (i.hold && ready(i) ? holdText(i) : '') || (i.st === 'saved' ? C.status(i) : '') || (i.imgFail && ready(i) ? i.imgFail + ' 张图片失败' : '');
+        return '<tr data-id="' + i.id + '"><td><input class="row-check" type="checkbox"' + (selectable(i) ? '' : ' disabled') + (sel.has(i.id) ? ' checked' : '') + '></td>' +
+          '<td><div class="title-cell">' + (i.title ? '<strong>' + UI.esc(i.title) + '</strong>' : '') + '<div class="sub">' + UI.esc(i.url) + '</div></div></td>' +
+          (TODO ? '<td class="task-cell"><a class="text-link" href="数据采集-采集结果.html?id=' + t.id + '&from=todo">' + UI.esc(taskName(t)) + '</a></td>' : '<td>' + (i.st === 'failed' ? '—' : UI.esc(i.source)) + '</td>') + '<td class="cell-muted">' + (i.st === 'failed' ? '—' : i.pub) + '</td><td class="cell-muted">' + i.got + '</td><td>' + (i.col || t.col) + '</td>' +
+          '<td><span class="dot-status ' + s[1] + '">' + s[0] + '</span>' + (note ? '<div class="cell-muted">' + note + '</div>' : '') + (left <= 2 ? '<div class="expiring">不足 ' + Math.max(left, 1) + ' 天过期</div>' : '') + '</td>' +
+          '<td><div class="table-actions">' + (busyTask(t) ? '' : ops(i)) + '</div></td></tr>';
+      }).join('') : '<tr class="empty-row"><td colspan="8"><div class="empty-state"><strong>' + (busy() ? '正在采集' : TODO ? '没有待处理的文章' : '没有文章') + '</strong></div></td></tr>';
+      syncSel(); if (showing(cur)) place();
+    }
+    // 本页全选后，可选中全部筛选结果（不含重复）
+    function syncSel() {
+      UI.syncBatch('rows');
+      var head = document.querySelector('[data-select-all]');
+      head.indeterminate = !head.checked && UI.checked('rows').length > 0;
+      var rest = listed.map(byId).filter(function (i) { return i && selectable(i) && i.st !== 'dup'; });
+      var page = Array.from(document.querySelectorAll('#rows tr[data-id]')).map(function (r) { return byId(r.getAttribute('data-id')); }).filter(function (i) { return i && selectable(i) && i.st !== 'dup'; });
+      var full = page.length && page.every(function (i) { return sel.has(i.id); }), more = rest.length > page.length && full;
+      $('pickBar').hidden = !more;
+      if (more) $('pickBar').innerHTML = '已选 ' + sel.size + ' 篇' + (rest.every(function (i) { return sel.has(i.id); }) ? '' : ' <span class="text-link">选中全部 ' + rest.length + ' 篇</span>');
+      $('pickBar').onclick = function (e) { if (e.target.closest('.text-link')) { rest.forEach(function (i) { sel.add(i.id); }); render(); } };
+    }
+    $('rows').addEventListener('change', function (e) {
+      if (!e.target.classList.contains('row-check')) return;
+      var x = +e.target.closest('tr').getAttribute('data-id');
+      if (e.target.checked) sel.add(x); else sel.delete(x);
+      setTimeout(syncSel);
+    });
+    function done() { C.save(); render(); }
+
+    // 入库：逐条校验，跳过的写明原因
+    function store(list) {
+      var shown = list.map(function (i) { return i.st; });
+      var run = function () {
+        var ok = [], skips = [], inView = showing(list[0]) && list.length === 1;
+        list.forEach(function (i, k) {
+          if (!ready(i)) return skips.push([i, stName(i)]);
+          // 提交时是待入库，入库过程中因同网址文章先入库变为重复
+          if (shown[k] === 'pending' && i.st === 'dup') return skips.push([i, '已变为重复，请确认后再入库']);
+          if (!canIn) return skips.push([i, '缺少入库或文章新增权限']);
+          if (i.title.length > 100) return skips.push([i, '标题超长']);
+          if (!C.canSave(i.col)) return skips.push([i, '无「' + i.col + '」栏目授权']);
+          C.put(C.taskOf(i), i); ok.push(i);
+        });
+        done();
+        if (inView) { if (ready(cur)) view(cur); else advance(); }
+        finish('入库结果', '入库', ok.length, skips, ok.length && (ok.length === 1 ? ['去编辑', '文章系统-新增编辑.html?id=' + ok[0].articleId] : ['查看草稿', '文章系统-列表.html?status=draft']));
+      };
+      var can = list.filter(function (i) { return ready(i) && canIn && i.title.length <= 100 && C.canSave(i.col); }), n = can.length;
+      if (!n) return run();
+      var dup = can.filter(function (i) { return i.st === 'dup'; }).length;
+      var noImg = can.filter(function (i) { return i.imgFail && !C.taskOf(i).link; }).length;
+      var byCol = '<div class="col-count">' + cols(can).map(function (c) { return '<div><span>' + UI.esc(C.colPath(c)) + '</span><span><b>' + can.filter(function (i) { return i.col === c; }).length + '</b> 篇</span></div>'; }).join('') + '</div>';
+      UI.confirm('入库', '<b>' + n + '</b> 篇文章将存为「草稿」：' + byCol + (list.length > n ? '另跳过 <b>' + (list.length - n) + '</b> 篇不可入库的文章。<br>' : '') + (dup ? '其中 <b>' + dup + '</b> 篇重复，将存为新文章，不覆盖原文章。<br>' : '') + (noImg ? '其中 <b>' + noImg + '</b> 篇有图片下载失败，入库后不含这些图片。' : ''), function () { run(); }, { ok: '确认入库' });
+    }
+    // go 为 [文案, 地址]，处理完的下一步
+    function finish(title, verb, ok, skips, go) {
+      var jump = function () { location.href = phaseLink(go[1]); };
+      if (!skips.length) return UI.toast('已' + verb + ' ' + ok + ' 篇', 'success', go && [go[0], jump]);
+      $('resGo').hidden = !go; if (go) { $('resGo').textContent = go[0]; $('resGo').onclick = jump; }
+      $('resTitle').textContent = title; $('resOk').textContent = ok; $('resSkip').textContent = skips.length;
+      $('resList').innerHTML = skips.map(function (s) { return '<div><span>' + UI.esc(name(s[0])) + '</span><span>' + s[1] + '</span></div>'; }).join('');
+      UI.open('resultModal');
+    }
+    function each(list, title, verb, test, fn) {
+      var ok = 0, skips = [];
+      list.forEach(function (i) { if (!test(i)) return skips.push([i, stName(i)]); fn(i); ok++; });
+      done(); finish(title, verb, ok, skips);
+    }
+    function pickCol(sel, fn) { C.tree($('cTree'), sel); $('cErr').classList.remove('show'); colDone = fn; UI.open('colModal'); }
+    $('cOk').onclick = function () {
+      var c = C.picked($('cTree')); $('cErr').classList.toggle('show', !c); if (!c) return;
+      UI.close('colModal'); colDone(c);
+    };
+    function restore(i) { i.st = i.dupAt ? 'dup' : 'pending'; }
+    function ignore(l) {
+      var ok = l.filter(ready), inView = l.length === 1 && showing(l[0]);
+      each(l, '忽略结果', '忽略', ready, function (i) { i.st = 'ignored'; });
+      if (inView) advance();
+      if (ok.length) UI.toast('已忽略 ' + ok.length + ' 篇', 'success', ['撤销', function () {
+        ok.filter(function (i) { return i.st === 'ignored'; }).forEach(restore); done();
+      }]);
+    }
+    function retryable(i) { return i.st === 'failed' || i.st === 'expired'; }
+    function retry(l) { each(l, '重试结果', '重试', retryable, function (i) { C.fetchOne(C.taskOf(i), i); }); settle(); }
+    function settle() { C.settle(task); done(); }
+    function download(i) { i.imgFail = i.attachmentFail = 0; if (i.hold) i.hold = i.hold.split('；').filter(function (cause) { return !/(?:图片|附件).*失败/.test(cause); }).join('；'); done(); UI.toast('已重新下载'); }
+    UI.batchMenu($('batchBtn'), 'rows', function () {
+      // 只列所选文章能做的操作
+      var l = selected();
+      return [['in', '批量入库', function (i) { return canIn && ready(i); }], ['col', '批量更换栏目', ready], ['retry', '批量重试', retryable], ['ignore', '批量忽略', ready], ['off', '批量下线', live]].map(function (o) {
+        var n = l.filter(o[2]).length;
+        return n && [o[0], o[1] + '（' + n + '）', o[0] === 'off' ? 'danger' : ''];
+      }).filter(Boolean);
+    }, function (k) {
+      var l = selected();
+      if (k === 'in') return store(l);
+      if (k === 'retry') return retry(l);
+      if (k === 'ignore') return ignore(l);
+      if (k === 'off') return offline(l);
+      pickCol('', function (c) { each(l, '更换栏目结果', '更换栏目', ready, function (i) { i.col = c; }); });
+    });
+    document.addEventListener('batchclear', syncSel);
+    // 全选不含重复文章
+    document.addEventListener('change', function (e) {
+      if (!e.target.hasAttribute('data-select-all')) return;
+      UI.checked('rows').forEach(function (c) { var i = byId(c.closest('tr').getAttribute('data-id')); if (c.disabled || i.st === 'dup') c.checked = false; });
+      document.querySelectorAll('#rows tr[data-id]').forEach(function (r) { var x = +r.getAttribute('data-id'); if (r.querySelector('.row-check').checked) sel.add(x); else sel.delete(x); });
+      syncSel();
+    });
+
+    function view(i) {
+      $('vUrlName').textContent = C.taskOf(i).link ? '跳转链接' : '原文'; $('vFrame').hidden = !!C.taskOf(i).link;
+      if (!showing(cur)) order = listed.slice();
+      cur = i; $('vTitle').value = i.title; $('vCol').textContent = i.col; $('vUrl').textContent = $('vUrl').href = i.url;
+      $('vErr').classList.remove('show'); $('vWarn').hidden = !i.imgFail;
+      $('vWarnText').textContent = i.imgFail + ' 张图片下载失败，入库后正文中不含这些图片';
+      $('vGot').textContent = i.got; $('vPub').textContent = '原文发布 ' + i.pub;
+      var left = C.daysLeft(i), holds = holdText(i).split('；').filter(function (r) { return r && !(i.imgFail && /图片.*失败/.test(r)); });
+      $('vInfo').innerHTML = (i.st === 'dup' ? ['重复：' + dupText(i)] : []).concat(holds, left <= 2 ? '<span style="color:#cf1322">不足 ' + Math.max(left, 1) + ' 天过期</span>' : []).map(function (x) { return '<div>' + x + '</div>'; }).join('');
+      $('vInfo').hidden = !$('vInfo').innerHTML;
+      place();
+      $('vIn').hidden = !canIn;
+      $('vTitle').oninput();
+      body(i);
+      UI.open('viewDrawer');
+    }
+    function showing(i) { return !!i && i === cur && $('viewDrawer').classList.contains('show'); }
+    function alive() { return order.map(function (x) { return cur && x === cur.id ? cur : byId(x); }).filter(function (i) { return i && (i === cur || ready(i)) && !busyTask(C.taskOf(i)); }); }
+    function place() { var l = alive(), k = l.indexOf(cur); $('vPos').textContent = (k + 1) + ' / ' + l.length; $('vPrev').disabled = k < 1; $('vNext').disabled = k === l.length - 1; }
+    // 处理完自动到下一篇，后面没有则到前一篇，都没有则关闭
+    function advance() {
+      var l = alive(), k = l.indexOf(cur), next = l[k + 1] || l[k - 1];
+      if (next) view(next); else UI.close('viewDrawer');
+    }
+    function step(d) { var l = alive(), next = l[l.indexOf(cur) + d]; if (next) UI.leave($('viewDrawer'), function () { view(next); }); }
+    $('vPrev').onclick = function () { step(-1); };
+    $('vNext').onclick = function () { step(1); };
+    $('viewDrawer')._dirty = function () { return $('vTitle').value.trim() !== cur.title || $('vCol').textContent !== cur.col; };
+    // 正文里标出命中的敏感词
+    function mark(html, hits) {
+      var doc = new DOMParser().parseFromString(html, 'text/html'), walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walk.nextNode()) nodes.push(walk.currentNode);
+      nodes.forEach(function (n) {
+        var out = UI.esc(n.textContent);
+        hits.forEach(function (h) { uniq(h.text).forEach(function (w) { out = out.split(UI.esc(w)).join('<mark class="' + (h.block ? 'b' : '') + '">' + UI.esc(w) + '</mark>'); }); });
+        var span = doc.createElement('span'); span.innerHTML = out; n.replaceWith(span);
+      });
+      return doc.body.innerHTML;
+    }
+    function page(html) { return '<meta charset="utf-8"><style>body{font:14px/1.9 -apple-system,sans-serif;color:#262626;padding:4px 12px}figure{margin:16px 0}mark{background:#ffe58f}mark.b{background:#ffccc7}</style>' + html; }
+    function content(i) { return mark(i.body ? '<p>' + i.body + '</p>' : C.article(i.raw || i.title, /少于/.test(i.hold) ? 'short' : C.alt(i.url) ? 'alt' : '', i.imgFail), i.hits || []); }
+    function body(i) { $('vFrame').srcdoc = page(content(i)); }
+    var cmp = null;
+    function compare(i) {
+      var a = dupArticle(i); if (!a) return;
+      cmp = i;
+      $('cOldTitle').textContent = a.title; $('cOldMeta').textContent = [a.col, Content.label(a), (a.pub || '').replace('T', ' ')].filter(Boolean).join(' · ');
+      $('cNewTitle').textContent = i.title; $('cNewMeta').textContent = [i.col, '原文发布 ' + i.pub].join(' · ');
+      $('cOld').srcdoc = page(a.linkOnly ? UI.esc(a.link) : a.body || ''); $('cNew').srcdoc = page(C.taskOf(i).link ? UI.esc(i.url) : content(i));
+      $('cmpIn').hidden = !canIn; UI.open('cmpModal');
+    }
+    $('cmpIn').onclick = function () { if (showing(cmp) && !saveTitle()) return; UI.close('cmpModal'); store([cmp]); };
+    $('cmpIgnore').onclick = function () { UI.close('cmpModal'); ignore([cmp]); };
+    $('vInfo').onclick = function (e) { if (e.target.closest('[data-act=cmp]')) compare(cur); };
+    function saveTitle() {
+      var t = $('vTitle').value.trim(); $('vErr').textContent = t ? '标题超过 ' + MAX + ' 字' : '请填写标题';
+      $('vErr').classList.toggle('show', !t || t.length > MAX); if (!t || t.length > MAX) return false;
+      cur.title = t; cur.col = $('vCol').textContent; done(); return true;
+    }
+    $('vTitle').oninput = function () { $('vLen').textContent = $('vTitle').value.trim().length + ' / ' + MAX; $('vErr').classList.remove('show'); };
+    $('vDl').onclick = function () { download(cur); body(cur); $('vWarn').hidden = true; };
+    $('vColBtn').onclick = function () { pickCol($('vCol').textContent, function (c) { $('vCol').textContent = c; }); };
+    $('vSave').onclick = function () { if (saveTitle()) UI.toast('已保存'); };
+    $('vIgnore').onclick = function () { ignore([cur]); };
+    $('vIn').onclick = function () { if (saveTitle()) store([cur]); };
+
+    $('rows').onclick = function (e) {
+      var a = e.target.closest('[data-act]'); if (!a) return;
+      var i = byId(a.closest('tr').getAttribute('data-id')), k = a.getAttribute('data-act');
+      if (k === 'view') view(i);
+      else if (k === 'cmp') compare(i);
+      else if (k === 'in') store([i]);
+      else if (k === 'off') offline([i]);
+      else if (k === 'retry') retry([i]);
+      else if (k === 'restore') { restore(i); done(); }
+      else UI.menu(a, (i.imgFail ? [['dl', '重试下载']] : []).concat([['col', '更换栏目'], ['ignore', '忽略']]), function (m) {
+        if (m === 'dl') return download(i);
+        if (m === 'ignore') ignore([i]); else pickCol(i.col, function (c) { i.col = c; done(); });
+      });
+    };
+    $('queryBtn').onclick = $('fStatus').onchange = $('fTask').onchange = $('fWhy').onchange = refilter;
+    if (!TODO) $('stopBtn').onclick = function () { C.askStop(task, render); };
+    $('fKey').onkeydown = function (e) { if (e.key === 'Enter') refilter(); };
+    $('resetBtn').onclick = function () { $('fStatus').value = $('fKey').value = $('fTask').value = $('fWhy').value = $('colKey').value = colNow = ''; refilter(); };
+    window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+    render(); setInterval(function () { if (C.tick() || Content.tick()) render(); }, 900);
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -56,7 +56,7 @@
   border-color: #e2d1ff;
 }
 
-/* 审核抽屉与敏感词命中卡片 */
+/* 审核抽屉 */
 .phase-fields {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
@@ -88,7 +88,6 @@
 }
 .phase-body h3, .review-section h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #595959; }
 .review-section { margin-bottom: 16px; }
-.review-hits { display: grid; gap: 8px; }
 .review-old {
   border: 1px solid #f0f0f0;
   border-radius: 10px;

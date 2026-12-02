@@ -130,6 +130,7 @@
   <script src="common.js"></script>
   <script src="content.js"></script>
   <script src="data.js"></script>
+  <script src="markers.js"></script>
   <script>
     var $ = function (id) { return document.getElementById(id); }, C = Collect;
     var id = +new URLSearchParams(location.search).get('id');
@@ -178,11 +179,8 @@
       history.replaceState(null, '', location.pathname + '?' + QS);
       if (TODO) sessionStorage.setItem('collect-back-todo', location.search);
     }
-    // 拦截原因：命中敏感词写出词和档位
     function holdText(i) {
-      return (i.hold || '').split('；').map(function (r) {
-        return r === '命中敏感词' && i.hits ? r + '：' + i.hits.map(function (h) { return UI.esc(h.word) + '（' + (h.block ? '阻断' : '提示') + '）'; }).join('、') : UI.esc(r);
-      }).join('；');
+      return UI.esc(i.hold || '');
     }
     // 重复：有权限看已有文章的，可点开对比
     function dupArticle(i) { return Content.records.find(function (a) { return a.id === i.dupId && C.canSave(a.col); }); }
@@ -406,19 +404,8 @@
     $('vPrev').onclick = function () { step(-1); };
     $('vNext').onclick = function () { step(1); };
     $('viewDrawer')._dirty = function () { return $('vTitle').value.trim() !== cur.title || $('vCol').textContent !== cur.col; };
-    // 正文里标出命中的敏感词
-    function mark(html, hits) {
-      var doc = new DOMParser().parseFromString(html, 'text/html'), walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), nodes = [];
-      while (walk.nextNode()) nodes.push(walk.currentNode);
-      nodes.forEach(function (n) {
-        var out = UI.esc(n.textContent);
-        hits.forEach(function (h) { uniq(h.text).forEach(function (w) { out = out.split(UI.esc(w)).join('<mark class="' + (h.block ? 'b' : '') + '">' + UI.esc(w) + '</mark>'); }); });
-        var span = doc.createElement('span'); span.innerHTML = out; n.replaceWith(span);
-      });
-      return doc.body.innerHTML;
-    }
-    function page(html) { return '<meta charset="utf-8"><style>body{font:14px/1.9 -apple-system,sans-serif;color:#262626;padding:4px 12px}figure{margin:16px 0}mark{background:#ffe58f}mark.b{background:#ffccc7}</style>' + html; }
-    function content(i) { return mark(i.body ? '<p>' + i.body + '</p>' : C.article(i.raw || i.title, /少于/.test(i.hold) ? 'short' : C.alt(i.url) ? 'alt' : '', i.imgFail), i.hits || []); }
+    function page(html) { return '<meta charset="utf-8"><style>body{font:14px/1.9 -apple-system,sans-serif;color:#262626;padding:4px 12px}figure{margin:16px 0}</style>' + html; }
+    function content(i) { return i.body ? (/<[a-z][\s\S]*>/i.test(i.body) ? i.body : '<p>' + i.body + '</p>') : C.article(i.raw || i.title, /少于/.test(i.hold) ? 'short' : C.alt(i.url) ? 'alt' : '', i.imgFail); }
     function body(i) { $('vFrame').srcdoc = page(content(i)); }
     var cmp = null;
     function compare(i) {

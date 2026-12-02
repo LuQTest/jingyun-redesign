@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内容审核</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="security.css">
+  <link rel="stylesheet" href="content.css">
+  <style>
+    .decide-row { display: flex; gap: 8px; justify-content: flex-end; }
+  </style>
+</head>
+<body data-page-key="review" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="page-stack">
+
+          <div class="card-shell">
+            <div class="list-toolbar">
+              <div class="group">
+                <div class="btn ghost" id="batchBtn">批量审核 ▾</div>
+              </div>
+              <div class="group">
+                <select class="filter-select" id="fCol">
+                  <option value="">全部栏目</option>
+                  <option>签证须知</option><option>常见问题</option><option>办理流程</option><option>通知公告</option><option>新闻动态</option>
+                </select>
+                <div class="date-range"><span class="lbl">提交时间</span><input type="date" id="fFrom" aria-label="开始时间"><span>→</span><input type="date" id="fTo" aria-label="结束时间"></div>
+                <div class="key-search"><input class="filter-input" id="fKey" placeholder="内容标题"><div class="btn ghost" id="queryBtn">⌕</div></div>
+                <div class="btn ghost" id="resetBtn">重置</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                  <thead><tr>
+                    <th style="width:36px;"><input class="select-all" type="checkbox" data-select-all="todoRows"></th>
+                    <th>内容标题</th><th>所属栏目</th><th>创建人</th><th>发布时间</th><th>更新时间</th><th>敏感词</th><th>操作</th>
+                  </tr></thead>
+                  <tbody id="todoRows"></tbody>
+                </table>
+            </div>
+            <div class="pagination-bar" id="pager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 审核抽屉 -->
+  <div class="drawer-mask" id="auditDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div style="display:flex;gap:8px;align-items:center;"><span class="modal-title" id="dTitle"></span><span id="dTags"></span></div>
+        <span class="close-x" data-close>×</span>
+      </div>
+      <div class="drawer-body" id="dBody"></div>
+      <div class="drawer-foot" id="dFoot">
+        <div class="decide-row">
+          <button class="btn danger" id="rejectBtn">驳回</button>
+          <button class="btn primary" id="passBtn">通过</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="content.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="article-pages.js"></script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+[hidden] { display: none !important; }
+#fContent { min-height: 220px; padding: 16px 18px; line-height: 1.85; outline-offset: -2px; font-size: 14px; color: #262626; }
+
+/* 推送栏目与标签：统一紫调圆角多选芯片 */
+.h-form .chip-select { gap: 8px; align-items: center; min-height: 36px; }
+.h-form .chip-select .chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #dde1e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #434343;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s, box-shadow .15s;
+}
+.h-form .chip-select .chip:hover {
+  border-color: #b37feb;
+  color: #722ed1;
+  background: #fcfaff;
+}
+.h-form .chip-select .chip.active {
+  border-color: #722ed1;
+  background: #f9f0ff;
+  color: #531dab;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(114, 46, 209, 0.08);
+}
+.h-form .chip-select .chip.active::before {
+  content: '✓';
+  font-size: 12px;
+  font-weight: 700;
+  color: #722ed1;
+}
+
+/* 富文本工具栏轻量化 */
+.editor-tools { background: #fafafa; gap: 4px; padding: 6px 10px; }
+.editor-tools .btn.ghost.small {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #434343;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.editor-tools .btn.ghost.small:hover {
+  background: #f3ecff;
+  color: #722ed1;
+  border-color: #e2d1ff;
+}
+
+/* 审核抽屉与敏感词命中卡片 */
+.phase-fields {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 0;
+  margin: 0 0 18px;
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.phase-fields dt, .phase-fields dd {
+  padding: 9px 14px;
+  border-bottom: 1px solid #f5f5f5;
+  line-height: 1.6;
+}
+.phase-fields dt:last-of-type, .phase-fields dd:last-of-type { border-bottom: 0; }
+.phase-fields dt { color: #8c8c8c; background: #fafafa; font-weight: 500; }
+.phase-fields dd { margin: 0; color: #262626; background: #fff; overflow-wrap: anywhere; }
+.phase-body {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  background: #fcfcfd;
+  font-size: 14px;
+  line-height: 1.85;
+  color: #262626;
+  overflow-wrap: anywhere;
+}
+.phase-body h3, .review-section h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #595959; }
+.review-section { margin-bottom: 16px; }
+.review-hits { display: grid; gap: 8px; }
+.review-old {
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  background: #fafafa;
+  overflow: hidden;
+  font-size: 13px;
+}
+.review-old summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+  color: #595959;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.review-old summary::-webkit-details-marker { display: none; }
+.review-old summary::after { content: '展开 ▾'; font-size: 12px; font-weight: 400; color: #722ed1; }
+.review-old[open] summary::after { content: '收起 ▴'; }
+.review-old-body {
+  padding: 12px 14px;
+  border-top: 1px solid #f0f0f0;
+  background: #fff;
+  line-height: 1.8;
+  color: #434343;
+}
+.review-old-body h4 { margin: 0 0 8px; font-size: 14px; color: #262626; }
+.phase-picker { display: grid; gap: 6px; margin-top: 12px; max-height: 300px; overflow-y: auto; }
+.phase-picker label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+  font-size: 13px;
+  color: #262626;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.phase-picker label:hover { background: #fcfaff; border-color: #d3adf7; }
+.phase-picker input { accent-color: #722ed1; }
+
+/* 消除原生 button 带来的默认边框与背景 */
+button.mini-tag {
+  appearance: none;
+  border: 1px solid #d3adf7;
+  background: #f9f0ff;
+  color: #531dab;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  transition: background-color .15s, border-color .15s;
+}
+button.mini-tag:hover { background: #efdbff; border-color: #b37feb; }
+button.fold {
+  appearance: none;
+  padding: 0;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sort-input { text-align: center; }
+
+.word-card { border: 1px solid; border-left-width: 3px; border-radius: 10px; padding: 10px 14px; display: grid; gap: 6px; line-height: 1.65; }
+.word-card.block { color: #8f1923; background: #fff6f5; border-color: #f3c4c6; border-left-color: #cf1322; }
+.word-card.warn { color: #704800; background: #fffbf0; border-color: #f0d99e; border-left-color: #d48806; }
+.word-card mark { color: inherit; background: rgba(255, 255, 255, 0.9); padding: 1px 4px; border-radius: 4px; font-weight: 700; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.word-card input { margin-top: 2px; background: #fff; }
+
+/* 表单底部与辅助文字 */
+.edit-foot .check-summary { margin-left: auto; color: #595959; }
+#fTop { border: 0; padding: 0; }
+#pubHint { font-size: 13px; color: #8c8c8c; }
+#fPub { width: 220px; }
+.h-row .search-select { width: 100%; padding: 8px 28px 8px 12px; }
+.h-form .word-card { font-size: 13px; }
+
+.table-actions button.text-link { border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }

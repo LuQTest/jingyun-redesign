@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文章系统</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="security.css">
+  <link rel="stylesheet" href="content.css">
+  <style>
+    .list-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .table td { white-space: nowrap; }
+    .table td.title-td { white-space: normal; min-width: 190px; }
+    .table td:nth-child(5) { white-space: normal; overflow-wrap: anywhere; min-width: 80px; max-width: 100px; }
+    .table td:nth-child(9) { white-space: normal; min-width: 94px; max-width: 94px; }
+    @media (min-width: 1600px) { .table td:nth-child(9) { white-space: nowrap; max-width: none; } }
+    .table th:last-child, .table td:last-child { position: sticky; right: 0; background: #fff; box-shadow: -6px 0 8px -6px rgba(15, 23, 42, .12); }
+    .table thead th:last-child { background: #fafafe; }
+    .sort-input { width: 56px; height: 28px; border: 1px solid #dde1e7; border-radius: 6px; padding: 0 8px; font-size: 13px; text-align: left; outline: none; -moz-appearance: textfield; }
+    .sort-input::-webkit-inner-spin-button { display: none; }
+    .sort-input:focus { border-color: #722ed1; }
+    @media (max-width: 850px) { .list-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body data-page-key="articles" class="page-bg">
+  <div class="container">
+    <header class="header"></header>
+    <div class="main-container">
+      <aside class="sidebar"></aside>
+      <main class="main-content">
+        <div class="breadcrumb"></div>
+        <div class="list-layout">
+          <div class="card-shell col-panel">
+            <div class="panel-name">栏目列表</div>
+            <div class="col-search"><input id="colKey" placeholder="请输入栏目名称" aria-label="栏目名称"><span>⌕</span></div>
+            <div class="col-tree" id="colTree"></div>
+          </div>
+
+          <div class="card-shell">
+            <div class="list-toolbar">
+              <div class="group">
+                <a class="btn primary" href="文章系统-新增编辑.html">新增文章</a>
+                <div class="btn ghost" id="batchBtn">批量操作 ▾</div>
+                <div class="btn ghost" id="sortBtn">保存排序</div>
+              </div>
+              <div class="group">
+                <select class="filter-select" id="fStatus" aria-label="发布状态">
+                  <option value="">所有发布状态</option><option value="draft">草稿</option><option value="unpublished">未发布</option><option value="published">已发布</option>
+                </select>
+                <div class="date-range"><span class="lbl">发布日期</span><input type="date" id="fFrom" aria-label="开始日期"><span>→</span><input type="date" id="fTo" aria-label="结束日期"></div>
+                <div class="key-search"><input class="filter-input" id="fKey" placeholder="关键字检索"><div class="btn ghost" id="queryBtn">⌕</div></div>
+                <div class="btn ghost" id="resetBtn">重置</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;"><input class="select-all" type="checkbox" data-select-all="rows" aria-label="全选"></th>
+                    <th>文章标题</th><th>所属栏目</th><th>排序</th><th>调用码</th>
+                    <th>状态</th><th>浏览量</th><th>创建人</th><th>发布时间</th><th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="pager"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 查看 -->
+  <div class="drawer-mask" id="viewDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-head"><span class="modal-title" id="vTitle"></span><span class="close-x" data-close>×</span></div>
+      <div class="drawer-body" id="vBody"></div>
+    </div>
+  </div>
+
+  <!-- 执行结果 -->
+  <div class="modal-mask" id="resultModal">
+    <div class="modal-panel">
+      <div class="modal-head"><div class="modal-title" id="resultTitle"></div><span class="close-x" data-close>×</span></div>
+      <div class="modal-body">
+        <div class="result-sum">
+          <div class="box ok"><div id="resOk"></div><div class="lbl">成功</div></div>
+          <div class="box skip"><div id="resSkip"></div><div class="lbl">跳过</div></div>
+        </div>
+        <div id="resExtra"></div>
+        <div class="skip-list" id="resList"></div>
+      </div>
+      <div class="modal-foot"><div class="btn primary" data-close>知道了</div></div>
+    </div>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="content.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="article-pages.js"></script>
+</body>
+</html>

@@ -184,36 +184,19 @@
         if (single.orig || single.scheduled || single.review || single.state === 'published') {
           return UI.toast('当前记录不可发布', 'warning');
         }
-        var singleData = C.snapshot(single), singleHits = C.detect(singleData, !!single.linkOnly);
-        if (singleHits.length) {
-          C.log(single, singleHits, '已阻断');
-          var totalHits = singleHits.reduce(function (total, hit) { return total + hit.contexts.length; }, 0);
-          var blockCount = singleHits.filter(function (hit) { return hit.strategy === 'block'; }).length;
-          var warnCount = singleHits.length - blockCount;
-          var detailText = [blockCount ? '阻断提交 ' + blockCount + ' 项' : '', warnCount ? '提示确认 ' + warnCount + ' 项' : ''].filter(Boolean).join('、');
-          return UI.confirm('敏感词检测未通过',
-            '「' + esc(single.title) + '」命中 <b>' + totalHits + '</b> 处敏感词（' + detailText + '），需在编辑页处理后再' + (C.needsReview(single) ? '提交审核' : '发布') + '。',
-            function () { location.href = phaseLink('文章系统-新增编辑.html?id=' + single.id); },
-            { ok: '去编辑页处理' });
-        }
+        var singleData = C.snapshot(single);
         var needAudit = C.needsReview(single);
-        C.publish(single, singleData, [], needAudit);
+        C.publish(single, singleData, needAudit);
         render();
-        return UI.toast(needAudit ? '敏感词检测通过，已提交审核' : (single.scheduled ? '敏感词检测通过，已设为定时发布' : '敏感词检测通过，已发布'));
+        return UI.toast(needAudit ? '已提交审核' : (single.scheduled ? '已设为定时发布' : '已发布'));
       }
       items.forEach(function (item) {
         if (item.orig || item.scheduled || item.review || item.state === 'published') {
           skipped.push(esc(item.title) + ' · 当前记录不可发布');
           return;
         }
-        var data = C.snapshot(item), hits = C.detect(data, !!item.linkOnly);
-        if (hits.length) {
-          C.log(item, hits, '已阻断');
-          var n = hits.reduce(function (total, hit) { return total + hit.contexts.length; }, 0);
-          skipped.push(esc(item.title) + ' · 命中 ' + n + ' 处敏感词，请去编辑页处理');
-          return;
-        }
-        C.publish(item, data, [], C.needsReview(item));
+        var data = C.snapshot(item);
+        C.publish(item, data, C.needsReview(item));
         success++;
       });
       render();
@@ -304,13 +287,11 @@
     var published = original.state === 'published', unpublished = original.state === 'unpublished';
     var bindings = { fTitle: 'title', fSub: 'subtitle', fCode: 'code', fCol: 'col', fLink: 'link', fSource: 'source',
       fSummary: 'summary', fPub: 'pub', fExt: 'extSingle' };
-    var matchFields = { title: 'fTitle', subtitle: 'fSub', keywords: 'kwBox', summary: 'fSummary', body: 'fContent', extSingle: 'fExt' };
     var push = new Set(original.pushTo || []), chosenTags = new Set(original.tags || []);
     var keyword = (original.keywords || '').split('、').filter(Boolean);
     var media = { image: Array.from(original.image || []), files: Array.from(original.files || []) };
-    var related = Array.from(original.related || []), top = !!original.top, hits = [], signature = '';
-    var status = $('checkSummary');
-    function statusChanged() { status.innerHTML = '<span class="status-pill muted">内容已修改，请重新检测</span>'; }
+    var related = Array.from(original.related || []), top = !!original.top;
+    function statusChanged() {}
     function choices(target, names, selected, onChange) {
       target.innerHTML = names.map(function (name, index) {
         return '<button class="chip ' + (selected.has(name) ? 'active' : '') + '" data-index="' + index +
@@ -465,10 +446,6 @@
       $('fContent').contentEditable = 'false';
       return;
     }
-    Object.keys(matchFields).forEach(function (key) {
-      var field = $(matchFields[key]);
-      if (field.matches('input, textarea')) field.addEventListener('input', statusChanged);
-    });
     function values() {
       var data = Object.fromEntries(Object.keys(bindings).map(function (id) { return [bindings[id], $(id).value.trim()]; }));
       return Object.assign(data, {
@@ -485,52 +462,6 @@
       if (timed() && (data.pub ? !future(data.pub) : !draft)) { UI.toast(data.pub ? '定时时间须晚于当前' : '请填写定时时间', 'warning'); return false; }
       return true;
     }
-    function hitSnippet(hit) {
-      var markClass = hit.strategy === 'block' ? 'hit-block' : 'hit-warn';
-      return hit.contexts.map(function (part) {
-        return '<div>' + (part[0].length >= 15 ? '…' : '') + esc(part[0]) +
-          '<mark class="' + markClass + '">' + esc(part[1]) + '</mark>' +
-          esc(part[2]) + (part[2].length >= 15 ? '…' : '') + '</div>';
-      }).join('');
-    }
-    function hitCardHtml(hit, index, forModal) {
-      var isBlock = hit.strategy === 'block';
-      return '<div class="hit-item ' + hit.strategy + '">' +
-        '<div class="hit-head">' +
-          '<span class="hit-word">' + esc(hit.word) + (hit.contexts.length > 1 ? ' ×' + hit.contexts.length : '') + '</span>' +
-          '<span class="mini-tag ' + (isBlock ? 'red">阻断提交' : 'orange">提示确认') + '</span>' +
-          (forModal ? '<span class="mini-tag">' + esc(C.fields[hit.field]) + '</span>' : '') +
-          '<span class="cell-muted">' + esc(hit.cat || '其他') + '</span>' +
-        '</div>' +
-        '<div class="hit-snippet">' + hitSnippet(hit) + '</div>' +
-        (!forModal && !isBlock ? '<textarea id="reason-' + index + '" class="form-textarea" rows="2" placeholder="请说明保留该词的原因，供审核员复核（必填）">' + esc(hit.reason || '') + '</textarea>' : '') +
-      '</div>';
-    }
-    function scan(data) {
-      var prior = new Map(hits.map(function (hit) { return [hit.field + hit.word, hit.reason]; }));
-      hits = C.detect(data, !!original.linkOnly);
-      signature = JSON.stringify(data);
-      var panels = document.querySelectorAll('.field-hits');
-      panels.forEach(function (panel) { panel.textContent = ''; });
-      hits.forEach(function (hit, index) {
-        var panel = document.querySelector('[data-for="' + matchFields[hit.field] + '"]');
-        if (!panel) return;
-        hit.reason = prior.get(hit.field + hit.word) || '';
-        panel.insertAdjacentHTML('beforeend', hitCardHtml(hit, index, false));
-        var reason = panel.querySelector('#reason-' + index);
-        if (reason) reason.oninput = function () { hit.reason = reason.value.trim(); reason.classList.remove('field-error'); };
-      });
-      var b = hits.filter(function (hit) { return hit.strategy === 'block'; }).length;
-      var w = hits.length - b;
-      var hasExt = hits.some(function (hit) { return hit.field === 'extSingle'; });
-      status.innerHTML = hits.length
-        ? (b ? '<span class="status-pill err">阻断提交 ' + b + '</span>' : '') +
-          (w ? '<span class="status-pill warn">提示确认 ' + w + '</span>' : '') +
-          (hasExt ? '<span class="mini-tag purple">含扩展属性</span>' : '')
-        : '<span class="status-pill ok">敏感词未命中</span>';
-      return hits;
-    }
-    function count(matches) { return matches.reduce(function (total, hit) { return total + hit.contexts.length; }, 0); }
     function persistKeywords() {
       addKeyword();
       keyword.forEach(function (word) { siteKeywords.add(word); });
@@ -539,7 +470,6 @@
     function saveDraft() {
       var data = values();
       if (!validate(data, true)) return;
-      var matches = count(scan(data));
       if (item) Object.assign(item, data, { qualified: false, scheduled: false });
       else item = C.create(data);
       persistKeywords();
@@ -547,10 +477,9 @@
       $('pageTitle').textContent = '编辑文章';
       $('statePill').innerHTML = badge(item);
       history.replaceState(null, '', phaseLink('文章系统-新增编辑.html?id=' + item.id));
-      UI.toast(matches ? '已保存，命中 ' + matches + ' 处敏感词，提交前需处理' : '已保存', matches ? 'warning' : 'success');
+      UI.toast('已保存', 'success');
     }
     $('saveBtn').onclick = $('saveUnpublished').onclick = saveDraft;
-    $('checkBtn').onclick = function () { scan(values()); };
     $('previewBtn').onclick = function () {
       var data = values();
       $('pvTitle').textContent = data.title || '预览';
@@ -560,32 +489,11 @@
     $('submitBtn').onclick = function () {
       var data = values();
       if (!validate(data)) return;
-      if (signature !== JSON.stringify(data)) scan(data);
-      var blocks = hits.filter(function (hit) { return hit.strategy === 'block'; });
-      if (blocks.length) {
-        C.log(Object.assign({ id: item ? item.id : '' }, data), blocks, '已阻断');
-        $('blockTitle').textContent = C.audit ? '无法提交审核' : '无法发布';
-        $('blockText').textContent = '以下 ' + blocks.length + ' 项内容命中「阻断提交」类敏感词，请修改消除后再提交：';
-        $('blockList').innerHTML = blocks.map(function (hit, index) { return hitCardHtml(hit, index, true); }).join('');
-        return UI.open('blockModal');
-      }
-      var missing = hits.findIndex(function (hit) { return !hit.reason; });
-      if (missing !== -1) {
-        var target = $('reason-' + missing);
-        if (target) {
-          var pane = target.closest('[data-pane]').dataset.pane.split(':')[1];
-          document.querySelector('[data-tab="' + pane + '"]').click();
-          target.classList.add('field-error');
-          target.focus();
-        }
-        return UI.toast('请填写全部敏感词保留说明', 'warning');
-      }
       function submit() {
         persistKeywords();
         if (!item) item = C.create(data);
         if (!C.audit || item.state !== 'published') item.qualified = false;
-        C.publish(item, data, hits, C.audit);
-        if (hits.length) C.log(Object.assign({}, item, data), hits, '提示放行');
+        C.publish(item, data, C.audit);
         location.href = phaseLink('文章系统-列表.html');
       }
       if (published && C.audit) UI.confirm('提交审核', '审核期间前台显示原内容；如被驳回，本次修改不保留', submit, { ok: '提交审核' });
@@ -605,16 +513,14 @@
       });
       $('todoRows').innerHTML = items.map(function (item) {
         var data = item.review.data;
-        var hitLen = (item.review.hits || []).length;
         var kindTag = item.state === 'published'
           ? '<span class="mini-tag orange">已发布修改</span>'
           : '<span class="mini-tag purple">新稿</span>';
         return '<tr data-id="' + item.id + '"><td><input class="row-check" type="checkbox" aria-label="选择审核记录"></td><td><div class="title-cell"><strong>' +
           esc(data.title || item.title) + '</strong><div class="sub">ID ' + item.id + ' ' + kindTag + '</div></div></td><td>' + esc(data.col || item.col) + '</td><td>' + esc(data.by || item.by || '超级管理员') +
           '</td><td class="cell-muted">' + esc(date(data.pub)) + '</td><td class="cell-muted">' + esc(date(item.review.at || '2026-11-30T14:30')) +
-          '</td><td>' + (hitLen ? '<span class="status-pill warn">提示确认 ' + hitLen + '</span>' : '<span class="cell-muted">未命中</span>') +
           '</td><td><div class="table-actions"><button class="text-link" data-id="' + item.id + '">审核</button></div></td></tr>';
-      }).join('') || '<tr class="empty-row"><td colspan="8"><div class="empty-state"><strong>没有待审核内容</strong></div></td></tr>';
+      }).join('') || '<tr class="empty-row"><td colspan="7"><div class="empty-state"><strong>没有待审核内容</strong></div></td></tr>';
       UI.pager($('pager'), items.length);
       UI.syncBatch('todoRows');
     }
@@ -623,26 +529,13 @@
       if (!button) return;
       active = article(button.dataset.id);
       var data = Object.assign({}, active, active.review.data);
-      var reviewHits = active.review.hits || [];
       var isEdit = active.state === 'published';
       var isScheduled = data.pub && C.time(data.pub) > Date.now();
       $('dTitle').textContent = data.title;
       $('dTags').innerHTML = (isEdit ? '<span class="mini-tag orange">已发布修改</span>' : '<span class="mini-tag purple">新稿</span>') +
-        (isScheduled ? ' <span class="mini-tag purple">定时上线 ' + esc(date(data.pub)) + '</span>' : '') +
-        (reviewHits.length ? ' <span class="status-pill warn">提示确认 ' + reviewHits.length + '</span>' : '');
-      var bodyWords = reviewHits.filter(function (hit) { return !hit.field || hit.field === 'body'; }).map(function (hit) { return hit.word; });
-      var bodyHtml = highlightHtml(rich(data.body), bodyWords);
+        (isScheduled ? ' <span class="mini-tag purple">定时上线 ' + esc(date(data.pub)) + '</span>' : '');
+      var bodyHtml = rich(data.body);
       var html = '';
-      if (reviewHits.length) {
-        html += '<section class="review-section" id="review-matches"><div class="block-title">敏感词命中 <span class="status-pill warn">提示确认 ' + reviewHits.length + '</span></div><div class="hit-list">' +
-          reviewHits.map(function (hit) {
-            return '<div class="hit-item warn"><div class="hit-head"><span class="hit-word">' + esc(hit.word) + '</span>' +
-              '<span class="mini-tag orange">提示确认</span><span class="mini-tag">' + esc(C.fields[hit.field] || hit.field || '详细内容') + '</span></div>' +
-              '<div class="hit-note"><span class="cell-muted">保留说明：</span>' + esc(hit.reason || '—') + '</div></div>';
-          }).join('') + '</div></section>';
-      } else {
-        html += '<section class="review-section" id="review-matches"><div class="block-title">敏感词命中 <span class="status-pill ok">未命中</span></div></section>';
-      }
       html += '<div><div class="block-title">基本信息</div>' +
         infoGrid(data, isScheduled ? '定时待上线（审核通过后生效）' : '审核中', [['提交时间', date(active.review.at || '2026-11-30T14:30')]]) +
         '</div>';
@@ -668,9 +561,7 @@
       var items = UI.checked('todoRows').map(function (node) { return article(node.closest('tr').dataset.id); });
       var yes = action === 'pass';
       var word = yes ? '通过' : '驳回';
-      var hitRows = items.filter(function (item) { return item.review && item.review.hits && item.review.hits.length; }).length;
-      var extra = yes && hitRows ? '<div class="alert-bar warn" style="margin-top:10px;"><span>其中 <b>' + hitRows + '</b> 条命中提示确认类敏感词，建议逐条查看保留说明后再通过。</span></div>' : '';
-      UI.confirm('批量' + word, '确认' + word + ' ' + items.length + ' 条审核记录？' + extra, function () {
+      UI.confirm('批量' + word, '确认' + word + ' ' + items.length + ' 条审核记录？', function () {
         decide(items, yes);
       }, { danger: !yes, ok: '确认' + word });
     });

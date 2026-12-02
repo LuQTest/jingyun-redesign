@@ -30,10 +30,6 @@
       { key: 'articles', label: '文章系统', href: '文章系统-列表.html' },
       { key: 'article-edit', label: '新增 / 编辑文章', href: '', hidden: true, under: 'articles' },
       { key: 'review', label: '内容审核', href: '内容审核.html' }
-    ]},
-    { id: 'security', scope: 'site', label: '系统管理', icon: iconGear, items: [
-      { key: 'words', label: '敏感词库管理', href: '敏感词库管理.html' },
-      { key: 'word-logs', label: '敏感词命中日志', href: '敏感词命中日志.html' }
     ]}
   ];
 
