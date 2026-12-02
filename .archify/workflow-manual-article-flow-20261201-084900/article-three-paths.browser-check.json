@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "1c5a2cac-3f84-4d61-847f-02269f367ece",
+  "deliveryReceiptId": "09414eaa-e753-49b2-9606-c0f950a69865",
   "artifact": {
     "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/article-three-paths.html",
-    "sha256": "a057901c826f63144c118a2ec67d4e091416662b225c43b7262d493ec90fb0c6",
+    "sha256": "d9072f209f99eda35d9ed74cbf0e57c96bf243d8c8f6a1c80d452209c65f0139",
     "bytes": 983522
   },
   "state": {

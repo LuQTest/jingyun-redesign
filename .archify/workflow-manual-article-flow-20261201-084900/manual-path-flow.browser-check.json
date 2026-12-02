@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "5e970b4d-6055-4393-b37e-70600bf98c1e",
+  "deliveryReceiptId": "b9647ae7-cac1-4e34-9659-377e54344789",
   "artifact": {
     "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/manual-path-flow.html",
-    "sha256": "34c4b1ee960bd9016be03db3a64775cebb8c20e0b6afe8e3db90da82cf401c0d",
-    "bytes": 977486
+    "sha256": "2b50073dcb11529f74534f706dfe5222df523fa126d9ae3718677b27e19a4f6d",
+    "bytes": 977705
   },
   "state": {
     "detail": "read",

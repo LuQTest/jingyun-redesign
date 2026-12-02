@@ -5,15 +5,15 @@
   "status": "pass",
   "type": "workflow",
   "quality": "showcase",
-  "startedAt": "2026-12-01T16:58:27.347Z",
+  "startedAt": "2026-12-01T18:05:43.143Z",
   "specification": {
     "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.candidate.json",
-    "sha256": "813b07ba3b1a8649496ff39ef13c753614c888ca0063d8ec4d760c4fe56bc7bc",
+    "sha256": "ceada1eda9f92bb6850a17264a40828808cf5abc6ebcf5a78464b703c3a5d80b",
     "bytes": 4725
   },
   "artifact": {
     "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.html",
-    "sha256": "6e2e5727dd21c5386cc2176d323ff8d66ed71ad6671ad819342c2132620d5cfa",
+    "sha256": "367496b5548a5dfff1abacfb45c31c89feee20962813d289d4db3d6a6c28faaa",
     "bytes": 942629
   },
   "stages": {
@@ -38,7 +38,7 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "813b07ba3b1a8649496ff39ef13c753614c888ca0063d8ec4d760c4fe56bc7bc",
+          "sha256": "ceada1eda9f92bb6850a17264a40828808cf5abc6ebcf5a78464b703c3a5d80b",
           "bytes": 4725
         },
         "validation": {
@@ -54,7 +54,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 345,
+      "durationMs": 366,
       "command": [
         "/usr/local/bin/node",
         "/Users/luqiang/.agents/skills/archify/bin/archify.mjs",
@@ -68,18 +68,18 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "ba007603-16c6-4cc8-85d9-41cd4dae8337",
+        "receiptId": "2d8c15b5-3908-4d66-ad9d-f8ced7231128",
         "ok": true,
         "command": "deliver",
         "type": "workflow",
         "input": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.candidate.json",
         "output": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.html",
         "specification": {
-          "sha256": "813b07ba3b1a8649496ff39ef13c753614c888ca0063d8ec4d760c4fe56bc7bc",
+          "sha256": "ceada1eda9f92bb6850a17264a40828808cf5abc6ebcf5a78464b703c3a5d80b",
           "bytes": 4725
         },
         "artifact": {
-          "sha256": "6e2e5727dd21c5386cc2176d323ff8d66ed71ad6671ad819342c2132620d5cfa",
+          "sha256": "367496b5548a5dfff1abacfb45c31c89feee20962813d289d4db3d6a6c28faaa",
           "bytes": 942629
         },
         "validation": {
@@ -106,7 +106,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 118,
+      "durationMs": 122,
       "command": [
         "/usr/local/bin/node",
         "/Users/luqiang/.agents/skills/archify/bin/archify.mjs",
@@ -118,7 +118,7 @@
         "ok": true,
         "file": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.html",
         "artifact": {
-          "sha256": "6e2e5727dd21c5386cc2176d323ff8d66ed71ad6671ad819342c2132620d5cfa",
+          "sha256": "367496b5548a5dfff1abacfb45c31c89feee20962813d289d4db3d6a6c28faaa",
           "bytes": 942629
         },
         "checks": [
@@ -236,13 +236,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "ba007603-16c6-4cc8-85d9-41cd4dae8337"
+        "deliveryReceiptId": "2d8c15b5-3908-4d66-ad9d-f8ced7231128"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1650,
+      "durationMs": 1703,
       "command": [
         "/usr/local/bin/node",
         "/Users/luqiang/.agents/skills/archify/bin/archify.mjs",
@@ -260,10 +260,10 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "ba007603-16c6-4cc8-85d9-41cd4dae8337",
+        "deliveryReceiptId": "2d8c15b5-3908-4d66-ad9d-f8ced7231128",
         "artifact": {
           "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.html",
-          "sha256": "6e2e5727dd21c5386cc2176d323ff8d66ed71ad6671ad819342c2132620d5cfa",
+          "sha256": "367496b5548a5dfff1abacfb45c31c89feee20962813d289d4db3d6a6c28faaa",
           "bytes": 942629
         },
         "state": {
@@ -1442,8 +1442,8 @@
     "browserCheckReceipt": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/offline-restore-flow.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-01T16:58:29.653Z",
-  "durationMs": 2306,
+  "finishedAt": "2026-12-01T18:05:45.522Z",
+  "durationMs": 2378,
   "update": {
     "status": "current",
     "installedVersion": "3.3.4",

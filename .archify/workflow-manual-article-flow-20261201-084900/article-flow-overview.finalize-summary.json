@@ -7,12 +7,12 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/article-flow-overview.candidate.json",
-    "sha256": "cfde7d69ac73a6b16bd22f904d850818201eadcf5bba5491aac4e5c1dc73ba6e",
+    "sha256": "de52f962ea900318f3dc4094eb06500e1953f4b338e79cd2d4b4935201a499e4",
     "bytes": 7222
   },
   "artifact": {
     "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/article-flow-overview.html",
-    "sha256": "a1b0ef7a8f8fe8280749ad7063105825d7419b8da41e4517cdedb84df36328ab",
+    "sha256": "1dc15cbbd96566678b6685b40fbfe0b2c34d2b7d234fa5a186ece653cf119014",
     "bytes": 953757
   },
   "gates": {
@@ -43,7 +43,7 @@
     "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 2323,
+  "durationMs": 2460,
   "browserCheck": {
     "requested": true,
     "ran": true

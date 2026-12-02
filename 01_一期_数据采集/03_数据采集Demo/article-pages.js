@@ -34,7 +34,7 @@
       '">' + state[item.state] + '</span>' + (item.rejected ? ' <span class="mini-tag orange">审核未通过</span>' : '');
   }
   function date(value) { return (value || '—').replace('T', ' '); }
-  function detail(item, publication) {
+  function detail(item, publication, bodyHtml) {
     var pairs = [
       ['所属栏目', item.col], ['推送栏目', (item.pushTo || []).join('、')], ['标题', item.title], ['副标题', item.subtitle],
       ['调用码', item.code], ['关键字', item.keywords], ['跳转链接', item.link], ['内容来源', item.source],
@@ -45,7 +45,36 @@
     ];
     return '<dl class="phase-fields">' + pairs.map(function (pair) {
       return '<dt>' + pair[0] + '</dt><dd>' + esc(pair[1] || '—') + '</dd>';
-    }).join('') + '</dl><section class="phase-body"><h3>详细内容</h3>' + (rich(item.body) || '—') + '</section>';
+    }).join('') + '</dl><section class="phase-body"><h3>详细内容</h3>' + (bodyHtml !== undefined ? (bodyHtml || '—') : (rich(item.body) || '—')) + '</section>';
+  }
+  function highlightHtml(html, words) {
+    if (!html || !words || !words.length) return html;
+    var parsed = new DOMParser().parseFromString(html, 'text/html');
+    var tokens = Array.from(new Set(words.filter(Boolean))).sort(function (a, b) { return b.length - a.length; });
+    if (!tokens.length) return html;
+    var pattern = new RegExp('(' + tokens.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi');
+    function walk(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!pattern.test(node.textContent)) return;
+        pattern.lastIndex = 0;
+        var frag = document.createDocumentFragment();
+        var last = 0, match;
+        while ((match = pattern.exec(node.textContent)) !== null) {
+          if (match.index > last) frag.appendChild(document.createTextNode(node.textContent.slice(last, match.index)));
+          var mark = document.createElement('mark');
+          mark.className = 'hit-warn';
+          mark.textContent = match[0];
+          frag.appendChild(mark);
+          last = match.index + match[0].length;
+        }
+        if (last < node.textContent.length) frag.appendChild(document.createTextNode(node.textContent.slice(last)));
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName !== 'MARK') {
+        Array.from(node.childNodes).forEach(walk);
+      }
+    }
+    Array.from(parsed.body.childNodes).forEach(walk);
+    return parsed.body.innerHTML;
   }
   function timeMatch(value) {
     var from = $('fFrom').value, to = $('fTo').value, day = (value || '').slice(0, 10);
@@ -124,6 +153,28 @@
     }
     function publishRows(items) {
       var success = 0, skipped = [];
+      if (items.length === 1) {
+        var single = items[0];
+        if (single.orig || single.scheduled || single.review || single.state === 'published') {
+          return UI.toast('当前记录不可发布', 'warning');
+        }
+        var singleData = C.snapshot(single), singleHits = C.detect(singleData, !!single.linkOnly);
+        if (singleHits.length) {
+          C.log(single, singleHits, '已阻断');
+          var totalHits = singleHits.reduce(function (total, hit) { return total + hit.contexts.length; }, 0);
+          var blockCount = singleHits.filter(function (hit) { return hit.strategy === 'block'; }).length;
+          var warnCount = singleHits.length - blockCount;
+          var detailText = [blockCount ? '阻断提交 ' + blockCount + ' 项' : '', warnCount ? '提示确认 ' + warnCount + ' 项' : ''].filter(Boolean).join('、');
+          return UI.confirm('敏感词检测未通过',
+            '「' + esc(single.title) + '」命中 <b>' + totalHits + '</b> 处敏感词（' + detailText + '），需在编辑页处理后再' + (C.needsReview(single) ? '提交审核' : '发布') + '。',
+            function () { location.href = phaseLink('文章系统-新增编辑.html?id=' + single.id); },
+            { ok: '去编辑页处理' });
+        }
+        var needAudit = C.needsReview(single);
+        C.publish(single, singleData, [], needAudit);
+        render();
+        return UI.toast(needAudit ? '敏感词检测通过，已提交审核' : (single.scheduled ? '敏感词检测通过，已设为定时发布' : '敏感词检测通过，已发布'));
+      }
       items.forEach(function (item) {
         if (item.orig || item.scheduled || item.review || item.state === 'published') {
           skipped.push(esc(item.title) + ' · 当前记录不可发布');
@@ -132,7 +183,8 @@
         var data = C.snapshot(item), hits = C.detect(data, !!item.linkOnly);
         if (hits.length) {
           C.log(item, hits, '已阻断');
-          skipped.push(esc(item.title) + ' · 命中敏感词，请去编辑页处理');
+          var n = hits.reduce(function (total, hit) { return total + hit.contexts.length; }, 0);
+          skipped.push(esc(item.title) + ' · 命中 ' + n + ' 处敏感词，请去编辑页处理');
           return;
         }
         C.publish(item, data, [], C.needsReview(item));
@@ -232,7 +284,7 @@
     var media = { image: Array.from(original.image || []), files: Array.from(original.files || []) };
     var related = Array.from(original.related || []), top = !!original.top, hits = [], signature = '';
     var status = $('checkSummary');
-    function statusChanged() { status.textContent = '内容已修改，请重新检测'; }
+    function statusChanged() { status.innerHTML = '<span class="status-pill muted">内容已修改，请重新检测</span>'; }
     function choices(target, names, selected, onChange) {
       target.innerHTML = names.map(function (name, index) {
         return '<button class="chip ' + (selected.has(name) ? 'active' : '') + '" data-index="' + index +
@@ -406,6 +458,27 @@
       if (timed() && (data.pub ? !future(data.pub) : !draft)) { UI.toast(data.pub ? '定时时间须晚于当前' : '请填写定时时间', 'warning'); return false; }
       return true;
     }
+    function hitSnippet(hit) {
+      var markClass = hit.strategy === 'block' ? 'hit-block' : 'hit-warn';
+      return hit.contexts.map(function (part) {
+        return '<div>' + (part[0].length >= 15 ? '…' : '') + esc(part[0]) +
+          '<mark class="' + markClass + '">' + esc(part[1]) + '</mark>' +
+          esc(part[2]) + (part[2].length >= 15 ? '…' : '') + '</div>';
+      }).join('');
+    }
+    function hitCardHtml(hit, index, forModal) {
+      var isBlock = hit.strategy === 'block';
+      return '<div class="hit-item ' + hit.strategy + '">' +
+        '<div class="hit-head">' +
+          '<span class="hit-word">' + esc(hit.word) + (hit.contexts.length > 1 ? ' ×' + hit.contexts.length : '') + '</span>' +
+          '<span class="mini-tag ' + (isBlock ? 'red">阻断提交' : 'orange">提示确认') + '</span>' +
+          (forModal ? '<span class="mini-tag">' + esc(C.fields[hit.field]) + '</span>' : '') +
+          '<span class="cell-muted">' + esc(hit.cat || '其他') + '</span>' +
+        '</div>' +
+        '<div class="hit-snippet">' + hitSnippet(hit) + '</div>' +
+        (!forModal && !isBlock ? '<textarea id="reason-' + index + '" class="form-textarea" rows="2" placeholder="请说明保留该词的原因，供审核员复核（必填）">' + esc(hit.reason || '') + '</textarea>' : '') +
+      '</div>';
+    }
     function scan(data) {
       var prior = new Map(hits.map(function (hit) { return [hit.field + hit.word, hit.reason]; }));
       hits = C.detect(data, !!original.linkOnly);
@@ -415,19 +488,19 @@
       hits.forEach(function (hit, index) {
         var panel = document.querySelector('[data-for="' + matchFields[hit.field] + '"]');
         if (!panel) return;
-        var card = document.createElement('div');
-        card.className = 'word-card ' + hit.strategy;
         hit.reason = prior.get(hit.field + hit.word) || '';
-        card.innerHTML = '<strong>' + esc(hit.word) + ' ×' + hit.contexts.length + ' · ' +
-          (hit.strategy === 'block' ? '阻断提交' : '提示确认') + '</strong>' +
-          hit.contexts.map(function (part) { return '<div>' + esc(part[0]) + '<mark>' + esc(part[1]) + '</mark>' + esc(part[2]) + '</div>'; }).join('') +
-          (hit.strategy === 'warn' ? '<label for="reason-' + index + '">请说明保留该词的原因（必填）</label><input id="reason-' + index +
-            '" class="form-input" value="' + esc(hit.reason) + '">' : '');
-        var reason = card.querySelector('input');
-        if (reason) reason.oninput = function () { hit.reason = reason.value.trim(); };
-        panel.append(card);
+        panel.insertAdjacentHTML('beforeend', hitCardHtml(hit, index, false));
+        var reason = panel.querySelector('#reason-' + index);
+        if (reason) reason.oninput = function () { hit.reason = reason.value.trim(); reason.classList.remove('field-error'); };
       });
-      status.textContent = hits.length ? '命中 ' + count(hits) + ' 处' + (hits.some(function (hit) { return hit.field === 'extSingle'; }) ? '，含扩展属性' : '') : '未命中敏感词';
+      var b = hits.filter(function (hit) { return hit.strategy === 'block'; }).length;
+      var w = hits.length - b;
+      var hasExt = hits.some(function (hit) { return hit.field === 'extSingle'; });
+      status.innerHTML = hits.length
+        ? (b ? '<span class="status-pill err">阻断提交 ' + b + '</span>' : '') +
+          (w ? '<span class="status-pill warn">提示确认 ' + w + '</span>' : '') +
+          (hasExt ? '<span class="mini-tag purple">含扩展属性</span>' : '')
+        : '<span class="status-pill ok">敏感词未命中</span>';
       return hits;
     }
     function count(matches) { return matches.reduce(function (total, hit) { return total + hit.contexts.length; }, 0); }
@@ -447,8 +520,8 @@
       $('pageTitle').textContent = '编辑文章';
       $('statePill').innerHTML = badge(item);
       history.replaceState(null, '', phaseLink('文章系统-新增编辑.html?id=' + item.id));
-      status.textContent = matches ? '已保存，命中 ' + matches + ' 处' : '已保存';
-      UI.toast(status.textContent);
+      status.innerHTML = matches ? '<span class="status-pill warn">已保存，命中 ' + matches + ' 处敏感词</span>' : '<span class="status-pill ok">已保存</span>';
+      UI.toast(matches ? '已保存，命中 ' + matches + ' 处敏感词' : '已保存');
     }
     $('saveBtn').onclick = $('saveUnpublished').onclick = saveDraft;
     $('checkBtn').onclick = function () { scan(values()); };
@@ -465,9 +538,10 @@
       var blocks = hits.filter(function (hit) { return hit.strategy === 'block'; });
       if (blocks.length) {
         C.log(Object.assign({ id: item ? item.id : '' }, data), blocks, '已阻断');
-        return UI.confirm(C.audit ? '无法提交审核' : '无法发布', blocks.map(function (hit) {
-          return esc(C.fields[hit.field]) + ' · ' + esc(hit.word) + ' ×' + hit.contexts.length;
-        }).join('<br>'), function () {}, { ok: '知道了', alert: true });
+        $('blockTitle').textContent = C.audit ? '无法提交审核' : '无法发布';
+        $('blockText').textContent = '以下 ' + blocks.length + ' 项内容命中「阻断提交」类敏感词，请修改消除后再提交：';
+        $('blockList').innerHTML = blocks.map(function (hit, index) { return hitCardHtml(hit, index, true); }).join('');
+        return UI.open('blockModal');
       }
       var missing = hits.findIndex(function (hit) { return !hit.reason; });
       if (missing !== -1) {
@@ -475,6 +549,7 @@
         if (target) {
           var pane = target.closest('[data-pane]').dataset.pane.split(':')[1];
           document.querySelector('[data-tab="' + pane + '"]').click();
+          target.classList.add('field-error');
           target.focus();
         }
         return UI.toast('请填写全部敏感词保留说明', 'warning');
@@ -501,11 +576,13 @@
       });
       $('todoRows').innerHTML = items.map(function (item) {
         var data = item.review.data;
+        var hitLen = (item.review.hits || []).length;
         return '<tr data-id="' + item.id + '"><td><input class="row-check" type="checkbox" aria-label="选择审核记录"></td><td><div class="title-cell"><strong>' +
           esc(data.title || item.title) + '</strong><div class="sub">ID ' + item.id + (item.state === 'published' ? ' · 已发布修改' : '') + '</div></div></td><td>' + esc(data.col || item.col) + '</td><td>' + esc(data.by || item.by || '超级管理员') +
           '</td><td class="cell-muted">' + esc(date(data.pub)) + '</td><td class="cell-muted">' + esc(date(item.review.at || '2026-11-30T14:30')) +
+          '</td><td>' + (hitLen ? '<span class="status-pill warn">提示确认 ' + hitLen + '</span>' : '<span class="cell-muted">未命中</span>') +
           '</td><td><div class="table-actions"><button class="text-link" data-id="' + item.id + '">审核</button></div></td></tr>';
-      }).join('') || '<tr class="empty-row"><td colspan="7">没有待审核内容</td></tr>';
+      }).join('') || '<tr class="empty-row"><td colspan="8">没有待审核内容</td></tr>';
       UI.pager($('pager'), items.length);
       UI.syncBatch('todoRows');
     }
@@ -514,14 +591,20 @@
       if (!button) return;
       active = article(button.dataset.id);
       var data = Object.assign({}, active, active.review.data);
+      var reviewHits = active.review.hits || [];
       $('dTitle').textContent = data.title;
-      $('dTags').textContent = '';
-      var matched = active.review.hits.map(function (hit) {
-        return '<div class="word-card warn"><strong>' + esc(hit.word) + '</strong><div>命中字段：' + esc(C.fields[hit.field]) +
-          '</div><div>保留说明：' + esc(hit.reason || '—') + '</div></div>';
+      $('dTags').innerHTML = reviewHits.length ? '<span class="status-pill warn">提示确认 ' + reviewHits.length + '</span>' : '';
+      var bodyWords = reviewHits.filter(function (hit) { return !hit.field || hit.field === 'body'; }).map(function (hit) { return hit.word; });
+      var bodyHtml = highlightHtml(rich(data.body), bodyWords);
+      var matched = reviewHits.map(function (hit) {
+        return '<div class="hit-item warn"><div class="hit-head"><span class="hit-word">' + esc(hit.word) + '</span>' +
+          '<span class="mini-tag orange">提示确认</span><span class="mini-tag">' + esc(C.fields[hit.field] || hit.field || '详细内容') + '</span></div>' +
+          '<div class="hit-note"><span class="cell-muted">保留说明：</span>' + esc(hit.reason || '—') + '</div></div>';
       }).join('') || '<div class="cell-muted" style="font-size:13px;">未命中敏感词</div>';
-      $('dBody').innerHTML = detail(data, data.pub && C.time(data.pub) > Date.now() ? '未发布' : '审核中') +
-        '<section class="review-section" id="review-matches"><h3>敏感词命中</h3><div class="review-hits">' + matched + '</div></section>';
+      $('dBody').innerHTML = detail(data, data.pub && C.time(data.pub) > Date.now() ? '未发布' : '审核中', bodyHtml) +
+        '<section class="review-section" id="review-matches"><div class="block-title">敏感词命中' +
+        (reviewHits.length ? ' <span class="status-pill warn">提示确认 ' + reviewHits.length + '</span>' : '') +
+        '</div><div class="hit-list">' + matched + '</div></section>';
       if (active.state === 'published') $('dBody').insertAdjacentHTML('beforeend',
         '<details class="review-old"><summary>前台当前版本</summary><div class="review-old-body"><h4>' + esc(active.title) + '</h4>' + rich(active.body) + '</div></details>');
       UI.open('auditDrawer');
@@ -538,7 +621,9 @@
       var items = UI.checked('todoRows').map(function (node) { return article(node.closest('tr').dataset.id); });
       var yes = action === 'pass';
       var word = yes ? '通过' : '驳回';
-      UI.confirm('批量' + word, '确认' + word + ' ' + items.length + ' 条审核记录？', function () {
+      var hitRows = items.filter(function (item) { return item.review && item.review.hits && item.review.hits.length; }).length;
+      var extra = yes && hitRows ? '<div class="alert-bar warn" style="margin-top:10px;"><span>其中 <b>' + hitRows + '</b> 条命中提示确认类敏感词，建议逐条查看保留说明后再通过。</span></div>' : '';
+      UI.confirm('批量' + word, '确认' + word + ' ' + items.length + ' 条审核记录？' + extra, function () {
         decide(items, yes);
       }, { danger: !yes, ok: '确认' + word });
     });

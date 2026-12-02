@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "4229a0f1-bc2c-4748-98e5-f504933788c5",
+  "deliveryReceiptId": "f4130f6b-0225-491e-a290-51d150786557",
   "artifact": {
     "path": "/Users/luqiang/Documents/trae_projects/Work/项目/景云搜索改版/.archify/workflow-manual-article-flow-20261201-084900/auto-draft-flow.html",
-    "sha256": "bbf124d3091aab2fed1f6e547abf2cd08d97ce9d7d0eb666f6f7b522dcd20af0",
-    "bytes": 1004520
+    "sha256": "d45d9db2f935b26c267e2795fe8b3ab5ea8bc981b2e5b22109731d054d3beef8",
+    "bytes": 1004739
   },
   "state": {
     "detail": "read",
