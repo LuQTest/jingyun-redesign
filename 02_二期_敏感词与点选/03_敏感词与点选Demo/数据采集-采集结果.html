@@ -136,7 +136,8 @@
     // view=todo 为「待处理」：本站点全部任务的待入库和重复文章；否则为单个任务的采集结果
     var TODO = new URLSearchParams(location.search).get('view') === 'todo';
     var task = TODO ? null : C.db.tasks.filter(function (t) { return t.id === id; })[0] || C.db.tasks[0];
-    var cur = null, colDone = null, MAX = 100, QS = new URLSearchParams(location.search);
+    var cur = null, colDone = null, MAX_BYTES = 2000, QS = new URLSearchParams(location.search);
+    function utf8Bytes(s) { return new TextEncoder().encode(String(s || '')).length; }
     // 已选编号跨页保留；listed 为当前筛选结果，order 为预览的上一篇、下一篇顺序
     var sel = $('rows')._sel = new Set(), P = { page: +QS.get('page') || 1, size: 20 }, listed = [], order = [];
     var canIn = C.ingest && C.add;
@@ -307,7 +308,8 @@
           // 提交时是待入库，入库过程中因同网址文章先入库变为重复
           if (shown[k] === 'pending' && i.st === 'dup') return skips.push([i, '已变为重复，请确认后再入库']);
           if (!canIn) return skips.push([i, '缺少入库或文章新增权限']);
-          if (i.title.length > 100) return skips.push([i, '标题超长']);
+          if (!i.title || !i.title.trim()) return skips.push([i, '标题为空']);
+          if (utf8Bytes(i.title.trim()) > MAX_BYTES) return skips.push([i, '标题超长']);
           if (!C.canSave(i.col)) return skips.push([i, '无「' + i.col + '」栏目授权']);
           C.put(C.taskOf(i), i); ok.push(i);
         });
@@ -315,7 +317,7 @@
         if (inView) { if (ready(cur)) view(cur); else advance(); }
         finish('入库结果', '入库', ok.length, skips, ok.length && (ok.length === 1 ? ['去编辑', '文章系统-新增编辑.html?id=' + ok[0].articleId] : ['查看草稿', '文章系统-列表.html?status=draft']));
       };
-      var can = list.filter(function (i) { return ready(i) && canIn && i.title.length <= 100 && C.canSave(i.col); }), n = can.length;
+      var can = list.filter(function (i) { return ready(i) && canIn && i.title && i.title.trim() && utf8Bytes(i.title.trim()) <= MAX_BYTES && C.canSave(i.col); }), n = can.length;
       if (!n) return run();
       var dup = can.filter(function (i) { return i.st === 'dup'; }).length;
       var noImg = can.filter(function (i) { return i.imgFail && !C.taskOf(i).link; }).length;
@@ -433,11 +435,12 @@
     $('cmpIgnore').onclick = function () { UI.close('cmpModal'); ignore([cmp]); };
     $('vInfo').onclick = function (e) { if (e.target.closest('[data-act=cmp]')) compare(cur); };
     function saveTitle() {
-      var t = $('vTitle').value.trim(); $('vErr').textContent = t ? '标题超过 ' + MAX + ' 字' : '请填写标题';
-      $('vErr').classList.toggle('show', !t || t.length > MAX); if (!t || t.length > MAX) return false;
+      var t = $('vTitle').value.trim(), b = utf8Bytes(t);
+      $('vErr').textContent = t ? '标题超过 ' + MAX_BYTES + ' 字节（约 666 个汉字）' : '请填写标题';
+      $('vErr').classList.toggle('show', !t || b > MAX_BYTES); if (!t || b > MAX_BYTES) return false;
       cur.title = t; cur.col = $('vCol').textContent; done(); return true;
     }
-    $('vTitle').oninput = function () { $('vLen').textContent = $('vTitle').value.trim().length + ' / ' + MAX; $('vErr').classList.remove('show'); };
+    $('vTitle').oninput = function () { var t = $('vTitle').value.trim(); $('vLen').textContent = utf8Bytes(t) + ' / ' + MAX_BYTES + ' 字节'; $('vErr').classList.remove('show'); };
     $('vDl').onclick = function () { download(cur); body(cur); $('vWarn').hidden = true; };
     $('vColBtn').onclick = function () { pickCol($('vCol').textContent, function (c) { $('vCol').textContent = c; }); };
     $('vSave').onclick = function () { if (saveTitle()) UI.toast('已保存'); };

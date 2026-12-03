@@ -270,7 +270,7 @@
       [3, !t.link && i.imgFail, '图片下载失败'],
       [3, !t.link && i.attachmentFail, '附件下载失败'],
       [4, !t.link && i.short, '正文少于 100 字且无图片'],
-      [5, i.title.length > 100, '标题超长'],
+      [5, new TextEncoder().encode(String(i.title || '').trim()).length > 2000, '标题超长'],
       [5, !column, '目标栏目已删除'],
       [5, column && !canSave(col), '无目标栏目授权'],
       [5, t.dest === 'publish' && i.extensionMissing, '扩展字段校验不通过'],
