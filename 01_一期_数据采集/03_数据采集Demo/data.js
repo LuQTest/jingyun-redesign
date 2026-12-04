@@ -1,6 +1,6 @@
 // Demo 数据与模拟采集，存 sessionStorage；清空会话即恢复初始数据
 (function () {
-  var KEY = 'collect-phase1-v6';
+  var KEY = 'collect-phase1-v7';
   var Q = new URLSearchParams(location.search), AUDIT = Q.get('audit') !== '0';
   var INGEST = Q.get('ingest') !== '0', ADD = Q.get('add') !== '0', PERM = Q.get('perm') !== '0';
   var COLUMNS = [
@@ -23,14 +23,15 @@
       'policy.example.org': {
         hasList: true,
         listUrl: P + 'notice/',
-        listStart: '<ul class="art-list">', listEnd: '</ul>',
-        urlInclude: '/notice/', urlExclude: 'more',
-        nextText: '下一页',
+        listRe: '<ul class="art-list">(.*?)</ul>',
+        urlInclude: '/notice/\\d{8}-\\d+\\.html',
+        urlExclude: 'more',
+        nextText: '^下一?页$',
         sampleUrl: P + 'notice/20261128-01.html',
-        titleStart: '<h1 class="art-title">', titleEnd: '</h1>',
-        bodyStart: '<div class="art-content">', bodyEnd: '</div><!-- /art-content -->',
-        timeStart: '<span class="art-time">', timeEnd: '</span>',
-        sourceStart: '<span class="art-source">', sourceEnd: '</span>'
+        titleRe: '<h1 class="art-title">(.*?)</h1>',
+        bodyRe: '<div class="art-content">(.*?)</div><!-- /art-content -->',
+        timeRe: '<span class="art-time">(.*?)</span>',
+        sourceRe: '<span class="art-source">(.*?)</span>'
       }
     }, tasks: [
       { id: 4, type: 'list', urls: [P + 'notice/'], pages: 2, col: '通知公告', st: 'partial', by: '王敏', at: '2026-11-30 15:20', runs: [{ at: '2026-11-30 15:20', by: '王敏', st: 'partial', found: 9, bad: 2, why: '页面需要登录、识别设置已失效' }], items: [

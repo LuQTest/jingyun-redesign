@@ -179,24 +179,16 @@
           </div>
           <div class="h-form">
             <div class="h-row"><label><span class="form-required">*</span>列表区域</label>
-              <div class="m-item" data-item="list">
-                <div class="marker-pair" data-text>
-                  <input class="form-input" id="mListS" placeholder="开始标记（从源代码复制原文）">
-                  <span class="marker-sep">-</span>
-                  <input class="form-input" id="mListE" placeholder="结束标记（从源代码复制原文）">
-                </div>
-                <input class="form-input m-re" id="mListRe" data-re hidden placeholder="正则，取第一个括号内的内容，如 &lt;h1&gt;(.*?)&lt;/h1&gt;">
-                <div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div>
-              </div>
+              <input class="form-input m-re" id="mListRe" placeholder="正则，取第一个括号内的内容，如 &lt;ul class=&quot;art-list&quot;&gt;(.*?)&lt;/ul&gt;">
             </div>
             <div class="h-row"><label>链接须包含</label>
-              <div class="m-item" data-item="inc"><input class="form-input" id="mUrlInc" data-ph-text="可空，原样文字（区分大小写），如 /notice/" data-ph-re="可空，正则，按完整网址匹配，如 /notice/\d+\.html" placeholder="可空，原样文字（区分大小写），如 /notice/"><div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div></div>
+              <input class="form-input m-re" id="mUrlInc" placeholder="可空，正则，按完整网址匹配，如 /notice/\d+\.html">
             </div>
             <div class="h-row"><label>链接不包含</label>
-              <div class="m-item" data-item="exc"><input class="form-input" id="mUrlExc" data-ph-text="可空，原样文字（区分大小写），如 more" data-ph-re="可空，正则，按完整网址匹配，如 more|list" placeholder="可空，原样文字（区分大小写），如 more"><div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div></div>
+              <input class="form-input m-re" id="mUrlExc" placeholder="可空，正则，按完整网址匹配，如 more|list">
             </div>
             <div class="h-row"><label>下一页链接文字</label>
-              <div class="m-item" data-item="next"><input class="form-input" id="mNextText" data-ph-text="默认「下一页」，可改为「下页」「>」等" data-ph-re="正则，按链接文字匹配，如 ^下一?页$" placeholder="默认「下一页」，可改为「下页」「>」等"><div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div></div>
+              <input class="form-input m-re" id="mNextText" placeholder="正则，按链接文字匹配，如 ^下一?页$">
             </div>
           </div>
         </div>
@@ -223,48 +215,16 @@
           </div>
           <div class="h-form">
             <div class="h-row" id="mTitleRow"><label><span class="form-required" id="mTitleStar">*</span>标题</label>
-              <div class="m-item" data-item="title">
-                <div class="marker-pair" data-text>
-                  <input class="form-input" id="mTitleS" placeholder="开始标记（从源代码复制原文）">
-                  <span class="marker-sep">-</span>
-                  <input class="form-input" id="mTitleE" placeholder="结束标记（从源代码复制原文）">
-                </div>
-                <input class="form-input m-re" id="mTitleRe" data-re hidden placeholder="正则，取第一个括号内的内容，如 &lt;h1&gt;(.*?)&lt;/h1&gt;">
-                <div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div>
-              </div>
+              <input class="form-input m-re" id="mTitleRe" placeholder="正则，取第一个括号内的内容，如 &lt;h1 class=&quot;art-title&quot;&gt;(.*?)&lt;/h1&gt;">
             </div>
             <div class="h-row" id="mBodyRow"><label><span class="form-required" id="mBodyStar">*</span>正文</label>
-              <div class="m-item" data-item="body">
-                <div class="marker-pair" data-text>
-                  <input class="form-input" id="mBodyS" placeholder="开始标记（从源代码复制原文）">
-                  <span class="marker-sep">-</span>
-                  <input class="form-input" id="mBodyE" placeholder="结束标记（从源代码复制原文）">
-                </div>
-                <input class="form-input m-re" id="mBodyRe" data-re hidden placeholder="正则，取第一个括号内的内容，如 &lt;h1&gt;(.*?)&lt;/h1&gt;">
-                <div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div>
-              </div>
+              <input class="form-input m-re" id="mBodyRe" placeholder="正则，取第一个括号内的内容，如 &lt;div class=&quot;art-content&quot;&gt;(.*?)&lt;/div&gt;">
             </div>
             <div class="h-row" id="mTimeRow"><label><span class="form-required" id="mTimeStar" hidden>*</span>发布时间</label>
-              <div class="m-item" data-item="time">
-                <div class="marker-pair" data-text>
-                  <input class="form-input" id="mTimeS" placeholder="开始标记（可空，空则不采集）">
-                  <span class="marker-sep">-</span>
-                  <input class="form-input" id="mTimeE" placeholder="结束标记（可空）">
-                </div>
-                <input class="form-input m-re" id="mTimeRe" data-re hidden placeholder="正则，取第一个括号内的内容，如 &lt;h1&gt;(.*?)&lt;/h1&gt;">
-                <div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div>
-              </div>
+              <input class="form-input m-re" id="mTimeRe" placeholder="可空，正则，如 &lt;span class=&quot;art-time&quot;&gt;(.*?)&lt;/span&gt;">
             </div>
             <div class="h-row" id="mSrcRow"><label>内容来源</label>
-              <div class="m-item" data-item="source">
-                <div class="marker-pair" data-text>
-                  <input class="form-input" id="mSrcS" placeholder="开始标记（可空，空则不采集）">
-                  <span class="marker-sep">-</span>
-                  <input class="form-input" id="mSrcE" placeholder="结束标记（可空）">
-                </div>
-                <input class="form-input m-re" id="mSourceRe" data-re hidden placeholder="正则，取第一个括号内的内容，如 &lt;h1&gt;(.*?)&lt;/h1&gt;">
-                <div class="m-mode"><button type="button" data-m="text" class="on">原样文字</button><button type="button" data-m="regex">正则</button></div>
-              </div>
+              <input class="form-input m-re" id="mSourceRe" placeholder="可空，正则，如 &lt;span class=&quot;art-source&quot;&gt;(.*?)&lt;/span&gt;">
             </div>
           </div>
         </div>
